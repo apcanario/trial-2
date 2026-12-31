@@ -1,0 +1,216 @@
+# The project template of apcanario/toolkit (step P2). Folder: template/. How to use it: template/README.md.
+_min_copier_version: "9.19.1"
+_subdirectory: template/files
+_answers_file: .copier-answers.yml
+
+# Product files. Written when they are missing, never written over.
+# A name with no folder starts with "/": without it the pattern matches in every folder (design/README.md).
+_skip_if_exists:
+  - /README.md
+  - backlog/**
+  - docs/**
+  - design/look.toml
+  - marketing/**
+  - portfolio/**
+  - /media.toml
+  - /capacitor.config.json
+  - www/**
+  - /index.html
+  - src/**
+  - public/**
+  - tests/**
+  - fastlane/**
+  - /catalog.toml
+  - modules/**
+  - /pyproject.toml
+  - examples/**
+  - "{% if kind == 'engine' %}{{ package }}/**{% endif %}"
+
+# An old repo (adopt: true) gets only what cannot touch its app; drift/ repairs the rest (template/README.md).
+_exclude:
+  - "copier.yml"
+  - "~*"
+  - "__pycache__"
+  - "*.py[co]"
+  - ".git"
+  # The starter files are written once. An update does not look at them, so one that you delete stays deleted.
+  - "{% if _copier_operation == 'update' %}/README.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/backlog{% endif %}"
+  - "{% if _copier_operation == 'update' %}/design/look.toml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/media.toml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/capacitor.config.json{% endif %}"
+  - "{% if _copier_operation == 'update' or kind != 'page' %}/www{% endif %}"
+  - "{% if _copier_operation == 'update' %}/index.html{% endif %}"
+  - "{% if _copier_operation == 'update' %}/src{% endif %}"
+  - "{% if _copier_operation == 'update' %}/public{% endif %}"
+  - "{% if _copier_operation == 'update' %}/tests{% endif %}"
+  - "{% if _copier_operation == 'update' %}/fastlane{% endif %}"
+  - "{% if _copier_operation == 'update' %}/catalog.toml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/modules{% endif %}"
+  - "{% if _copier_operation == 'update' %}/pyproject.toml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/examples{% endif %}"
+  - "{% if _copier_operation == 'update' and kind == 'engine' %}/{{ package }}{% endif %}"
+  # What an update takes from its source in the toolkit (tasks.py after), and what it leaves alone: the guard, the copies with a lock.
+  - "{% if _copier_operation == 'update' or adopt %}/scripts{% endif %}"
+  - "{% if _copier_operation == 'update' or adopt %}/.claude{% endif %}"
+  - "{% if _copier_operation == 'update' or adopt %}/.gitleaks.toml{% endif %}"
+  - "{% if _copier_operation == 'update' or adopt %}/package-lock.json{% endif %}"
+  - "{% if _copier_operation == 'update' or adopt %}/docs/BACKLOG.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.agent/gate.py{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.agent/board.py{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.agent/guard.lock{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.github/dependabot.yml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.github/workflows/gate.yml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.github/workflows/guard.yml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.github/workflows/release.yml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.github/workflows/design-baselines.yml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/lib{% endif %}"
+  - "{% if _copier_operation == 'update' %}/engines{% endif %}"
+  - "{% if _copier_operation == 'update' %}/look{% endif %}"
+  # The items of the board that this product does not need.
+  - "{% if kind == 'engine' %}/backlog/03-design.md{% endif %}"
+  - "{% if own_slices %}/backlog/02-plan.md{% endif %}"
+  - "{% if own_slices %}/backlog/04-slice-1.md{% endif %}"
+  # An engine has no screen: no look, no pictures, no Node. A site has a deploy workflow (site.yml) and an offline shell of its own.
+  - "{% if kind in ['site', 'engine'] %}/.github/workflows/pages.yml{% endif %}"
+  - "{% if kind == 'engine' %}/design{% endif %}"
+  - "{% if kind == 'engine' %}/media.toml{% endif %}"
+  - "{% if kind == 'engine' %}/package.json{% endif %}"
+  - "{% if kind == 'engine' %}/playwright.config.mjs{% endif %}"
+  - "{% if kind == 'engine' %}/tools{% endif %}"
+  - "{% if kind == 'site' %}/tools/sw.js{% endif %}"
+  - "{% if adopt %}/AGENTS.md{% endif %}"
+  - "{% if adopt %}/CLAUDE.md{% endif %}"
+  - "{% if adopt %}/README.md{% endif %}"
+  - "{% if adopt %}/.agent{% endif %}"
+  - "{% if adopt %}/.github{% endif %}"
+  - "{% if adopt %}/.gitignore{% endif %}"
+  - "{% if adopt %}/capacitor.config.json{% endif %}"
+  - "{% if adopt %}/backlog{% endif %}"
+  - "{% if adopt %}/docs/idea.md{% endif %}"
+  - "{% if adopt %}/docs/CHANGELOG.md{% endif %}"
+  - "{% if adopt %}/docs/NEXT.md{% endif %}"
+  - "{% if adopt %}/design/look.toml{% endif %}"
+  - "{% if adopt %}/fastlane{% endif %}"
+  - "{% if adopt %}/portfolio/case.toml{% endif %}"
+  - "{% if adopt %}/media.toml{% endif %}"
+  - "{% if adopt %}/package.json{% endif %}"
+  - "{% if adopt %}/playwright.config.mjs{% endif %}"
+  - "{% if adopt %}/tools{% endif %}"
+  - "{% if adopt %}/tests{% endif %}"
+  - "{% if adopt %}/www{% endif %}"
+
+name:
+  type: str
+  help: "Repo name: lower case, digits, hyphens"
+  validator: "{% if not (name | regex_search('^[a-z0-9][a-z0-9-]*$')) %}lower case letters, digits and hyphens; start with a letter or a digit{% endif %}"
+
+title:
+  type: str
+  help: "The name that people read"
+  default: "{{ name }}"
+
+description:
+  type: str
+  help: "One line: what it is"
+  default: ""
+
+kind:
+  type: str
+  help: "What it is"
+  choices:
+    "One page, plain HTML": page
+    "App: TypeScript and Vite, with controls, engines and a look": app
+    "Site of many pages: folders of Markdown and data, made by Python": site
+    "Engine with no screen: a Python package and a command": engine
+  default: page
+  validator: >-
+    {%- set package = name | replace('-', '_') -%}
+    {%- set taken %}{% include 'template/python-names.txt' %}{% endset -%}
+    {%- if kind == 'engine' and package in taken.split() -%}
+    an engine cannot have the name {{ package }}: Python or this repo uses it. Take another name
+    {%- endif -%}
+
+targets:
+  type: str
+  help: "Where it runs"
+  multiselect: true
+  choices:
+    "Web, installable (PWA)": web
+    Android: android
+  default: [web]
+  validator: "{% if kind in ['site', 'engine'] and 'android' in targets %}only a page or an app has Android{% endif %}"
+  when: "{{ kind in ['page', 'app'] }}"
+
+app_id:
+  type: str
+  help: "App id"
+  default: "com.apcanario.{{ name | replace('-', '') }}"
+  when: "{{ 'android' in targets }}"
+
+# The folders of engines/. A new one: also its line in src/main.ts (test_template.py asks for both).
+engines:
+  type: str
+  help: "Which engines does it take?"
+  multiselect: true
+  choices: [clock, file-out, haptics, pitch, random, sound-start, stage, storage, wake-lock]
+  default: []
+  when: "{{ kind == 'app' }}"
+
+# The folders of ui/fronts/.
+look:
+  type: str
+  help: "Which look does it start with?"
+  choices: [none, academy, esc, grv, portfolio, ram, rcl, rdr, rlx, rstr, wado]
+  default: none
+  when: "{{ kind in ['app', 'site'] }}"
+
+adopt:
+  type: bool
+  help: "Is this an old repo that takes the template?"
+  default: false
+  when: "{{ kind == 'page' }}"
+
+# Not asked. The commit of the toolkit that copier renders (`--vcs-ref main`): `copier update` carries a new one into the product.
+toolkit_dep:
+  type: str
+  default: "github:apcanario/toolkit#{{ _copier_conf.vcs_ref_hash }}"
+  when: false
+
+# Not asked. The Python package of an engine: its name with `_`, and never a digit first.
+package:
+  type: str
+  default: "{{ 'e' if name[:1] in '0123456789' else '' }}{{ name | replace('-', '_') }}"
+  when: false
+
+# A product that brings its own slices gets no item to plan them and no example of one.
+own_slices:
+  type: bool
+  help: "Do you bring your own slices (files for backlog/)?"
+  default: false
+  when: "{{ not adopt }}"
+
+# There is no `_tasks` here, on purpose: a copy runs no script, so `copier copy` needs no --trust (template/carry.py).
+_message_after_copy: |
+  {% if not adopt %}
+  The files are there, and no script was run. Next, in that folder:
+  {% if _copier_conf.dst_path | string != '.' %}  git init -b main && git commit --allow-empty -m "Start" && git switch -c start      # not in a clone
+  {% endif %}{% if kind != 'engine' %}  npm ci
+  {% endif %}{% if 'android' in targets and kind in ['page', 'app'] %}  npx cap add android
+  {% endif %}  git add -A && git commit -m "First commit"
+    sh scripts/guard/verify.sh
+  {% if kind != 'engine' %}Before the first commit, fill in the page about privacy: each place in {{ {'page': 'www/privacy.html', 'app': 'src/privacy.html', 'site': 'src/draw.py'}[kind] }} that says TO FILL IN. The check is red until then.
+  Before it is published, a person checks that each sentence there is true here: accounts, analytics, crash reports, what a server sees.
+  {% endif %}The whole way to a green repo on GitHub: template/README.md of apcanario/toolkit, "From go to a green repo".
+  {% endif %}
+
+# When an update has put the product's own lines back: the files that have their source elsewhere, the changelog line, the lock
+# file, and the list of conflicts. Only an update runs this, so only an update asks for --trust.
+_migrations:
+  - command:
+      - python3
+      - "{{ _copier_conf.src_path }}/template/tasks.py"
+      - after
+      - "--adopt={{ adopt }}"
+      - "--kind={{ kind }}"
+    when: "{{ _stage == 'after' }}"

@@ -1,0 +1,24 @@
+# Tern is an invented product: a ferry timetable for three invented islands. Each direction is a whole front folder, drawn by hand.
+product = "Tern"
+about = "Tells people on three islands when the next ferry leaves, and sells the ticket."
+
+[A]
+name = "Split-flap"
+idea = "The departures board of the harbour: words on flaps that fall, turn and lock."
+roles = ["enamel: what is chosen, and the main action", "board and ink: a flap and its letters", "well: the dark behind the flaps, never under words"]
+rules = ["One word that acts is one whole flap.", "A reading stands on letter flaps, one letter each.", "Prose is printed on a plate."]
+never = ["A second hue.", "A round control.", "A flap that slides: it falls or turns."]
+
+[B]
+name = "Paper ticket"
+idea = "What the purser hands over: coloured stock, tear lines, and a hole punched where you choose."
+roles = ["stamp: the main action and the bird, nothing else", "hole: what is chosen, and the tear lines", "rose, buff, sea, sky: the stock, one for each ticket"]
+rules = ["What is chosen has a hole.", "A tear line stands between two coupons.", "The slab announces, the typewriter fills in."]
+never = ["A round corner that is not cut into the paper.", "A blurred shadow.", "Chosen by colour alone."]
+
+[C]
+name = "Wheelhouse"
+idea = "The instruments of the bridge: enamel dials in brass rings, with a needle on what is chosen."
+roles = ["needle: where one is, one on each instrument", "lamp: what is on, or pressed", "brass: the ring of each instrument, never words"]
+rules = ["Each part is a dial, or has one.", "Chosen is a filled sector with the needle or a lamp on it.", "Lines are arcs."]
+never = ["A table of flat boxes.", "A second red thing beside the needle.", "A line of words in brass."]

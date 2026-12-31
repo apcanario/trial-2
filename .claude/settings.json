@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "Stop": [{"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/work/bin/hook.py\"", "timeout": 20}]}],
+    "PreToolUse": [{"matcher": "Bash|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/work/bin/hook.py\"", "timeout": 20}]}]
+  }
+}

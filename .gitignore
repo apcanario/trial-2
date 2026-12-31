@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.gate/
+node_modules
+*.egg-info/
+build/
+playwright-report/
+test-results/
+verify-report.json
+media/fixtures/out/
+design/fixtures/tern/out/
+media/**/.card-render.html
+ui/gallery/out/
+ui/docs/out/
+ui/make/out/
