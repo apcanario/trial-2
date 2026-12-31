@@ -1,0 +1,1304 @@
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/date-range.css b/template/files/{% if kind == 'app' %}.{% endif %}/lib/date-range.css
+index 813a644d..b23efcab 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/date-range.css	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/date-range.css	
+@@ -1,7 +1,7 @@
+ /* The layout of a first and a last day, one for all looks: the two fields share the line, and the button of the calendar stands at its end, in the row of the inputs. hang.css has the place of the box. */
+-:where([data-part="date-range"]) { display: grid; grid-template: auto minmax(0, auto) / minmax(0, 1fr) minmax(0, 1fr) auto; }
+-:where([data-part="date-range"]) > :where([data-el="name"]) { grid-column: 1 / -1; }
+-:where([data-part="date-range"]) > :where([data-el="from"], [data-el="to"], [data-el="opener"]) { grid-row: 2; min-width: 0; }
++:where([data-part="date-range"]) { display: flex; flex-wrap: wrap; }
++:where([data-part="date-range"]) > :where([data-el="name"]) { flex: 0 0 100%; }
++:where([data-part="date-range"]) > :where([data-el="from"], [data-el="to"]) { flex: 1 1 max(5em, min(100% - 60px, (11em + 60px - 100%) * 999)); min-width: 0; } /* with no room for both, as with large text, the last day goes under the first one with the button beside it, and no date is cut */
+ :where([data-part="date-range"]) :where([data-el="input"]) { box-sizing: border-box; width: 100%; min-width: 0; }
+ /* the sign of the browser would open a second calendar */
+ [data-part="date-range"] [data-el="input"]::-webkit-calendar-picker-indicator { display: none; }
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja
+index 9dcbc461..7e4c1d63 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
+@@ -151,9 +151,9 @@
+     "comments.css": "f18311a9d45193b6e943781fcf339a9ab23e278d949c2cadeef7994563643784",
+     "count.css": "1d128d6a79d9751cac43f7c05577f96c3f9556d48bb0448c15e6edbe8ef791b2",
+     "cut-words.css": "edf344a3c9e889b8dd24cc344e005b974425577452b8a2548f97f02ae54d5568",
+-    "date-range.css": "3b972189c0ce76bda3e9b190dd18ba0638144db051404fd567d606c560daf69f",
++    "date-range.css": "d93903cf3d7af96fc1e7ff18b742b2a929e1d05296675c1b4c8567cf3e904aff",
+     "date.css": "c486d4f60da03a1c34a4deb97c2af88a5d5cd6a069d4017d5c6a8a6c1fd23e81",
+-    "month.css": "4375e6996233a869d7d48d289aedabb57f3de5e80fd0ed8cf97d99eb01ab8ef4",
++    "month.css": "286189b1fb12e5d8015534095a7d76783eede077a1818dad210b57c621640fb6",
+     "edit-in-place.css": "7a646f56196445492aaa65b818109ee4e7a7ae5252d96139fc650798ba77409a",
+     "error-page.css": "69e24abfd9ed58d66ce35aa034cf3a81ddf04efe8b24f1ed65f3758ca1d92cdb",
+     "file-preview.css": "25bd155cfe192c6eabc2c6b318da7cf65220355c089ca965322da5ec4d7c8994",
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/month.css b/template/files/{% if kind == 'app' %}.{% endif %}/lib/month.css
+index 87ef0a23..9dcecfdd 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/month.css	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/month.css	
+@@ -5,6 +5,6 @@
+ :where([data-part="month"] [data-el="days"]) { width: 100%; table-layout: fixed; }
+ /* the place of a day of another month stays free, for the cell has the height */
+ :where([data-part="month"] [data-el="days"] td) { height: var(--day, 44px); }
+-:where([data-part="month"] [data-el="day"]) { display: block; width: 100%; height: var(--day, 44px); }
++:where([data-part="month"] [data-el="day"]) { display: block; width: 100%; min-height: var(--day, 44px); }
+ /* it has the value, and the days are what one sees */
+ [data-part="month"] > [data-el="input"] { display: none !important; }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja
+index 3aa204ff..8551704a 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja	
+@@ -9,7 +9,7 @@
+     "fonts/instrument-serif-latin-400-normal.woff2": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
+     "fonts/inter-latin-400-normal.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+     "fonts/inter-latin-500-normal.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+-    "look.css": "7173c41600f59744b54ea8f01bedfd05143b3dac93c61ad88e246c240c33ab57",
++    "look.css": "09d807773c8b0f4a76f1a0303ee89e05ea787e938a901b5f52d43b4be7029495",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "7ec4e20f6712b92a5dad7b3758c9e202353d2a4810d95de801d6a3b7711e9eb8",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css
+index 2de4b9c2..df1cfba5 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css	
+@@ -605,7 +605,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="nothing-here"]):where(:not([class])) { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: calc((8 - 3 * var(--a-dense)) * var(--a-unit)); min-width: 0; padding-block: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border-block: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="nothing-here"] > [data-el="title"]):where(:not([class])) { min-width: 0; margin: 0; color: inherit; font: var(--a-weight-head) var(--a-size-head)/var(--a-leading-head) var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); text-wrap: balance; overflow-wrap: anywhere; }
+ :root:root :where([data-part="nothing-here"] > [data-el="text"]):where(:not([class])) { min-width: 0; max-width: 46ch; margin: 0; color: inherit; overflow-wrap: anywhere; }
+-:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); }
++:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); white-space: normal; }
+ :root:root :where([data-part="nothing-here"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+ :root:root :where([data-part="popover"]):where(:not([class])) { box-sizing: border-box; border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); opacity: 0; transition: opacity var(--a-fade) var(--a-ease), display var(--a-fade) allow-discrete, overlay var(--a-fade) allow-discrete; width: min(280px, var(--hang-wide, 100vw)); padding: calc((16 - 6 * var(--a-dense)) * var(--a-unit)) calc((16 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="popover"]:popover-open):where(:not([class])) { opacity: 1; }
+@@ -1350,12 +1350,12 @@ svg { display: block; pointer-events: none; }
+ }
+ :root:root :where([data-el="group"]:has([data-part="count"])):where(:not([class])) { font: var(--a-weight) var(--a-size)/1.4 var(--a-font); display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4 * var(--a-unit)); margin: 0; padding: 0; list-style: none; }
+ :root:root :where([data-el="thing"]:has([data-part="count"])):where(:not([class])) { box-shadow: none; letter-spacing: normal; text-transform: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc((8 - 2 * var(--a-dense)) * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); margin: 0; padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); border: 0; border-radius: var(--a-corner); background: none; color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.2 var(--a-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+-:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
++:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); min-height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
+ :root:root :where([data-part="count"][data-quiet]):where(:not([class])) { background: none; color: inherit; border: var(--a-hair) solid currentColor; line-height: calc(var(--high) - 2 * var(--a-hair)); }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"])):where(:not([class])) { margin-inline-end: 16px; }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"]) > svg):where(:not([class])) { width: calc(24px - 4px * var(--a-dense)); height: calc(24px - 4px * var(--a-dense)); fill: none; stroke: currentColor; stroke-width: 1.2; }
+ :root:root :where([data-el="mark"] > [data-part="count"]):where(:not([class])) { margin-bottom: -4px; margin-inline-start: 8px; }
+-:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
++:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); min-height: 0; height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
+ @media (hover: hover) {
+ :root:root :where([data-el="thing"]:has([data-part="count"]):hover):where(:not([class])) { background: var(--a-soft); }
+ }
+@@ -1423,7 +1423,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="date-range"] [data-el="days"]):where(:not([class])) { width: calc(7 * var(--day)); max-width: 100%; border-collapse: collapse; table-layout: fixed; }
+ :root:root :where([data-part="date-range"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; }
+ :root:root :where([data-part="date-range"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); text-align: center; }
+-:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
++:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; min-height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
+ :root:root :where([data-part="date-range"] [data-el="box"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ @media (hover: hover) {
+ :root:root :where([data-part="date-range"] [data-el="top"] > button:hover:not([aria-disabled="true"])):where(:not([class])) { background: var(--a-soft); }
+@@ -1447,7 +1447,8 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="date-range"] [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+ :root:root :where([data-part="date-range"] [data-el="day"][data-is="in"]):where(:not([class])) { text-decoration: underline 2px; text-underline-offset: 4px; }
+-:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])[aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="date-range"] [data-part="field"] > [data-el="input"]:dir(ltr)):where(:not([class])) { padding-inline-end: 4px; }
+ :root:root :where([data-part="dialog"]):where(:not([class])) { --pad: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.45 var(--a-font); -webkit-tap-highlight-color: transparent; }
+@@ -2199,7 +2200,7 @@ svg { display: block; pointer-events: none; }
+ }
+ :root:root :where([data-part="many-tabs"]):where(:not([class])) { border-bottom: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="many-tabs"] > [data-part="tabs"]):where(:not([class])) { margin-inline-start: calc((-12 + 3 * var(--a-dense)) * var(--a-unit)); }
+-:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
++:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class])) { color: var(--a-ink); font-weight: var(--a-weight-control); }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class]))::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(3px - 2px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); }
+ :root:root :where([data-part="many-tabs"] > [data-el="more"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); color: inherit; font: var(--a-weight-control) var(--a-size)/1.2 var(--a-font); white-space: nowrap; }
+@@ -2240,7 +2241,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="month"] [data-el="days"]):where(:not([class])) { margin: 0; border: 0; border-collapse: collapse; background: none; }
+ :root:root :where([data-part="month"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; background: none; }
+ :root:root :where([data-part="month"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); letter-spacing: normal; text-align: center; text-transform: none; }
+-:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
++:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; min-height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="taken"]):where(:not([class])) { text-decoration: line-through; }
+ @media (hover: hover) {
+@@ -2260,7 +2261,8 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="month"] > [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="picked"]):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+-:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="month"] [data-el="day"][data-is="picked"][aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="move-by-hand"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.3 var(--a-font); letter-spacing: normal; text-transform: none; }
+ :root:root :where([data-part="move-by-hand"] > [data-el="list"]):where(:not([class])) { margin: 0; padding: 0; list-style: none; border: 0 solid var(--a-edge-box); border-block-width: var(--a-hair); }
+@@ -2299,6 +2301,11 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):is(:disabled, [aria-disabled="true"])):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [aria-disabled="true"]):where(:not([class])) { visibility: hidden; }
+ }
++@media (forced-colors: active) {
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]):where(:not([class]))::before { forced-color-adjust: none; color: ButtonText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]):where(:not([class]))::before { color: HighlightText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]:is(:disabled, [aria-disabled="true"])):where(:not([class]))::before { color: GrayText; }
++}
+ :root:root :where([data-part="multiselect"] > [data-el="label"]):where(:not([class])) { margin-bottom: 5px; }
+ :root:root :where([data-part="multiselect"] > [data-el="input"]):where(:not([class])) { padding-inline-end: calc(40px - 10px * var(--a-dense)); }
+ :root:root :where([data-part="multiselect"] > [data-el="open"]):where(:not([class])) { grid-area: 2 / 1; place-self: center end; z-index: 1; --sign: var(--a-sign-open); }
+@@ -2937,6 +2944,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class])) { background-image: linear-gradient(ButtonText 0 0); }
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class]))::before { background: Highlight; }
+ :root:root :where([data-part="range-slider"] input):where(:not([class]))::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; }
++:root:root :where([data-part="range-slider"] input:focus-visible):where(:not([class]))::-webkit-slider-thumb { outline-color: Highlight; }
+ }
+ :root:root :where([data-part="reader"]):where(:not([class])) { min-width: 0; overflow-wrap: anywhere; color: var(--a-ink); font: var(--a-weight) var(--a-size-read)/1.4 var(--a-font); }
+ :root:root :where([data-part="reader"] > [data-el="bar"]):where(:not([class])) { padding: 0 var(--a-bar-pad); background: var(--a-over); }
+@@ -3540,6 +3548,9 @@ svg { display: block; pointer-events: none; }
+ }
+ :root:root :where([data-part="tag-field"] > [data-el="open"]:focus-visible):where(:not([class])) { outline-offset: 3px; }
+ :root:root :where([data-part="tag-field"] > [data-el="told"]):where(:not([class])) { margin: -1px; padding: 0; }
++@media (forced-colors: active) {
++:root:root :where([data-part="tag-field"] > [data-el="input"]:disabled):where(:not([class])) { outline: 1px solid GrayText; outline-offset: -1px; }
++}
+ :root:root :where([data-part="text-editor"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.5 var(--a-font); --editor-high: calc(9 * var(--a-hit)); --editor-pad: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="text-editor"] > [data-part="toolbar"]):where(:not([class])) { margin: 4px 0 0; border-block-end: 0; }
+ :root:root :where([data-part="text-editor"] [data-el="tool"][value="bold"]):where(:not([class])) { font-weight: 700; }
+@@ -4002,7 +4013,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="wide"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 0; }
+ :root:root :where([data-part="wide"] + [data-el="cue"]):where(:not([class])) { margin: calc(8 * var(--a-unit)) 0 0; color: var(--a-ink); font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"]):where(:not([class])) { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
+-:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
++:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; flex: none; width: min-content; min-width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] b):where(:not([class])) { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::before { content: ""; position: absolute; inset: 7px 0 auto; height: 1px; background: var(--a-ink); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::after { content: ""; position: absolute; box-sizing: border-box; inset-inline-start: 10px; top: 2px; width: 11px; height: 11px; border: 1px solid var(--a-ink); border-radius: 50%; background: var(--a-ground); }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja
+index b810561a..9a54561c 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja	
+@@ -6,7 +6,7 @@
+     "LICENSE-icons.txt": "d22f45466f66b910c5c99d78e63974d9f16556b5c2bf93916bb0d0dd7a6fd42d",
+     "fonts/OFL-DMSans.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+     "fonts/dm-sans-latin-wght.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+-    "look.css": "26d9afef7e9c9d1d1aef657fff39186c34d7fdd696d2c2e22d1b2d7162fa6182",
++    "look.css": "0968af8eba99a71e4a7662160b4778fbb94658d07affbcb7a160aa2a15fc2dc3",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "7ec4e20f6712b92a5dad7b3758c9e202353d2a4810d95de801d6a3b7711e9eb8",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css
+index a3c9f7d5..edf2cd92 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css	
+@@ -481,7 +481,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="nothing-here"]):where(:not([class])) { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: calc((8 - 3 * var(--a-dense)) * var(--a-unit)); min-width: 0; padding-block: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border-block: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="nothing-here"] > [data-el="title"]):where(:not([class])) { min-width: 0; margin: 0; color: inherit; font: var(--a-weight-head) var(--a-size-head)/var(--a-leading-head) var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); text-wrap: balance; overflow-wrap: anywhere; }
+ :root:root :where([data-part="nothing-here"] > [data-el="text"]):where(:not([class])) { min-width: 0; max-width: 46ch; margin: 0; color: inherit; overflow-wrap: anywhere; }
+-:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); }
++:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); white-space: normal; }
+ :root:root :where([data-part="nothing-here"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+ :root:root :where([data-part="popover"]):where(:not([class])) { box-sizing: border-box; border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); opacity: 0; transition: opacity var(--a-fade) var(--a-ease), display var(--a-fade) allow-discrete, overlay var(--a-fade) allow-discrete; width: min(280px, var(--hang-wide, 100vw)); padding: calc((16 - 6 * var(--a-dense)) * var(--a-unit)) calc((16 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="popover"]:popover-open):where(:not([class])) { opacity: 1; }
+@@ -1226,12 +1226,12 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ }
+ :root:root :where([data-el="group"]:has([data-part="count"])):where(:not([class])) { font: var(--a-weight) var(--a-size)/1.4 var(--a-font); display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4 * var(--a-unit)); margin: 0; padding: 0; list-style: none; }
+ :root:root :where([data-el="thing"]:has([data-part="count"])):where(:not([class])) { box-shadow: none; letter-spacing: normal; text-transform: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc((8 - 2 * var(--a-dense)) * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); margin: 0; padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); border: 0; border-radius: var(--a-corner); background: none; color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.2 var(--a-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+-:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
++:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); min-height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
+ :root:root :where([data-part="count"][data-quiet]):where(:not([class])) { background: none; color: inherit; border: var(--a-hair) solid currentColor; line-height: calc(var(--high) - 2 * var(--a-hair)); }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"])):where(:not([class])) { margin-inline-end: 16px; }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"]) > svg):where(:not([class])) { width: calc(24px - 4px * var(--a-dense)); height: calc(24px - 4px * var(--a-dense)); fill: none; stroke: currentColor; stroke-width: 1.2; }
+ :root:root :where([data-el="mark"] > [data-part="count"]):where(:not([class])) { margin-bottom: -4px; margin-inline-start: 8px; }
+-:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
++:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); min-height: 0; height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
+ @media (hover: hover) {
+ :root:root :where([data-el="thing"]:has([data-part="count"]):hover):where(:not([class])) { background: var(--a-soft); }
+ }
+@@ -1299,7 +1299,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="date-range"] [data-el="days"]):where(:not([class])) { width: calc(7 * var(--day)); max-width: 100%; border-collapse: collapse; table-layout: fixed; }
+ :root:root :where([data-part="date-range"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; }
+ :root:root :where([data-part="date-range"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); text-align: center; }
+-:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
++:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; min-height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
+ :root:root :where([data-part="date-range"] [data-el="box"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ @media (hover: hover) {
+ :root:root :where([data-part="date-range"] [data-el="top"] > button:hover:not([aria-disabled="true"])):where(:not([class])) { background: var(--a-soft); }
+@@ -1323,7 +1323,8 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="date-range"] [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+ :root:root :where([data-part="date-range"] [data-el="day"][data-is="in"]):where(:not([class])) { text-decoration: underline 2px; text-underline-offset: 4px; }
+-:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])[aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="date-range"] [data-part="field"] > [data-el="input"]:dir(ltr)):where(:not([class])) { padding-inline-end: 4px; }
+ :root:root :where([data-part="dialog"]):where(:not([class])) { --pad: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.45 var(--a-font); -webkit-tap-highlight-color: transparent; }
+@@ -2075,7 +2076,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ }
+ :root:root :where([data-part="many-tabs"]):where(:not([class])) { border-bottom: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="many-tabs"] > [data-part="tabs"]):where(:not([class])) { margin-inline-start: calc((-12 + 3 * var(--a-dense)) * var(--a-unit)); }
+-:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
++:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class])) { color: var(--a-ink); font-weight: var(--a-weight-control); }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class]))::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(3px - 2px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); }
+ :root:root :where([data-part="many-tabs"] > [data-el="more"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); color: inherit; font: var(--a-weight-control) var(--a-size)/1.2 var(--a-font); white-space: nowrap; }
+@@ -2116,7 +2117,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="month"] [data-el="days"]):where(:not([class])) { margin: 0; border: 0; border-collapse: collapse; background: none; }
+ :root:root :where([data-part="month"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; background: none; }
+ :root:root :where([data-part="month"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); letter-spacing: normal; text-align: center; text-transform: none; }
+-:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
++:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; min-height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="taken"]):where(:not([class])) { text-decoration: line-through; }
+ @media (hover: hover) {
+@@ -2136,7 +2137,8 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="month"] > [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="picked"]):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+-:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="month"] [data-el="day"][data-is="picked"][aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="move-by-hand"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.3 var(--a-font); letter-spacing: normal; text-transform: none; }
+ :root:root :where([data-part="move-by-hand"] > [data-el="list"]):where(:not([class])) { margin: 0; padding: 0; list-style: none; border: 0 solid var(--a-edge-box); border-block-width: var(--a-hair); }
+@@ -2175,6 +2177,11 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):is(:disabled, [aria-disabled="true"])):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [aria-disabled="true"]):where(:not([class])) { visibility: hidden; }
+ }
++@media (forced-colors: active) {
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]):where(:not([class]))::before { forced-color-adjust: none; color: ButtonText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]):where(:not([class]))::before { color: HighlightText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]:is(:disabled, [aria-disabled="true"])):where(:not([class]))::before { color: GrayText; }
++}
+ :root:root :where([data-part="multiselect"] > [data-el="label"]):where(:not([class])) { margin-bottom: 5px; }
+ :root:root :where([data-part="multiselect"] > [data-el="input"]):where(:not([class])) { padding-inline-end: calc(40px - 10px * var(--a-dense)); }
+ :root:root :where([data-part="multiselect"] > [data-el="open"]):where(:not([class])) { grid-area: 2 / 1; place-self: center end; z-index: 1; --sign: var(--a-sign-open); }
+@@ -2813,6 +2820,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class])) { background-image: linear-gradient(ButtonText 0 0); }
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class]))::before { background: Highlight; }
+ :root:root :where([data-part="range-slider"] input):where(:not([class]))::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; }
++:root:root :where([data-part="range-slider"] input:focus-visible):where(:not([class]))::-webkit-slider-thumb { outline-color: Highlight; }
+ }
+ :root:root :where([data-part="reader"]):where(:not([class])) { min-width: 0; overflow-wrap: anywhere; color: var(--a-ink); font: var(--a-weight) var(--a-size-read)/1.4 var(--a-font); }
+ :root:root :where([data-part="reader"] > [data-el="bar"]):where(:not([class])) { padding: 0 var(--a-bar-pad); background: var(--a-over); }
+@@ -3416,6 +3424,9 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ }
+ :root:root :where([data-part="tag-field"] > [data-el="open"]:focus-visible):where(:not([class])) { outline-offset: 3px; }
+ :root:root :where([data-part="tag-field"] > [data-el="told"]):where(:not([class])) { margin: -1px; padding: 0; }
++@media (forced-colors: active) {
++:root:root :where([data-part="tag-field"] > [data-el="input"]:disabled):where(:not([class])) { outline: 1px solid GrayText; outline-offset: -1px; }
++}
+ :root:root :where([data-part="text-editor"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.5 var(--a-font); --editor-high: calc(9 * var(--a-hit)); --editor-pad: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="text-editor"] > [data-part="toolbar"]):where(:not([class])) { margin: 4px 0 0; border-block-end: 0; }
+ :root:root :where([data-part="text-editor"] [data-el="tool"][value="bold"]):where(:not([class])) { font-weight: 700; }
+@@ -3878,7 +3889,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="wide"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 0; }
+ :root:root :where([data-part="wide"] + [data-el="cue"]):where(:not([class])) { margin: calc(8 * var(--a-unit)) 0 0; color: var(--a-ink); font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"]):where(:not([class])) { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
+-:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
++:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; flex: none; width: min-content; min-width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] b):where(:not([class])) { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::before { content: ""; position: absolute; inset: 7px 0 auto; height: 1px; background: var(--a-ink); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::after { content: ""; position: absolute; box-sizing: border-box; inset-inline-start: 10px; top: 2px; width: 11px; height: 11px; border: 1px solid var(--a-ink); border-radius: 50%; background: var(--a-ground); }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja
+index 8c159c2d..b8d813e4 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja	
+@@ -8,7 +8,7 @@
+     "fonts/archivo-latin-wdth-normal.woff2": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e",
+     "fonts/space-mono-latin-400-normal.woff2": "fb4a81a2d0a893e5c38c394a7e716a1cef0b24610a0af49c96f6d529bd66bf2b",
+     "fonts/space-mono-latin-700-normal.woff2": "2d46bd159b53f55c41167a4f1540a074649464194fd1e416f5b4694a6c0f282c",
+-    "look.css": "ca0d4c5e51680cd683339901cdbaa6ae24fb0012aa46cf755ed11ac759635b99",
++    "look.css": "1196567868a355ea3d28928a1f1a8574c6324be4746e6962f4f1c52369d0dc37",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "7ec4e20f6712b92a5dad7b3758c9e202353d2a4810d95de801d6a3b7711e9eb8",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css
+index 5172cfd0..ed68dd50 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css	
+@@ -508,7 +508,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="nothing-here"]):where(:not([class])) { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: calc((8 - 3 * var(--a-dense)) * var(--a-unit)); min-width: 0; padding-block: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border-block: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="nothing-here"] > [data-el="title"]):where(:not([class])) { min-width: 0; margin: 0; color: inherit; font: var(--a-weight-head) var(--a-size-head)/var(--a-leading-head) var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); text-wrap: balance; overflow-wrap: anywhere; }
+ :root:root :where([data-part="nothing-here"] > [data-el="text"]):where(:not([class])) { min-width: 0; max-width: 46ch; margin: 0; color: inherit; overflow-wrap: anywhere; }
+-:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); }
++:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); white-space: normal; }
+ :root:root :where([data-part="nothing-here"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+ :root:root :where([data-part="popover"]):where(:not([class])) { box-sizing: border-box; border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); opacity: 0; transition: opacity var(--a-fade) var(--a-ease), display var(--a-fade) allow-discrete, overlay var(--a-fade) allow-discrete; width: min(280px, var(--hang-wide, 100vw)); padding: calc((16 - 6 * var(--a-dense)) * var(--a-unit)) calc((16 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="popover"]:popover-open):where(:not([class])) { opacity: 1; }
+@@ -1253,12 +1253,12 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ }
+ :root:root :where([data-el="group"]:has([data-part="count"])):where(:not([class])) { font: var(--a-weight) var(--a-size)/1.4 var(--a-font); display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4 * var(--a-unit)); margin: 0; padding: 0; list-style: none; }
+ :root:root :where([data-el="thing"]:has([data-part="count"])):where(:not([class])) { box-shadow: none; letter-spacing: normal; text-transform: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc((8 - 2 * var(--a-dense)) * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); margin: 0; padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); border: 0; border-radius: var(--a-corner); background: none; color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.2 var(--a-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+-:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
++:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); min-height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
+ :root:root :where([data-part="count"][data-quiet]):where(:not([class])) { background: none; color: inherit; border: var(--a-hair) solid currentColor; line-height: calc(var(--high) - 2 * var(--a-hair)); }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"])):where(:not([class])) { margin-inline-end: 16px; }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"]) > svg):where(:not([class])) { width: calc(24px - 4px * var(--a-dense)); height: calc(24px - 4px * var(--a-dense)); fill: none; stroke: currentColor; stroke-width: 1.2; }
+ :root:root :where([data-el="mark"] > [data-part="count"]):where(:not([class])) { margin-bottom: -4px; margin-inline-start: 8px; }
+-:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
++:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); min-height: 0; height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
+ @media (hover: hover) {
+ :root:root :where([data-el="thing"]:has([data-part="count"]):hover):where(:not([class])) { background: var(--a-soft); }
+ }
+@@ -1326,7 +1326,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="date-range"] [data-el="days"]):where(:not([class])) { width: calc(7 * var(--day)); max-width: 100%; border-collapse: collapse; table-layout: fixed; }
+ :root:root :where([data-part="date-range"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; }
+ :root:root :where([data-part="date-range"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); text-align: center; }
+-:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
++:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; min-height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
+ :root:root :where([data-part="date-range"] [data-el="box"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ @media (hover: hover) {
+ :root:root :where([data-part="date-range"] [data-el="top"] > button:hover:not([aria-disabled="true"])):where(:not([class])) { background: var(--a-soft); }
+@@ -1350,7 +1350,8 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="date-range"] [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+ :root:root :where([data-part="date-range"] [data-el="day"][data-is="in"]):where(:not([class])) { text-decoration: underline 2px; text-underline-offset: 4px; }
+-:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])[aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="date-range"] [data-part="field"] > [data-el="input"]:dir(ltr)):where(:not([class])) { padding-inline-end: 4px; }
+ :root:root :where([data-part="dialog"]):where(:not([class])) { --pad: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.45 var(--a-font); -webkit-tap-highlight-color: transparent; }
+@@ -2102,7 +2103,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ }
+ :root:root :where([data-part="many-tabs"]):where(:not([class])) { border-bottom: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="many-tabs"] > [data-part="tabs"]):where(:not([class])) { margin-inline-start: calc((-12 + 3 * var(--a-dense)) * var(--a-unit)); }
+-:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
++:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class])) { color: var(--a-ink); font-weight: var(--a-weight-control); }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class]))::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(3px - 2px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); }
+ :root:root :where([data-part="many-tabs"] > [data-el="more"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); color: inherit; font: var(--a-weight-control) var(--a-size)/1.2 var(--a-font); white-space: nowrap; }
+@@ -2143,7 +2144,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="month"] [data-el="days"]):where(:not([class])) { margin: 0; border: 0; border-collapse: collapse; background: none; }
+ :root:root :where([data-part="month"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; background: none; }
+ :root:root :where([data-part="month"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); letter-spacing: normal; text-align: center; text-transform: none; }
+-:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
++:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; min-height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="taken"]):where(:not([class])) { text-decoration: line-through; }
+ @media (hover: hover) {
+@@ -2163,7 +2164,8 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="month"] > [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="picked"]):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+-:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="month"] [data-el="day"][data-is="picked"][aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="move-by-hand"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.3 var(--a-font); letter-spacing: normal; text-transform: none; }
+ :root:root :where([data-part="move-by-hand"] > [data-el="list"]):where(:not([class])) { margin: 0; padding: 0; list-style: none; border: 0 solid var(--a-edge-box); border-block-width: var(--a-hair); }
+@@ -2202,6 +2204,11 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):is(:disabled, [aria-disabled="true"])):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [aria-disabled="true"]):where(:not([class])) { visibility: hidden; }
+ }
++@media (forced-colors: active) {
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]):where(:not([class]))::before { forced-color-adjust: none; color: ButtonText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]):where(:not([class]))::before { color: HighlightText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]:is(:disabled, [aria-disabled="true"])):where(:not([class]))::before { color: GrayText; }
++}
+ :root:root :where([data-part="multiselect"] > [data-el="label"]):where(:not([class])) { margin-bottom: 5px; }
+ :root:root :where([data-part="multiselect"] > [data-el="input"]):where(:not([class])) { padding-inline-end: calc(40px - 10px * var(--a-dense)); }
+ :root:root :where([data-part="multiselect"] > [data-el="open"]):where(:not([class])) { grid-area: 2 / 1; place-self: center end; z-index: 1; --sign: var(--a-sign-open); }
+@@ -2840,6 +2847,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class])) { background-image: linear-gradient(ButtonText 0 0); }
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class]))::before { background: Highlight; }
+ :root:root :where([data-part="range-slider"] input):where(:not([class]))::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; }
++:root:root :where([data-part="range-slider"] input:focus-visible):where(:not([class]))::-webkit-slider-thumb { outline-color: Highlight; }
+ }
+ :root:root :where([data-part="reader"]):where(:not([class])) { min-width: 0; overflow-wrap: anywhere; color: var(--a-ink); font: var(--a-weight) var(--a-size-read)/1.4 var(--a-font); }
+ :root:root :where([data-part="reader"] > [data-el="bar"]):where(:not([class])) { padding: 0 var(--a-bar-pad); background: var(--a-over); }
+@@ -3443,6 +3451,9 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ }
+ :root:root :where([data-part="tag-field"] > [data-el="open"]:focus-visible):where(:not([class])) { outline-offset: 3px; }
+ :root:root :where([data-part="tag-field"] > [data-el="told"]):where(:not([class])) { margin: -1px; padding: 0; }
++@media (forced-colors: active) {
++:root:root :where([data-part="tag-field"] > [data-el="input"]:disabled):where(:not([class])) { outline: 1px solid GrayText; outline-offset: -1px; }
++}
+ :root:root :where([data-part="text-editor"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.5 var(--a-font); --editor-high: calc(9 * var(--a-hit)); --editor-pad: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="text-editor"] > [data-part="toolbar"]):where(:not([class])) { margin: 4px 0 0; border-block-end: 0; }
+ :root:root :where([data-part="text-editor"] [data-el="tool"][value="bold"]):where(:not([class])) { font-weight: 700; }
+@@ -3905,7 +3916,7 @@ button { font: inherit; color: inherit; padding: 0; border: 0; border-radius: 0;
+ :root:root :where([data-part="wide"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 0; }
+ :root:root :where([data-part="wide"] + [data-el="cue"]):where(:not([class])) { margin: calc(8 * var(--a-unit)) 0 0; color: var(--a-ink); font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"]):where(:not([class])) { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
+-:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
++:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; flex: none; width: min-content; min-width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] b):where(:not([class])) { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::before { content: ""; position: absolute; inset: 7px 0 auto; height: 1px; background: var(--a-ink); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::after { content: ""; position: absolute; box-sizing: border-box; inset-inline-start: 10px; top: 2px; width: 11px; height: 11px; border: 1px solid var(--a-ink); border-radius: 50%; background: var(--a-ground); }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja
+index 578d9322..bcab6d20 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja	
+@@ -9,7 +9,7 @@
+     "fonts/archivo-latin-300-normal.woff2": "24a97635cc1273e7d30d536178c041f424c8f6684aea6ab25b1e2b6506e25776",
+     "fonts/archivo-latin-400-normal.woff2": "07f9160163da2ec0f6376ef9d27a2bb8163f98019ba798da4baafb154e30056e",
+     "fonts/space-mono-latin-400-normal.woff2": "fb4a81a2d0a893e5c38c394a7e716a1cef0b24610a0af49c96f6d529bd66bf2b",
+-    "look.css": "ad464deb0244d7265da0d22a442b1837ec3cbdc990cc69af2a44d6f25979cca8",
++    "look.css": "05871eda23bc52210314c4c3fa8d74d4177b45a7f8d092478b908e3b06da76e8",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "7ec4e20f6712b92a5dad7b3758c9e202353d2a4810d95de801d6a3b7711e9eb8",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css
+index bec17441..81be59b5 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css	
+@@ -433,7 +433,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="nothing-here"]):where(:not([class])) { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: calc((8 - 3 * var(--a-dense)) * var(--a-unit)); min-width: 0; padding-block: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border-block: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="nothing-here"] > [data-el="title"]):where(:not([class])) { min-width: 0; margin: 0; color: inherit; font: var(--a-weight-head) var(--a-size-head)/var(--a-leading-head) var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); text-wrap: balance; overflow-wrap: anywhere; }
+ :root:root :where([data-part="nothing-here"] > [data-el="text"]):where(:not([class])) { min-width: 0; max-width: 46ch; margin: 0; color: inherit; overflow-wrap: anywhere; }
+-:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); }
++:root:root :where([data-part="nothing-here"] > [data-el="offer"]):where(:not([class])) { margin-top: calc(8 * var(--a-unit)); white-space: normal; }
+ :root:root :where([data-part="nothing-here"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+ :root:root :where([data-part="popover"]):where(:not([class])) { box-sizing: border-box; border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); opacity: 0; transition: opacity var(--a-fade) var(--a-ease), display var(--a-fade) allow-discrete, overlay var(--a-fade) allow-discrete; width: min(280px, var(--hang-wide, 100vw)); padding: calc((16 - 6 * var(--a-dense)) * var(--a-unit)) calc((16 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="popover"]:popover-open):where(:not([class])) { opacity: 1; }
+@@ -1178,12 +1178,12 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ }
+ :root:root :where([data-el="group"]:has([data-part="count"])):where(:not([class])) { font: var(--a-weight) var(--a-size)/1.4 var(--a-font); display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4 * var(--a-unit)); margin: 0; padding: 0; list-style: none; }
+ :root:root :where([data-el="thing"]:has([data-part="count"])):where(:not([class])) { box-shadow: none; letter-spacing: normal; text-transform: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc((8 - 2 * var(--a-dense)) * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); margin: 0; padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); border: 0; border-radius: var(--a-corner); background: none; color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.2 var(--a-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+-:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
++:root:root :where([data-part="count"]):where(:not([class])) { box-sizing: border-box; min-width: var(--high); min-height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
+ :root:root :where([data-part="count"][data-quiet]):where(:not([class])) { background: none; color: inherit; border: var(--a-hair) solid currentColor; line-height: calc(var(--high) - 2 * var(--a-hair)); }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"])):where(:not([class])) { margin-inline-end: 16px; }
+ :root:root :where([data-el="mark"]:has(> [data-part="count"]) > svg):where(:not([class])) { width: calc(24px - 4px * var(--a-dense)); height: calc(24px - 4px * var(--a-dense)); fill: none; stroke: currentColor; stroke-width: 1.2; }
+ :root:root :where([data-el="mark"] > [data-part="count"]):where(:not([class])) { margin-bottom: -4px; margin-inline-start: 8px; }
+-:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
++:root:root :where([data-part="count"]:not(:has(> [data-el="number"]))):where(:not([class])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); min-height: 0; height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
+ @media (hover: hover) {
+ :root:root :where([data-el="thing"]:has([data-part="count"]):hover):where(:not([class])) { background: var(--a-soft); }
+ }
+@@ -1251,7 +1251,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="date-range"] [data-el="days"]):where(:not([class])) { width: calc(7 * var(--day)); max-width: 100%; border-collapse: collapse; table-layout: fixed; }
+ :root:root :where([data-part="date-range"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; }
+ :root:root :where([data-part="date-range"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); text-align: center; }
+-:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
++:root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]):where(:not([class])) { position: relative; display: block; width: 100%; min-height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
+ :root:root :where([data-part="date-range"] [data-el="box"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ @media (hover: hover) {
+ :root:root :where([data-part="date-range"] [data-el="top"] > button:hover:not([aria-disabled="true"])):where(:not([class])) { background: var(--a-soft); }
+@@ -1275,7 +1275,8 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="date-range"] [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+ :root:root :where([data-part="date-range"] [data-el="day"][data-is="in"]):where(:not([class])) { text-decoration: underline 2px; text-underline-offset: 4px; }
+-:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="date-range"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])[aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="date-range"] [data-part="field"] > [data-el="input"]:dir(ltr)):where(:not([class])) { padding-inline-end: 4px; }
+ :root:root :where([data-part="dialog"]):where(:not([class])) { --pad: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); background: var(--a-over); box-shadow: var(--a-raise-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.45 var(--a-font); -webkit-tap-highlight-color: transparent; }
+@@ -2027,7 +2028,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ }
+ :root:root :where([data-part="many-tabs"]):where(:not([class])) { border-bottom: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ :root:root :where([data-part="many-tabs"] > [data-part="tabs"]):where(:not([class])) { margin-inline-start: calc((-12 + 3 * var(--a-dense)) * var(--a-unit)); }
+-:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
++:root:root :where([data-part="many-tabs"] [data-el="tab"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class])) { color: var(--a-ink); font-weight: var(--a-weight-control); }
+ :root:root :where([data-part="many-tabs"] [data-el="tab"][aria-selected="true"]):where(:not([class]))::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(3px - 2px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); }
+ :root:root :where([data-part="many-tabs"] > [data-el="more"]):where(:not([class])) { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); color: inherit; font: var(--a-weight-control) var(--a-size)/1.2 var(--a-font); white-space: nowrap; }
+@@ -2068,7 +2069,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="month"] [data-el="days"]):where(:not([class])) { margin: 0; border: 0; border-collapse: collapse; background: none; }
+ :root:root :where([data-part="month"] [data-el="days"] :is(th, td)):where(:not([class])) { padding: 0; border: 0; background: none; }
+ :root:root :where([data-part="month"] [data-el="weekday"]):where(:not([class])) { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); letter-spacing: normal; text-align: center; text-transform: none; }
+-:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
++:root:root :where([data-part="month"] [data-el="day"]):where(:not([class])) { position: relative; min-height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: var(--a-faint-over); cursor: default; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="taken"]):where(:not([class])) { text-decoration: line-through; }
+ @media (hover: hover) {
+@@ -2088,7 +2089,8 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="month"] > [data-el="top"] > button):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ :root:root :where([data-part="month"] button[aria-disabled="true"]):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="month"] [data-el="day"][data-is="picked"]):where(:not([class])) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+-:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: currentColor; }
++:root:root :where([data-part="month"] [data-el="day"][aria-current]):where(:not([class]))::after { forced-color-adjust: none; background: CanvasText; }
++:root:root :where([data-part="month"] [data-el="day"][data-is="picked"][aria-current]):where(:not([class]))::after { background: HighlightText; }
+ }
+ :root:root :where([data-part="move-by-hand"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.3 var(--a-font); letter-spacing: normal; text-transform: none; }
+ :root:root :where([data-part="move-by-hand"] > [data-el="list"]):where(:not([class])) { margin: 0; padding: 0; list-style: none; border: 0 solid var(--a-edge-box); border-block-width: var(--a-hair); }
+@@ -2127,6 +2129,11 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):is(:disabled, [aria-disabled="true"])):where(:not([class])) { color: GrayText; }
+ :root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [aria-disabled="true"]):where(:not([class])) { visibility: hidden; }
+ }
++@media (forced-colors: active) {
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]):where(:not([class]))::before { forced-color-adjust: none; color: ButtonText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]):where(:not([class]))::before { color: HighlightText; }
++:root:root :where([data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]:is(:disabled, [aria-disabled="true"])):where(:not([class]))::before { color: GrayText; }
++}
+ :root:root :where([data-part="multiselect"] > [data-el="label"]):where(:not([class])) { margin-bottom: 5px; }
+ :root:root :where([data-part="multiselect"] > [data-el="input"]):where(:not([class])) { padding-inline-end: calc(40px - 10px * var(--a-dense)); }
+ :root:root :where([data-part="multiselect"] > [data-el="open"]):where(:not([class])) { grid-area: 2 / 1; place-self: center end; z-index: 1; --sign: var(--a-sign-open); }
+@@ -2765,6 +2772,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class])) { background-image: linear-gradient(ButtonText 0 0); }
+ :root:root :where([data-part="range-slider"] > [data-el="track"]):where(:not([class]))::before { background: Highlight; }
+ :root:root :where([data-part="range-slider"] input):where(:not([class]))::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; }
++:root:root :where([data-part="range-slider"] input:focus-visible):where(:not([class]))::-webkit-slider-thumb { outline-color: Highlight; }
+ }
+ :root:root :where([data-part="reader"]):where(:not([class])) { min-width: 0; overflow-wrap: anywhere; color: var(--a-ink); font: var(--a-weight) var(--a-size-read)/1.4 var(--a-font); }
+ :root:root :where([data-part="reader"] > [data-el="bar"]):where(:not([class])) { padding: 0 var(--a-bar-pad); background: var(--a-over); }
+@@ -3368,6 +3376,9 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ }
+ :root:root :where([data-part="tag-field"] > [data-el="open"]:focus-visible):where(:not([class])) { outline-offset: 3px; }
+ :root:root :where([data-part="tag-field"] > [data-el="told"]):where(:not([class])) { margin: -1px; padding: 0; }
++@media (forced-colors: active) {
++:root:root :where([data-part="tag-field"] > [data-el="input"]:disabled):where(:not([class])) { outline: 1px solid GrayText; outline-offset: -1px; }
++}
+ :root:root :where([data-part="text-editor"]):where(:not([class])) { color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.5 var(--a-font); --editor-high: calc(9 * var(--a-hit)); --editor-pad: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); }
+ :root:root :where([data-part="text-editor"] > [data-part="toolbar"]):where(:not([class])) { margin: 4px 0 0; border-block-end: 0; }
+ :root:root :where([data-part="text-editor"] [data-el="tool"][value="bold"]):where(:not([class])) { font-weight: 700; }
+@@ -3830,7 +3841,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="wide"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: 0; }
+ :root:root :where([data-part="wide"] + [data-el="cue"]):where(:not([class])) { margin: calc(8 * var(--a-unit)) 0 0; color: var(--a-ink); font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"]):where(:not([class])) { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; }
+-:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
++:root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class])) { box-sizing: border-box; position: relative; flex: none; width: min-content; min-width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] b):where(:not([class])) { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::before { content: ""; position: absolute; inset: 7px 0 auto; height: 1px; background: var(--a-ink); }
+ :root:root :where([data-part="wide"] > ol[data-el="drawing"] > li):where(:not([class]))::after { content: ""; position: absolute; box-sizing: border-box; inset-inline-start: 10px; top: 2px; width: 11px; height: 11px; border: 1px solid var(--a-ink); border-radius: 50%; background: var(--a-ground); }
+diff --git a/ui/files.py b/ui/files.py
+index b27de9db..a7168dca 100644
+--- a/ui/files.py
++++ b/ui/files.py
+@@ -20,7 +20,7 @@ import take  # noqa: E402
+ 
+ OUT = take.CLONE / take.LIST
+ # the library, the looks to take, the engines, the licence, and take.py. The looks of the apps (ui/fronts/) are examples and are not in it
+-WANTED = re.compile(r"ui/lib/(?!README).+|ui/concepts/(?!starter/)[^/]+/((?:components|extra|plain|reader|desk|theme|values)\.css|design/tokens\.css|LICENSE.*|(markup|instruments|fonts)/.+)|engines/([^/]+)/\3(-native)?\.js|LICENSE|ui/take\.py")
++WANTED = re.compile(r"ui/lib/(?!README).+|ui/concepts/(?!starter/)[^/]+/((?:components|extra|plain|reader|desk|theme|values|forced)\.css|design/tokens\.css|LICENSE.*|(markup|instruments|fonts)/.+)|engines/([^/]+)/\3(-native)?\.js|LICENSE|ui/take\.py")
+ 
+ 
+ def list_of(tag: str, source: take.Clone) -> tuple[dict, dict[str, bytes]]:
+diff --git a/ui/forced-cut.json b/ui/forced-cut.json
+new file mode 100644
+index 00000000..125a99ba
+--- /dev/null
++++ b/ui/forced-cut.json
+@@ -0,0 +1,28 @@
++{
++ "esc": [
++  "card: meta, cut above or below",
++  "card: text, cut above or below",
++  "card: title, cut above or below",
++  "dial: label, on value",
++  "fader: label, on value",
++  "harmony-pad: next, cut above or below",
++  "harmony-pad: now, cut above or below",
++  "trail-reader: beside, on link"
++ ],
++ "grv": [
++  "slider: output, cut at the side"
++ ],
++ "portfolio": [
++  "card: meta, cut above or below",
++  "card: text, cut above or below",
++  "card: title, cut at the side",
++  "harmony-pad: now, cut above or below",
++  "pager: output, cut above or below",
++  "queued-switch: label, on state"
++ ],
++ "rcl": [
++  "card: text, cut above or below",
++  "harmony-pad: now, cut above or below",
++  "slider: output, cut at the side"
++ ]
++}
+diff --git a/ui/forced.mjs b/ui/forced.mjs
+new file mode 100644
+index 00000000..9f6ef177
+--- /dev/null
++++ b/ui/forced.mjs
+@@ -0,0 +1,169 @@
++// Forced colours (the high contrast of Windows) and text at 200 %: each component of a theme, as an app gets it from take.py, on one page.
++//   node ui/forced.mjs [theme ...] [--at <commit>]     says what is not seen or is cut. ui/forced.test.mjs asks the same, and plants faults
++// Nothing here names a component: what take.py gives is what is looked at. The question of forced colours: a state that changes the picture in the colours of the theme must change it with forced colours too,
++// by more than a word that moves: the pixels are counted by what they are (the colour of what is chosen, of what is off, ink, weak ink), not by where they are.
++import { chromium } from '@playwright/test';
++import { execFile } from 'node:child_process';
++import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
++import { createServer } from 'node:http';
++import { tmpdir } from 'node:os';
++import { basename, extname, join } from 'node:path';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++import { promisify } from 'node:util';
++
++const UI = fileURLToPath(new URL('.', import.meta.url)), KIND = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
++export const THEMES = readdirSync(join(UI, 'fronts')).filter(n => existsSync(join(UI, 'fronts', n, 'theme.css'))).sort();
++/** All components, with their forms, in a folder of their own. */
++export async function take(theme, at) {
++  const names = ['parts', 'instruments'].flatMap(d => readdirSync(join(UI, 'lib', d)).filter(f => /^[\w-]+\.json$/.test(f)).map(f => f.slice(0, -5))), to = mkdtempSync(join(tmpdir(), 'forced-'));
++  await promisify(execFile)('python3', [join(UI, 'take.py'), ...names, '--look', theme, '--into', to, ...at ? ['--at', at] : []], { maxBuffer: 1 << 26 }); return to;
++}
++
++// What an instrument shows and what draws on it come from the app: the board has both, and they are asked here in the same way.
++const WEARS = { handpan: 'handpan', 'touch-pad': 'pad', 'harmony-pad': 'pad', sphere: 'sphere', 'sphere-swap': 'sphere', radar: 'turns', bloom: 'turns', strip: 'turns' };
++const FILL = `const one = (form, act) => { const place = document.querySelector('[data-see="' + form + '"]'); if (place) act(place.querySelector('[data-part]'), place); };
++one('thread', p => thread.fill(p, diary())); one('sphere', p => sphere.fill(p, garden())); one('sphere-swap', (p, place) => [beds(), kitchen()].forEach((d, i) => sphere.fill(place.querySelectorAll('[data-part="sphere"]')[i], d)));
++one('picked-card', p => card.fill(p, cardOf(beds(), 'rose'))); one('filter-rail', p => rail.fill(p, { sections: sectionsOf(beds()) })); one('task-cards', p => cards.fill(p, week())); one('role-rows', p => roles.fill(p, piano()));
++one('facets', p => { listUnder(p); facets.fill(p, finder()); }); one('ladder', p => ladder.fill(p, pottery())); for (const f in reading) one(f, reading[f]); for (const f in book.KINDS) one(f, book.show);`;
++
++function pageOf(dir, only) {
++  const forms = only ?? readdirSync(join(dir, 'look/markup')).map(f => f.replace('.html', '')).sort();
++  // many components on one page: each has names of its own
++  const own = (form, html) => html.replace(/\b(id|for|popovertarget|data-opens|aria-(?:controls|labelledby|describedby|activedescendant)|list|name|href)="(#?)([^"]*)"/g, (all, name, hash, value) => name === 'href' && !hash ? all : `${name}="${hash}${value.split(' ').map(v => v && `${form}-${v}`).join(' ')}"`);
++  const body = forms.map(f => `<section data-see="${f}">${own(f, readFileSync(join(dir, 'look/markup', `${f}.html`), 'utf8'))}</section>`).join('\n');
++  const scripts = [...new Set([...body.matchAll(/data-part="([\w-]+)"/g)].map(m => m[1]))].flatMap(p => [p, `instruments/${p}`]).filter(p => existsSync(join(dir, `${p}.js`)));
++  const worn = Object.entries(WEARS).map(([form, kind]) => [form, kind, form === 'sphere-swap' ? 'sphere' : form]).filter(([, , file]) => existsSync(join(dir, 'look', `${file}.js`)));
++  return `<!doctype html><html lang="en" data-mode="light"><meta charset="utf-8"><title>all</title><link rel="stylesheet" href="/look/look.css">
++<style>*, *::before, *::after { transition: none !important; animation: none !important; } body { margin: 0; background: var(--a-page); } section[data-see] { box-sizing: border-box; width: 390px; min-height: 200px; padding: 12px; contain: layout; overflow: hidden; }</style><body>${body}
++<script type="module">${scripts.map(p => `import './${p}.js';`).join('')} import { mount } from './core.js';
++import { beds, cardOf, diary, garden, kitchen, sectionsOf } from './board_data.js'; import { finder, listUnder, piano, pottery, week } from './board_tasks.js'; import { reading } from './board_reading.js'; import * as book from './board_book.js'; import * as turns from './board_turns.js';
++${Object.entries({ sphere: 'sphere', thread: 'thread', card: 'picked-card', rail: 'filter-rail', cards: 'task-cards', roles: 'role-rows', facets: 'facets', ladder: 'ladder', handpan: 'handpan', pad: 'touch-pad' }).map(([as, file]) => `import * as ${as} from './instruments/${file}.js';`).join(' ')}
++${worn.map(([, , file], i) => `import { look as look${i} } from './look/${file}.js';`).join(' ')}
++${FILL}
++mount(document); ${worn.map(([form, kind], i) => `one('${form}', (p, place) => { for (const it of ${form === 'sphere-swap'} ? place.querySelectorAll('[data-part="sphere"]') : [p]) ${kind}.wear(it, look${i}); });`).join(' ')}
++await document.fonts.ready; window.ready = true;</script></html>`;
++}
++
++/** The page of a theme, with all forms or with `only` some: `live` as an app has it, and `still` the same picture with no script, so a state that is written stays. */
++export async function open(browser, dir, only, sheet = 'look.css') {
++  const pages = { '/live': pageOf(dir, only).replace('/look/look.css', `/look/${sheet}`) }, server = createServer((q, r) => { const path = new URL(q.url, 'http://x').pathname; if (pages[path]) return r.setHeader('content-type', 'text/html').end(pages[path]);
++    const file = /^\/board_\w+\.js$/.test(path) ? join(UI, 'gallery', path) : join(dir, path); if (!existsSync(file)) return r.writeHead(404).end(); r.setHeader('content-type', KIND[extname(file)] ?? 'text/plain').end(readFileSync(file)); });
++  await new Promise(done => server.listen(0, '127.0.0.1', done)); const at = `http://127.0.0.1:${server.address().port}`, page = await (await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' })).newPage(), wrong = [];
++  page.on('pageerror', e => wrong.push(String(e))); page.on('response', r => r.status() > 399 && !r.url().endsWith('favicon.ico') && wrong.push(`${r.status()} ${r.url()}`));
++  await page.goto(`${at}/live`); await page.waitForFunction('window.ready', null, { timeout: 30_000 }); await page.waitForTimeout(400); if (wrong.length) throw new Error(wrong.join('\n'));
++  pages['/still'] = await page.evaluate(() => {
++    for (const e of document.querySelectorAll('input')) if (/checkbox|radio/.test(e.type)) e.toggleAttribute('checked', e.checked); else e.setAttribute('value', e.value);
++    for (const c of document.querySelectorAll('canvas')) { const i = document.createElement('img'); for (const a of c.attributes) i.setAttribute(a.name, a.value); i.src = c.toDataURL(); c.replaceWith(i); }
++    for (const s of document.querySelectorAll('script')) s.remove(); return `<!doctype html>${document.documentElement.outerHTML}`; });
++  return { page, at, close: async () => { await page.context().close(); server.close(); } };
++}
++export const still = async ({ page, at }) => { await page.goto(`${at}/still`); await page.evaluate(() => document.fonts.ready.then(() => 0)); };
++
++const WIDE = 3120, HIGH = 3000;
++/** What is drawn in the colours of the theme and is not seen with forced colours. */
++export async function states(browser, view) {
++  const { page } = view; await still(view); await page.setViewportSize({ width: WIDE, height: HIGH });
++  // what opens over the page stands in its place here. Loose buttons get room between them: the line of the focus of one would count for the one beside it
++  await page.addStyleTag({ content: `body { columns: ${WIDE / 390}; column-gap: 0; } section[data-see] { break-inside: avoid; } section[data-see] > button { margin: 8px !important; } dialog, [data-was-over], [data-part="floating-button"], [data-part="foot-bar"], [data-part="drawer"] { position: static !important; translate: none !important; transform: none !important; opacity: 1 !important; visibility: visible !important; max-height: none !important; }` });
++  await page.evaluate(() => {
++    const over = [...document.querySelectorAll('[popover]')]; for (const e of over) { e.removeAttribute('popover'); e.setAttribute('data-was-over', ''); } for (const e of over.filter(e => getComputedStyle(e).display === 'none')) e.style.setProperty('display', 'block', 'important');
++    for (const d of document.querySelectorAll('dialog')) d.setAttribute('open', ''); [...document.querySelectorAll('input[type="radio"]')].forEach((r, i) => { r.name = `r${i}`; });
++    const all = window.states = { on: [], disabled: [], focus: [], there: [] }, shown = window.shown = e => { let { left: l, top: t, right: r, bottom: b } = e.getBoundingClientRect(); const all = (r - l) * (b - t); for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflow !== 'visible') { const c = a.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom); } return r > l && b > t && (r - l) * (b - t) > all * .8; }, // not scrolled away in a box of its own
++      seen = e => e.closest('[data-see]') && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width > 1 && shown(e), add = (kind, e, is, put, take) => { if (seen(e)) all[kind].push({ e, is, put, take }); };
++    for (const name of ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current', 'aria-expanded', 'data-on', 'data-now', 'data-chosen']) for (const e of document.querySelectorAll(`[${name}]`)) { const was = e.getAttribute(name), yes = name.startsWith('aria') ? was && was !== 'false' ? was : 'true' : was; if (name.startsWith('data') && was && was !== 'true' || name === 'aria-expanded' && e.matches('input')) continue; /* under a field the list itself is what one sees */ add('on', e, name, () => e.setAttribute(name, yes), () => /current|data/.test(name) ? e.removeAttribute(name) : e.setAttribute(name, 'false')); }
++    for (const e of document.querySelectorAll('button, input, select, textarea, [data-el="surface"]')) add('there', e, 'at rest', () => {}, () => {});
++    for (const e of document.querySelectorAll('[data-part="move-by-hand"] [data-el="row"], [data-part="plan"] [data-el="bar"]')) add('on', e, 'data-held', () => e.setAttribute('data-held', ''), () => e.removeAttribute('data-held')); // no markup has it: a hand puts it
++    for (const e of document.querySelectorAll('input[type="checkbox"], input[type="radio"]')) add('on', e, 'checked', () => { e.indeterminate = false; e.checked = true; }, () => { e.indeterminate = e.checked = false; });
++    for (const e of document.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea')) add('on', e, 'aria-invalid', () => e.setAttribute('aria-invalid', 'true'), () => e.removeAttribute('aria-invalid'));
++    for (const e of document.querySelectorAll('button, input, select, textarea, [aria-disabled]')) add('disabled', e, 'disabled', () => { if ('disabled' in e) e.disabled = true; else e.setAttribute('aria-disabled', 'true'); }, () => { if ('disabled' in e) e.disabled = false; e.removeAttribute('aria-disabled'); });
++    for (const e of document.querySelectorAll('button, input, select, textarea, a[href], [tabindex], summary')) { add('focus', e, 'focus', () => {}, () => {}); e.setAttribute('data-takes-focus', ''); }
++    for (const list of Object.values(all)) for (const s of list) s.take();
++  });
++  const cdp = await page.context().newCDPSession(page); await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); const { root } = await cdp.send('DOM.getDocument', { depth: 0 }), { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-takes-focus]' });
++  const put = async (kind, on) => kind === 'focus' ? void await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: on ? ['focus', 'focus-visible'] : [] }))) : page.evaluate(([kind, does]) => { for (const s of window.states[kind]) s[does](); }, [kind, on ? 'put' : 'take']);
++  const eye = await (await browser.newContext()).newPage(); await eye.setContent('<p>');
++  // in slices: Chromium paints no window that is as high as all of it, and a picture of the whole page (fullPage) takes the forced colours away and does not say so
++  const look = async name => { const high = await page.evaluate(() => document.documentElement.scrollHeight), slices = []; for (let y = 0; y < high; y += HIGH) { const at = await page.evaluate(y => { scrollTo(0, y); return scrollY; }, y); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); slices.push([at, (await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })).data]); }
++    const boxes = await page.evaluate(() => Object.fromEntries(Object.entries(window.states).map(([kind, list]) => [kind, list.map(({ e }) => { const r = e.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round).concat(kind !== 'focus' ? [] : !window.shown(e) ? 'away' : (s => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset) <= 0 ? 'inside' : [])(getComputedStyle(e))); })])));
++    await eye.evaluate(async ([name, wide, high, slices]) => { const g = new OffscreenCanvas(wide, high).getContext('2d', { willReadFrequently: true }); for (const [y, s] of slices) g.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob()), 0, y); (window.pictures ??= {})[name] = g.getImageData(0, 0, wide, high); }, [name, WIDE, high, slices]); return boxes; };
++  const names = await page.evaluate(() => Object.fromEntries(Object.entries(window.states).map(([kind, list]) => [kind, list.map(({ e, is }) => `${e.closest('[data-see]').dataset.see}: ${e.dataset.el ?? e.localName}, ${is}`)])));
++  const found = {}, there = {}, system = () => { const i = document.createElement('i'); document.body.append(i); const of = c => { i.style.cssText = `forced-color-adjust: none; color: ${c}`; return getComputedStyle(i).color.match(/\d+/g).slice(0, 3).map(Number); }, painted = c => { i.style.cssText = `forced-color-adjust: none; color: ${c}`; const g = document.createElement('canvas').getContext('2d'); g.fillStyle = `rgb(${of('Canvas')})`; g.fillRect(0, 0, 1, 1); i.style.color = c; g.fillStyle = getComputedStyle(i).color; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, /* the browser can let the ground through */ out = { chosen: painted('Highlight'), off: of('GrayText'), ground: of('Canvas') }; i.style.cssText = 'color: rgb(1, 2, 3)'; out.forced = getComputedStyle(i).color !== 'rgb(1, 2, 3)'; i.remove(); return out; };
++  // the theme, the light colours of the system with each control off, and the dark ones with each control on: so the focus and what is off are asked over what is chosen too
++  for (const mode of ['none', 'light', 'dark']) {
++    await page.emulateMedia({ forcedColors: mode === 'none' ? 'none' : 'active', colorScheme: mode === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' }); if (mode === 'dark') await put('on', true); const before = await look('before'), colours = await page.evaluate(system);
++    for (const kind of ['on', 'disabled', 'focus']) {
++      const over = mode === 'dark' && kind === 'on'; await put(kind, !over); const after = await look('after'); await put(kind, over);
++      const { forced } = await page.evaluate(system); if (forced !== (mode !== 'none')) throw new Error('the page is not in the colours that were asked');
++      if (kind === 'on' && mode !== 'dark') there[mode] = await eye.evaluate(([boxes, { ground }, forced]) => { // a control at rest: what stands on its ground inside its edge
++        const { data, width, height } = window.pictures.before; return boxes.map(([x, y, w, h]) => { const n = new Map(); let all = 0; for (let j = Math.max(0, y + 3); j < Math.min(height, y + h - 3); j++) for (let i = Math.max(0, x + 3), p = (j * width + i) * 4; i < Math.min(width, x + w - 3); i++, p += 4) { const k = data[p] >> 4 << 8 | data[p + 1] >> 4 << 4 | data[p + 2] >> 4; n.set(k, (n.get(k) ?? 0) + 1); }
++          const most = [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0, far = k => Math.abs((k >> 8) - (most >> 8)) + Math.abs((k >> 4 & 15) - (most >> 4 & 15)) + Math.abs((k & 15) - (most & 15)) > 8; for (const [k, many] of n) if (far(k)) all += many; return all; }); }, [before.there, colours, mode !== 'none']);
++      (found[kind] ??= {})[mode] = await eye.evaluate(([a, b, { chosen, off, ground }, forced, around, focus]) => {
++        const { before, after } = window.pictures, line = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, near = (c, r, g, b) => Math.abs(r - c[0]) + Math.abs(g - c[1]) + Math.abs(b - c[2]) < 48, light = (r, g, b) => .2126 * line(r) + .7152 * line(g) + .0722 * line(b), under = light(...ground), known = new Map();
++        const is = (r, g, b) => { const key = r << 16 | g << 8 | b; let k = known.get(key); if (k === undefined) { const l = light(r, g, b), c = (Math.max(l, under) + .05) / (Math.min(l, under) + .05); known.set(key, k = near(chosen, r, g, b) ? 0 : near(off, r, g, b) ? 1 : c >= 7 ? 2 : c >= 1.5 ? 3 : 4); } return k; };
++        const count = ({ data, width, height }, [x, y, w, h], air) => { const n = [0, 0, 0, 0, 0]; for (let j = Math.max(0, y - air); j < Math.min(height, y + h + air); j++) for (let i = Math.max(0, x - air), p = (j * width + i) * 4; i < Math.min(width, x + w + air); i++, p += 4) n[is(data[p], data[p + 1], data[p + 2])]++; return n; };
++        const other = ([x, y, w, h], [x2, y2, w2, h2], air) => { let n = Math.abs(w - w2) + Math.abs(h - h2); for (let j = -air; j < Math.min(h, h2) + air; j++) for (let i = -air; i < Math.min(w, w2) + air; i++) { const p = ((y + j) * before.width + x + i) * 4, q = ((y2 + j) * after.width + x2 + i) * 4; if (Math.abs(before.data[p] - after.data[q]) + Math.abs(before.data[p + 1] - after.data[q + 1]) + Math.abs(before.data[p + 2] - after.data[q + 2]) > 30) n++; } return n; };
++        const ring = ([x, y, w, h, where]) => { const air = where === 'inside' ? 0 : 5; // all have the focus at once: a line inside is asked inside alone, or that of a neighbour would count
++          // the line of the focus: what is new and stands off from what was there
++          const at = (i, j) => (j * before.width + i) * 4, tone = (d, p) => (d[p] & 0xe0) << 16 | (d[p + 1] & 0xe0) << 8 | d[p + 2] & 0xe0, lum = (d, p) => light(d[p], d[p + 1], d[p + 2]), inks = new Map(); let n = 0;
++          for (let j = y; j < y + h; j += 2) for (let i = x; i < x + w; i += 2) { const k = tone(before.data, at(i, j)); inks.set(k, (inks.get(k) ?? 0) + 1); }
++          const mine = [...inks].sort((a, b) => b[1] - a[1])[0]?.[0], page = tone(ground, 0); // where a line went away its ground comes back: that is no line of the focus
++          for (let j = Math.max(0, y - air); j < Math.min(before.height, y + h + air); j++) for (let i = Math.max(0, x - air); i < Math.min(before.width, x + w + air); i++) { const p = at(i, j), was = lum(before.data, p), now = lum(after.data, p), k = tone(after.data, p); if ((Math.max(was, now) + .05) / (Math.min(was, now) + .05) >= 3 && (i >= x && j >= y && i < x + w && j < y + h ? k !== mine : k !== page)) n++; } return n; };
++        return a.map((box, i) => { if (forced && focus) return [box[4], b[i][4]].includes('away') ? 1e6 : ring(b[i]); /* scrolled away by what was chosen: the other colours ask it */ const air = around[i] === 1 ? 5 : 0; if (!forced || around[i] === 2) return other(box, b[i], air); const was = count(before, box, air), now = count(after, b[i], air); return Math.max(...[0, 1, 2, 3].map(k => Math.abs(was[k] - now[k]))); });
++      }, [before[kind], after[kind], colours, mode !== 'none', names[kind].map(n => /focus|invalid/.test(n) ? 1 : /expanded|disabled/.test(n) ? 2 : 0), kind === 'focus']); // these two stand round it
++    }
++  }
++  await eye.context().close();
++  const bad = new Map(); let asked = 0; for (const kind in found) names[kind].forEach((name, i) => { const { none } = found[kind]; if (none[i] < 24) return; for (const mode of ['light', 'dark']) { asked++; const n = found[kind][mode][i], told = mode === 'dark' ? `${name}, dark and chosen` : name; if (n < (kind === 'on' ? 20 : 8)) (bad.get(told) ?? bad.set(told, []).get(told)).push(n); } });
++  names.there.forEach((name, i) => { if (there.none[i] < 24) return; asked++; if (there.light[i] < 12) (bad.get(name) ?? bad.set(name, []).get(name)).push(there.light[i]); });
++  return { asked, bad: [...bad].map(([name, all]) => `${name} (${all.length}, ${Math.min(...all)} px)`) };
++}
++
++/** The words that are cut, that go out of their box or that stand on others with text at 200 %, and do not at 100 %. The size of each element is doubled, and a line that is told in px with it: what a browser does that makes the text larger and nothing else. */
++async function large({ page, at }) {
++  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' }); await page.setViewportSize({ width: 390, height: 40_000 }); /* all in view: a chart far away draws itself later */ await page.goto(`${at}/live`); await page.waitForFunction('window.ready', null, { timeout: 30_000 });
++  const cut = () => page.evaluate(() => {
++    const out = new Map(), lines = [], ground = e => { const s = getComputedStyle(e); return e.matches('button, [data-part="count"], [data-part="tag"], [data-el="note"]') || s.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/^rgba\(.*, 0\)$/.test(s.backgroundColor); };
++    for (const place of document.querySelectorAll('[data-see]')) {
++      const walk = document.createTreeWalker(place, NodeFilter.SHOW_TEXT), form = place.dataset.see, here = [];
++      for (let n; n = walk.nextNode();) {
++        const e = n.parentElement; if (!n.textContent.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) || e.closest('svg, option, script, template')) continue;
++        const range = document.createRange(); range.selectNodeContents(n); const mine = `${form}: ${e.dataset.el ?? e.closest('[data-el]')?.dataset.el ?? e.localName}`;
++        for (const r of range.getClientRects()) {
++          if (r.width < 2 || r.height < 2) continue; const size = parseFloat(getComputedStyle(e).fontSize), t = { l: r.left, r: r.right, t: (r.top + r.bottom - size * .75) / 2, b: (r.top + r.bottom + size * .75) / 2 }; // the letters, and not the air of the line
++          let gone = false, box = null, by = '';
++          for (let a = e; a && a !== place.parentElement; a = a.parentElement) {
++            const s = getComputedStyle(a), b = a.getBoundingClientRect(); if (b.width <= 2 || b.height <= 2 || /inset\(50%/.test(s.clipPath)) { gone = true; break; } // for a screen reader alone
++            const x = s.overflowX, y = s.overflowY, dots = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none';
++            if (x !== 'visible' || y !== 'visible') { if (/auto|scroll/.test(x + y)) { if (b.bottom < t.t || b.top > t.b || b.right < t.l || b.left > t.r) { gone = true; break; } if (/auto|scroll/.test(x)) { t.l = Math.max(t.l, b.left); t.r = Math.min(t.r, b.right); } if (/auto|scroll/.test(y)) { t.t = Math.max(t.t, b.top); t.b = Math.min(t.b, b.bottom); } }
++              if (dots) { t.l = Math.max(t.l, b.left); t.r = Math.min(t.r, b.right); if (s.webkitLineClamp !== 'none') t.b = Math.min(t.b, b.bottom); if (t.r <= t.l || t.b <= t.t) { gone = true; break; } } if (/hidden|clip/.test(x) && !dots && (t.l < b.left - 2 || t.r > b.right + 2)) by ||= 'cut at the side'; if (/hidden|clip/.test(y) && s.webkitLineClamp === 'none' && (t.t < b.top - 2 || t.b > b.bottom + 2)) by ||= 'cut above or below'; }
++            if (!box && a !== place && s.display !== 'inline' && ground(a)) { box = b; if (t.l < b.left - 2 || t.r > b.right + 2 || t.t < b.top - 2 || t.b > b.bottom + 2) by ||= 'out of its box'; }
++          }
++          if (gone) continue; if (by) out.set(`${mine}, ${by}`, n.textContent.trim().slice(0, 24)); here.push({ e, t, mine });
++        }
++        if (e.closest('[data-part="sphere"], [data-part="handpan"]')) here.length = 0;
++      }
++      for (const [i, a] of here.entries()) for (const b of here.slice(i + 1)) if (a.e !== b.e && !a.e.contains(b.e) && !b.e.contains(a.e) && Math.min(a.t.r, b.t.r) - Math.max(a.t.l, b.t.l) > 3 && Math.min(a.t.b, b.t.b) - Math.max(a.t.t, b.t.t) > 3) out.set(`${a.mine}, on ${b.mine.split(': ')[1]}`, `${a.e.textContent.trim().slice(0, 16)} / ${b.e.textContent.trim().slice(0, 16)}`);
++      for (const e of place.querySelectorAll('input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select')) if (e.checkVisibility() && e.getBoundingClientRect().height > 2) { const s = getComputedStyle(e), size = parseFloat(s.fontSize); if (e.clientHeight < size * .95) out.set(`${form}: ${e.dataset.el ?? e.localName}, a field that is too low`, ''); }
++    }
++    return [...out];
++  });
++  const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))));
++  await settle(); const before = new Map(await cut());
++  await page.evaluate(() => { const all = [...document.querySelectorAll('[data-see] *')].map(e => { const s = getComputedStyle(e); return [e, parseFloat(s.fontSize), s.lineHeight]; }); for (const [e, size, line] of all) { e.style.setProperty('font-size', `${2 * size}px`, 'important'); if (line.endsWith('px')) e.style.setProperty('line-height', `${2 * parseFloat(line)}px`, 'important'); } dispatchEvent(new Event('resize')); });
++  // what measures its words does it when its room changes: in a browser of a person the text is large before that
++  for (const wide of [388, 390]) { await page.evaluate(w => { for (const place of document.querySelectorAll('[data-see]')) place.style.width = `${w}px`; }, wide); await settle(); }
++   return (await cut()).filter(([name]) => !before.has(name)).map(([name, words]) => `${name} "${words}"`);
++}
++
++/** { asked, bad: the states that are not seen, cut: the words that are cut at 200 % }. `only`: the names of the forms; `sheet`: another file for look.css, for a planted fault. */
++export async function ask(browser, dir, { only, sheet } = {}) { const view = await open(browser, dir, only, sheet); try { return { ...await states(browser, view), cut: await large(view) }; } finally { await view.close(); } }
++
++/** What is cut at 200 % and known: in components that a theme draws by hand still, in a tile of a fixed size. When the base draws one (AR-22) its lines here count no more, and can go. */
++const KNOWN = JSON.parse(readFileSync(join(UI, 'forced-cut.json'), 'utf8'));
++export const isNew = (theme, dir) => cut => !(KNOWN[theme]?.includes(cut.split(' "')[0]) && readFileSync(join(dir, 'look/markup', `${cut.split(':')[0]}.html`), 'utf8').includes('data-cell='));
++
++if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
++  const args = process.argv.slice(2), i = args.indexOf('--at'), at = i < 0 ? undefined : args.splice(i, 2)[1], themes = args.length ? args : THEMES, browser = await chromium.launch(process.env.VERIFY_CHROMIUM ? { executablePath: process.env.VERIFY_CHROMIUM } : {}); let red = 0;
++  for (const theme of themes) { const t = Date.now(), dir = await take(theme, at); try { const { asked, bad, cut } = await ask(browser, dir), now = cut.filter(isNew(theme, dir)), late = cut.filter(c => !now.includes(c)); red += bad.length + now.length; console.log(`${theme}: ${asked} states looked at, ${bad.length} not seen; at 200 % ${now.length} cut, and ${late.length} that are known; ${Date.now() - t} ms${[...bad, ...now].map(b => `\n  ${b}`).join('')}${late.map(b => `\n  known: ${b}`).join('')}`); } finally { rmSync(dir, { recursive: true }); } }
++  await browser.close(); process.exitCode = red ? 1 : 0;
++}
+diff --git a/ui/forced.test.mjs b/ui/forced.test.mjs
+new file mode 100644
+index 00000000..24649c1d
+--- /dev/null
++++ b/ui/forced.test.mjs
+@@ -0,0 +1,41 @@
++// Forced colours and text at 200 %, each component in each theme that has a theme.css (forced.mjs), and planted faults. `node --test ui/forced.test.mjs`
++// take.py reads a commit: a change in ui/ is here after `git commit`.
++import { chromium } from '@playwright/test';
++import assert from 'node:assert/strict';
++import { readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { after, before, test } from 'node:test';
++import { THEMES, ask, isNew, take } from './forced.mjs';
++
++const launch = () => chromium.launch(process.env.VERIFY_CHROMIUM ? { executablePath: process.env.VERIFY_CHROMIUM } : {}), made = {};
++before(async () => { await Promise.all(THEMES.map(async t => { made[t] = await take(t); })); });
++after(() => { for (const dir of Object.values(made)) rmSync(dir, { recursive: true }); });
++
++test('each component in each theme: a state that the theme draws is seen with forced colours, and no words are cut at 200 %', { concurrency: 4 }, async t => {
++  assert.ok(THEMES.length >= 4);
++  await Promise.all(THEMES.map(theme => t.test(theme, async () => {
++    const browser = await launch(), { asked, bad, cut } = await ask(browser, made[theme]).finally(() => browser.close());
++    assert.ok(asked > 3000, `${asked} states were looked at`); assert.deepEqual(bad, [], 'not seen with forced colours'); assert.deepEqual(cut.filter(isNew(theme, made[theme])), [], 'cut at 200 %');
++  })));
++});
++
++// a rule goes, and the check (which has nothing to say about it with the rule: the test above) must say what is lost: [theme, the forms on the page, what goes, by what, what is said]
++const FAULTS = [
++  ['rcl', ['button', 'compare'], /forced-color-adjust: none !important; background: Highlight !important; color: HighlightText !important; border-color: HighlightText !important; outline: none; box-shadow: none !important;/, '', 'button: button, aria-pressed'],
++  ['rcl', ['edit-list', 'open-rows'], /\[data-part="open-rows"\] \[data-tick\] > button, \[data-part="edit-list"\]/, '[data-part="edit-list"]', 'open-rows: button, disabled'],
++  ['portfolio', ['field', 'number-field'], /outline: 2px dashed CanvasText !important;/, '', 'field: input, aria-invalid'],
++  ['grv', ['step-grid'], /:where\(button, \[data-part="dial"\]/, ':where([data-part="dial"]', 'step-grid: step, disabled'],
++  ['portfolio', ['pager'], /\.to::before (?=\{ forced)/, '.gone ', 'pager: step, at rest'],
++  ['rcl', ['button', 'compare'], /outline: 2px solid HighlightText !important; outline-offset: -5px !important;/, 'outline-color: HighlightText !important;', 'button: button, focus, dark and chosen'],
++  ['rcl', ['time-field'], /\[data-part="time-field"\] \[data-el="option"\]\[aria-selected="true"\]:focus-visible, /, '', 'time-field: option, focus, dark and chosen'],
++  ['grv', ['move-by-hand'], /\[data-part="move-by-hand"\] \[data-el="row"\]\[data-held\] > :focus-visible, /, '', 'move-by-hand: handle, focus, dark and chosen'],
++  ['esc', ['month'], /(\[aria-current\]\):where[^{]*::after \{ forced-color-adjust: none; background: )CanvasText/g, '$1currentColor', 'month: day, aria-current, dark and chosen'],
++  ['rcl', ['count', 'button-group'], /min-height: var\(--high\);/, 'height: var(--high);', 'count: number, out of its box'],
++];
++test('each planted fault is found', { concurrency: 4 }, async t => {
++  await Promise.all(FAULTS.map(([theme, only, what, by, said]) => t.test(said, async () => {
++    const dir = made[theme], own = join(dir, 'look', `look-${said.replace(/\W+/g, '-')}.css`), whole = readFileSync(join(dir, 'look/look.css'), 'utf8'); assert.match(whole, what); writeFileSync(own, whole.replace(what, by));
++    const browser = await launch(), { bad, cut } = await ask(browser, dir, { only, sheet: own.split('/').pop() }).finally(() => browser.close()), found = list => list.some(one => one.startsWith(said));
++    assert.equal(found([...bad, ...cut]), true, [...bad, ...cut].join('\n') || 'nothing was said');
++  })));
++});
+diff --git a/ui/fronts/portfolio/forced.css b/ui/fronts/portfolio/forced.css
+new file mode 100644
+index 00000000..3ee1781f
+--- /dev/null
++++ b/ui/fronts/portfolio/forced.css
+@@ -0,0 +1,4 @@
++/* With forced colours, the arrows that this theme draws as a shape on a ground. The rules for all themes: ui/lib/forced.css. It goes when the base draws these components (AR-22). */
++@media (forced-colors: active) {
++  .to { background: none !important; } .to::before { forced-color-adjust: none !important; background: ButtonText !important; }
++}
+diff --git a/ui/fronts/rcl/forced.css b/ui/fronts/rcl/forced.css
+new file mode 100644
+index 00000000..8cf2915b
+--- /dev/null
++++ b/ui/fronts/rcl/forced.css
+@@ -0,0 +1,5 @@
++/* With forced colours, the points of the steps that are off: this theme draws them as a ground. The rules for all themes: ui/lib/forced.css. It goes when the base draws the step grid (AR-22). */
++@media (forced-colors: active) {
++  .sg-step:not([aria-pressed="true"])::before { forced-color-adjust: none !important; border-color: ButtonText !important; background: ButtonText !important; box-shadow: none !important; }
++  .sg-step[data-first]:not([aria-pressed="true"])::before { background: Canvas !important; }
++}
+diff --git a/ui/lib/README.md b/ui/lib/README.md
+index d9a93dd2..0e497974 100644
+--- a/ui/lib/README.md
++++ b/ui/lib/README.md
+@@ -315,6 +315,7 @@ Two more forms of `design/gallery.json`:
+ | the names | `draw/names.css` | each with a value for a look that says nothing. `ui/test_base.py`: each name is used |
+ | a look | `<look>/theme.css` | `:root { --a-ink: var(--fg); ... }`, and rules only for what no name can say. No layout: `/* layout: why */` before a rule that must |
+ | a look from values alone | `<look>/values.css` | names in `:root` and `[data-mode="…"]`, each made of the tokens of the look, and no rule for a part. `take.py` reads it where there is no `theme.css`. `ui/tests/lib-example.spec.ts` holds the example app (`ui/example/`) in each of the 14 |
++| the states with forced colours | `forced.css`, and `<look>/forced.css` | one rule for each state, for all components and themes, by names. `take.py` puts it last in `look.css`; the board does not take it. A look says only the signs that it draws with a class of its own. `ui/forced.test.mjs` asks each component for each state, and for its words at 200 % |
+ | the place on the board | `ui/gallery/board_places.css` | the box round a part there. An app does not get it |
+ 
+ - **Write plain selectors.** `weighed()` in `ui/take.py` gives each rule of the base the weight of `:root:root :where(...)`, and one of a look `:root:root:root :where(...)`. So in one file the later line wins, a look wins over the base, and `* { padding: 0 }` or `button:focus-visible { ... }` of a page wins over neither.
+diff --git a/ui/lib/date-range.css b/ui/lib/date-range.css
+index 813a644d..b23efcab 100644
+--- a/ui/lib/date-range.css
++++ b/ui/lib/date-range.css
+@@ -1,7 +1,7 @@
+ /* The layout of a first and a last day, one for all looks: the two fields share the line, and the button of the calendar stands at its end, in the row of the inputs. hang.css has the place of the box. */
+-:where([data-part="date-range"]) { display: grid; grid-template: auto minmax(0, auto) / minmax(0, 1fr) minmax(0, 1fr) auto; }
+-:where([data-part="date-range"]) > :where([data-el="name"]) { grid-column: 1 / -1; }
+-:where([data-part="date-range"]) > :where([data-el="from"], [data-el="to"], [data-el="opener"]) { grid-row: 2; min-width: 0; }
++:where([data-part="date-range"]) { display: flex; flex-wrap: wrap; }
++:where([data-part="date-range"]) > :where([data-el="name"]) { flex: 0 0 100%; }
++:where([data-part="date-range"]) > :where([data-el="from"], [data-el="to"]) { flex: 1 1 max(5em, min(100% - 60px, (11em + 60px - 100%) * 999)); min-width: 0; } /* with no room for both, as with large text, the last day goes under the first one with the button beside it, and no date is cut */
+ :where([data-part="date-range"]) :where([data-el="input"]) { box-sizing: border-box; width: 100%; min-width: 0; }
+ /* the sign of the browser would open a second calendar */
+ [data-part="date-range"] [data-el="input"]::-webkit-calendar-picker-indicator { display: none; }
+diff --git a/ui/lib/draw/count.css b/ui/lib/draw/count.css
+index 50afcf08..047eef05 100644
+--- a/ui/lib/draw/count.css
++++ b/ui/lib/draw/count.css
+@@ -1,12 +1,12 @@
+ /* The default drawing of a count: the number in a full box, one that says only how many in a line, and a point where there is no number. And the thing that it stands on, in a row of them. */
+ [data-el="group"]:has([data-part="count"]) { font: var(--a-weight) var(--a-size)/1.4 var(--a-font); display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(4 * var(--a-unit)); margin: 0; padding: 0; list-style: none; }
+ [data-el="thing"]:has([data-part="count"]) { box-shadow: none; letter-spacing: normal; text-transform: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: calc((8 - 2 * var(--a-dense)) * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); margin: 0; padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); border: 0; border-radius: var(--a-corner); background: none; color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.2 var(--a-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+-[data-part="count"] { box-sizing: border-box; min-width: var(--high); height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
++[data-part="count"] { box-sizing: border-box; min-width: var(--high); min-height: var(--high); padding: 0 5px; border-radius: min(var(--a-corner), 10px); background: var(--a-full); color: var(--a-on-full); font: 400 var(--a-size-small)/var(--high) var(--a-font-data); --high: calc(20px - 2px * var(--a-dense)); }
+ [data-part="count"][data-quiet] { background: none; color: inherit; border: var(--a-hair) solid currentColor; line-height: calc(var(--high) - 2 * var(--a-hair)); }
+ [data-el="mark"]:has(> [data-part="count"]) { margin-inline-end: 16px; }
+ [data-el="mark"]:has(> [data-part="count"]) > svg { width: calc(24px - 4px * var(--a-dense)); height: calc(24px - 4px * var(--a-dense)); fill: none; stroke: currentColor; stroke-width: 1.2; }
+ [data-el="mark"] > [data-part="count"] { margin-bottom: -4px; margin-inline-start: 8px; }
+-[data-part="count"]:not(:has(> [data-el="number"])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
++[data-part="count"]:not(:has(> [data-el="number"])) { min-width: calc(10px - 2px * var(--a-dense)); width: calc(10px - 2px * var(--a-dense)); min-height: 0; height: calc(10px - 2px * var(--a-dense)); margin: 0; padding: 0; border-radius: 50%; background: var(--a-mark); }
+ @media (hover: hover) { [data-el="thing"]:has([data-part="count"]):hover { background: var(--a-soft); } }
+ [data-el="thing"]:has([data-part="count"]):active { background: var(--a-full); color: var(--a-on-full); }
+ [data-el="thing"]:active [data-part="count"]:not([data-quiet]):has(> [data-el="number"]) { background: var(--a-on-full); color: var(--a-full); }
+diff --git a/ui/lib/draw/date-range.css b/ui/lib/draw/date-range.css
+index 78b1964c..eecd6755 100644
+--- a/ui/lib/draw/date-range.css
++++ b/ui/lib/draw/date-range.css
+@@ -9,7 +9,7 @@
+ [data-part="date-range"] [data-el="box"] button { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; padding: 0; color: inherit; font: 400 var(--a-size)/1.4 var(--a-font); }
+ [data-part="date-range"] [data-el="top"] > button { flex: none; display: grid; place-items: center; width: var(--a-hit); height: var(--a-hit); border-radius: max(0px, var(--a-corner-box) - 4px); } [data-part="date-range"] [data-el="top"] > button::before { content: ""; width: 9px; height: 16px; background: currentColor; clip-path: var(--a-sign-back); } [data-part="date-range"] [data-el="top"] > [data-el="after"]::before, [data-part="date-range"] [data-el="top"] > [data-el="before"]:dir(rtl)::before { rotate: 180deg; } [data-part="date-range"] [data-el="top"] > [data-el="after"]:dir(rtl)::before { rotate: 0deg; }
+ [data-part="date-range"] [data-el="days"] { width: calc(7 * var(--day)); max-width: 100%; border-collapse: collapse; table-layout: fixed; } [data-part="date-range"] [data-el="days"] :is(th, td) { padding: 0; border: 0; } [data-part="date-range"] [data-el="weekday"] { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); text-align: center; }
+-[data-part="date-range"] [data-el="box"] [data-el="day"] { position: relative; display: block; width: 100%; height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
++[data-part="date-range"] [data-el="box"] [data-el="day"] { position: relative; display: block; width: 100%; min-height: var(--day); line-height: var(--day); font-variant-numeric: tabular-nums; text-align: center; }
+ [data-part="date-range"] [data-el="box"] button[aria-disabled="true"] { color: var(--a-faint-over); cursor: default; } @media (hover: hover) { [data-part="date-range"] [data-el="top"] > button:hover:not([aria-disabled="true"]) { background: var(--a-soft); } }
+ [data-part="date-range"] [data-el="day"][data-is="in"] { background: color-mix(in srgb, var(--a-chosen-over) 14%, var(--a-over)); } @media (hover: hover) { [data-part="date-range"] [data-el="box"] [data-el="day"]:hover:not([aria-disabled="true"]) { background: var(--a-soft-more); } }
+ [data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"]) { background: var(--a-chosen); color: var(--a-on-chosen); } @media (hover: hover) { [data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"]):hover { text-decoration: underline var(--a-hair); text-underline-offset: 4px; } }
+@@ -17,6 +17,6 @@
+ [data-part="date-range"] [data-el="day"][aria-current]::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(5px - 3px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); } [data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"], :active)[aria-current]::after { background: var(--a-mark-chosen); }
+ [data-part="date-range"] [data-el="box"] button:focus-visible { outline: 2px solid var(--a-focus); outline-offset: -2px; } [data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"]):focus-visible { box-shadow: inset 0 0 0 4px var(--a-over); }
+ [data-part="date-range"] [data-el="said"] { padding: calc((10 - 4 * var(--a-dense)) * var(--a-unit)) calc((14 - 4 * var(--a-dense)) * var(--a-unit)); border-top: var(--a-hair) solid var(--a-line); } [data-part="date-range"] [data-el="said"] > p { margin: 0; color: inherit; }
+-@media (forced-colors: active) { [data-part="date-range"] [data-el="top"] > button::before { forced-color-adjust: none; background: ButtonText; } [data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; } [data-part="date-range"] [data-el="day"][data-is="in"] { text-decoration: underline 2px; text-underline-offset: 4px; } [data-part="date-range"] [data-el="day"][aria-current]::after { forced-color-adjust: none; background: currentColor; } }
++@media (forced-colors: active) { [data-part="date-range"] [data-el="top"] > button::before { forced-color-adjust: none; background: ButtonText; } [data-part="date-range"] [data-el="box"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; } [data-part="date-range"] [data-el="day"][data-is="in"] { text-decoration: underline 2px; text-underline-offset: 4px; } [data-part="date-range"] [data-el="day"][aria-current]::after { forced-color-adjust: none; background: CanvasText; } [data-part="date-range"] [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"])[aria-current]::after { background: HighlightText; } }
+ /* a date is ten figures, so in a narrow place it takes the air at its end. From right to left Chromium sets it at that end */
+ [data-part="date-range"] [data-part="field"] > [data-el="input"]:dir(ltr) { padding-inline-end: 4px; }
+diff --git a/ui/lib/draw/many-tabs.css b/ui/lib/draw/many-tabs.css
+index 3efd2de6..e4373c99 100644
+--- a/ui/lib/draw/many-tabs.css
++++ b/ui/lib/draw/many-tabs.css
+@@ -1,6 +1,6 @@
+ /* The default drawing of many tabs: words on one weak line. The chosen one has the full ink and the point under it; the point takes no place, so a choice makes no tab wider. */
+ [data-part="many-tabs"] { border-bottom: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); } [data-part="many-tabs"] > [data-part="tabs"] { margin-inline-start: calc((-12 + 3 * var(--a-dense)) * var(--a-unit)); } /* the first word stands on the margin of the page */
+-[data-part="many-tabs"] [data-el="tab"] { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
++[data-part="many-tabs"] [data-el="tab"] { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 3 * var(--a-dense)) * var(--a-unit)); color: var(--a-quiet); font: var(--a-weight) var(--a-size)/var(--a-hit) var(--a-font); text-align: center; }
+ [data-part="many-tabs"] [data-el="tab"][aria-selected="true"] { color: var(--a-ink); font-weight: var(--a-weight-control); } [data-part="many-tabs"] [data-el="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(3px - 2px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); }
+ [data-part="many-tabs"] > [data-el="more"] { box-sizing: border-box; min-width: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; letter-spacing: normal; text-transform: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--a-unit)); min-width: var(--a-hit); min-height: var(--a-hit); padding: 0 calc((12 - 4 * var(--a-dense)) * var(--a-unit)); color: inherit; font: var(--a-weight-control) var(--a-size)/1.2 var(--a-font); white-space: nowrap; }
+ [data-part="many-tabs"] > [data-el="more"]::after { content: ""; flex: none; width: 9px; height: 6px; background: currentColor; clip-path: var(--a-sign-more); }
+diff --git a/ui/lib/draw/month.css b/ui/lib/draw/month.css
+index 4a1a37e8..a9ccafe9 100644
+--- a/ui/lib/draw/month.css
++++ b/ui/lib/draw/month.css
+@@ -8,7 +8,7 @@
+ [data-part="month"] > [data-el="top"] > [data-el="after"]:dir(ltr)::before, [data-part="month"] > [data-el="top"] > [data-el="before"]:dir(rtl)::before { rotate: 180deg; }
+ [data-part="month"] [data-el="days"] { margin: 0; border: 0; border-collapse: collapse; background: none; } [data-part="month"] [data-el="days"] :is(th, td) { padding: 0; border: 0; background: none; }
+ [data-part="month"] [data-el="weekday"] { height: calc(32px - 6px * var(--a-dense)); color: inherit; font: 400 var(--a-size-small)/1 var(--a-font-data); letter-spacing: normal; text-align: center; text-transform: none; }
+-[data-part="month"] [data-el="day"] { position: relative; height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
++[data-part="month"] [data-el="day"] { position: relative; min-height: var(--day); border-radius: min(var(--a-corner-control), 14px); line-height: var(--day); font-variant-numeric: tabular-nums; }
+ [data-part="month"] button[aria-disabled="true"] { color: var(--a-faint-over); cursor: default; } [data-part="month"] [data-el="day"][data-is="taken"] { text-decoration: line-through; }
+ @media (hover: hover) { [data-part="month"] button:hover:not([aria-disabled="true"]) { background: var(--a-soft-more); } [data-part="month"] > [data-el="top"] > button:hover:not([aria-disabled="true"]) { background: var(--a-soft); } }
+ [data-part="month"] [data-el="day"][data-is="picked"] { background: var(--a-chosen); color: var(--a-on-chosen); }
+@@ -16,4 +16,4 @@
+ [data-part="month"] button:active:not([aria-disabled="true"]) { background: var(--a-full); color: var(--a-on-full); }
+ [data-part="month"] [data-el="day"][aria-current]::after { content: ""; position: absolute; left: calc(50% - 3px); bottom: calc(5px - 3px * var(--a-dense)); width: calc(6px - 1px * var(--a-dense)); height: calc(6px - 1px * var(--a-dense)); border-radius: 50%; background: var(--a-mark); } [data-part="month"] [data-el="day"]:is([data-is="picked"], :active)[aria-current]::after { background: var(--a-mark-chosen); }
+ [data-part="month"] button:focus-visible { outline: 2px solid var(--a-focus); outline-offset: -2px; } [data-part="month"] [data-el="day"][data-is="picked"]:focus-visible { box-shadow: inset 0 0 0 4px var(--a-over); }
+-@media (forced-colors: active) { [data-part="month"] > [data-el="top"] > button::before { forced-color-adjust: none; background: ButtonText; } [data-part="month"] button[aria-disabled="true"] { color: GrayText; } [data-part="month"] [data-el="day"][data-is="picked"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } [data-part="month"] [data-el="day"][aria-current]::after { forced-color-adjust: none; background: currentColor; } }
++@media (forced-colors: active) { [data-part="month"] > [data-el="top"] > button::before { forced-color-adjust: none; background: ButtonText; } [data-part="month"] button[aria-disabled="true"] { color: GrayText; } [data-part="month"] [data-el="day"][data-is="picked"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } [data-part="month"] [data-el="day"][aria-current]::after { forced-color-adjust: none; background: CanvasText; } [data-part="month"] [data-el="day"][data-is="picked"][aria-current]::after { background: HighlightText; } }
+diff --git a/ui/lib/draw/move-by-hand.css b/ui/lib/draw/move-by-hand.css
+index 77a26c11..5384b561 100644
+--- a/ui/lib/draw/move-by-hand.css
++++ b/ui/lib/draw/move-by-hand.css
+@@ -13,3 +13,5 @@
+ [data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]:active { background: color-mix(in srgb, var(--a-on-full) 32%, var(--a-full)); } [data-part="move-by-hand"] [data-el="row"][data-held] > :is([data-el="up"], [data-el="down"]):active:not([aria-disabled="true"]) { background: var(--a-on-full); color: var(--a-full); }
+ [data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):focus-visible { outline: 2px solid var(--a-focus); outline-offset: calc(-4px + 2px * var(--a-dense)); } [data-part="move-by-hand"] [data-el="row"][data-held] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):focus-visible { outline-color: currentColor; } [data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]:focus-visible { outline-offset: -4px; }
+ @media (forced-colors: active) { [data-part="move-by-hand"] [data-el="row"] > :is([data-el="up"], [data-el="down"])::before { forced-color-adjust: none; background: ButtonText; } [data-part="move-by-hand"] [data-el="row"][data-held] { forced-color-adjust: none; background: Highlight; color: HighlightText; outline: 3px solid HighlightText; outline-offset: -3px; } [data-part="move-by-hand"] [data-el="row"][data-held] > * { color: HighlightText; background: Highlight; } [data-part="move-by-hand"] [data-el="row"][data-held] > :is([data-el="up"], [data-el="down"])::before { background: HighlightText; } [data-part="move-by-hand"] [data-el="row"] > :is([data-el="handle"], [data-el="up"], [data-el="down"]):is(:disabled, [aria-disabled="true"]) { color: GrayText; } [data-part="move-by-hand"] [data-el="row"][data-held] > [aria-disabled="true"] { visibility: hidden; } }
++/* the points of the handle are drawn in the ink of the button: with forced colours that is the ink of the system */
++@media (forced-colors: active) { [data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]::before { forced-color-adjust: none; color: ButtonText; } [data-part="move-by-hand"] [data-el="row"][data-held] > [data-el="handle"]::before { color: HighlightText; } [data-part="move-by-hand"] [data-el="row"] > [data-el="handle"]:is(:disabled, [aria-disabled="true"])::before { color: GrayText; } }
+diff --git a/ui/lib/draw/nothing-here.css b/ui/lib/draw/nothing-here.css
+index 5449d162..f5cc1e06 100644
+--- a/ui/lib/draw/nothing-here.css
++++ b/ui/lib/draw/nothing-here.css
+@@ -2,5 +2,5 @@
+ [data-part="nothing-here"] { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: calc((8 - 3 * var(--a-dense)) * var(--a-unit)); min-width: 0; padding-block: calc((20 - 6 * var(--a-dense)) * var(--a-unit)); border-block: var(--a-hair) solid var(--a-line); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+ [data-part="nothing-here"] > [data-el="title"] { min-width: 0; margin: 0; color: inherit; font: var(--a-weight-head) var(--a-size-head)/var(--a-leading-head) var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); text-wrap: balance; overflow-wrap: anywhere; }
+ [data-part="nothing-here"] > [data-el="text"] { min-width: 0; max-width: 46ch; margin: 0; color: inherit; overflow-wrap: anywhere; }
+-[data-part="nothing-here"] > [data-el="offer"] { margin-top: calc(8 * var(--a-unit)); }
++[data-part="nothing-here"] > [data-el="offer"] { margin-top: calc(8 * var(--a-unit)); white-space: normal; }
+ [data-part="nothing-here"]:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+diff --git a/ui/lib/draw/range-slider.css b/ui/lib/draw/range-slider.css
+index d445ad46..b6c46c1e 100644
+--- a/ui/lib/draw/range-slider.css
++++ b/ui/lib/draw/range-slider.css
+@@ -9,4 +9,4 @@
+ [data-part="range-slider"] > [data-el="track"] > input:focus-visible { outline: none; } [data-part="range-slider"] > [data-el="track"] > input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--a-focus); outline-offset: 2px; } [data-part="range-slider"] > [data-el="track"] > input:focus-visible::-moz-range-thumb { outline: 2px solid var(--a-focus); outline-offset: 2px; }
+ [data-part="range-slider"][data-held="low"] [data-el="low"]::-webkit-slider-thumb { background: var(--a-mark); border-color: var(--a-mark); } [data-part="range-slider"][data-held="low"] [data-el="low"]::-moz-range-thumb { background: var(--a-mark); border-color: var(--a-mark); } [data-part="range-slider"][data-held="high"] [data-el="high"]::-webkit-slider-thumb { background: var(--a-mark); border-color: var(--a-mark); } [data-part="range-slider"][data-held="high"] [data-el="high"]::-moz-range-thumb { background: var(--a-mark); border-color: var(--a-mark); }
+ @media (hover: hover) { [data-part="range-slider"] > [data-el="track"]:hover:has(:enabled)::before { height: 6px; } } [data-part="range-slider"] input:disabled { opacity: .4; } [data-part="range-slider"]:not(:has(input:enabled)) { opacity: .4; } [data-part="range-slider"]:not(:has(input:enabled)) > [data-el="track"] { cursor: default; } [data-part="range-slider"]:not(:has(input:enabled)) input { opacity: 1; }
+-@media (forced-colors: active) { [data-part="range-slider"] > [data-el="track"], [data-part="range-slider"] > [data-el="track"]::before, [data-part="range-slider"] input::-webkit-slider-thumb { forced-color-adjust: none; } [data-part="range-slider"] > [data-el="track"] { background-image: linear-gradient(ButtonText 0 0); } [data-part="range-slider"] > [data-el="track"]::before { background: Highlight; } [data-part="range-slider"] input::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; } }
++@media (forced-colors: active) { [data-part="range-slider"] > [data-el="track"], [data-part="range-slider"] > [data-el="track"]::before, [data-part="range-slider"] input::-webkit-slider-thumb { forced-color-adjust: none; } [data-part="range-slider"] > [data-el="track"] { background-image: linear-gradient(ButtonText 0 0); } [data-part="range-slider"] > [data-el="track"]::before { background: Highlight; } [data-part="range-slider"] input::-webkit-slider-thumb { border-color: ButtonText; background: Canvas; } [data-part="range-slider"] input:focus-visible::-webkit-slider-thumb { outline-color: Highlight; } }
+diff --git a/ui/lib/draw/tag-field.css b/ui/lib/draw/tag-field.css
+index a61cc8a0..ff426840 100644
+--- a/ui/lib/draw/tag-field.css
++++ b/ui/lib/draw/tag-field.css
+@@ -5,3 +5,5 @@
+ [data-part="tag-field"] > [data-el="input"]:focus-visible { outline-offset: -4px; } [data-part="tag-field"]:has(> :disabled) [data-el="remove"] { cursor: default; }
+ [data-part="tag-field"] > [data-el="open"] { --sign: var(--a-sign-open); } [data-part="tag-field"] > [data-el="open"][aria-expanded="true"]::before { rotate: 180deg; } [data-part="tag-field"] > [data-el="open"]:not(:active)[aria-expanded="true"] { background: none; color: inherit; } @media (hover: hover) { [data-part="tag-field"] > [data-el="open"]:not(:active)[aria-expanded="true"]:hover { background: var(--a-soft); } }
+ [data-part="tag-field"] > [data-el="open"]:focus-visible { outline-offset: 3px; } [data-part="tag-field"] > [data-el="told"] { margin: -1px; padding: 0; }
++/* a field with no words in it has nothing that can get the ink of what is off: so its edge has it */
++@media (forced-colors: active) { [data-part="tag-field"] > [data-el="input"]:disabled { outline: 1px solid GrayText; outline-offset: -1px; } }
+diff --git a/ui/lib/draw/wide.css b/ui/lib/draw/wide.css
+index a9e053bd..ffb29330 100644
+--- a/ui/lib/draw/wide.css
++++ b/ui/lib/draw/wide.css
+@@ -2,6 +2,6 @@
+ [data-part="wide"] { box-sizing: border-box; min-width: 0; padding: calc(4 * var(--a-unit)) 0; border: 0 solid transparent; border-width: 0 var(--a-more-line); color: var(--a-ink); font: var(--a-weight) var(--a-size-read)/1.4 var(--a-font); } [data-part="wide"][data-more*="r"] { border-right-color: var(--a-mark); } [data-part="wide"][data-more*="l"] { border-left-color: var(--a-mark); } [data-part="wide"]:focus-visible { outline: 2px solid var(--a-focus); outline-offset: 0; }
+ [data-part="wide"] + [data-el="cue"] { margin: calc(8 * var(--a-unit)) 0 0; color: var(--a-ink); font: 400 var(--a-size-small)/1.6 var(--a-font-data); }
+ /* a row of stations, when the drawing is a list: a line with a ring at each */
+-[data-part="wide"] > ol[data-el="drawing"] { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; } [data-part="wide"] > ol[data-el="drawing"] > li { box-sizing: border-box; position: relative; width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); } [data-part="wide"] > ol[data-el="drawing"] b { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
++[data-part="wide"] > ol[data-el="drawing"] { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; } [data-part="wide"] > ol[data-el="drawing"] > li { box-sizing: border-box; position: relative; flex: none; width: min-content; min-width: calc(112 * var(--a-unit)); margin: 0; padding: calc(20 * var(--a-unit)) calc(10 * var(--a-unit)) 0; font: 400 var(--a-size-small)/1.6 var(--a-font-data); } [data-part="wide"] > ol[data-el="drawing"] b { display: block; font: var(--a-weight-lead) var(--a-size-station)/1.3 var(--a-font); }
+ [data-part="wide"] > ol[data-el="drawing"] > li::before { content: ""; position: absolute; inset: 7px 0 auto; height: 1px; background: var(--a-ink); } [data-part="wide"] > ol[data-el="drawing"] > li::after { content: ""; position: absolute; box-sizing: border-box; inset-inline-start: 10px; top: 2px; width: 11px; height: 11px; border: 1px solid var(--a-ink); border-radius: 50%; background: var(--a-ground); } [data-part="wide"] > ol[data-el="drawing"] > li:first-child::after { border-color: var(--a-mark); background: var(--a-mark); }
+ @media (forced-colors: active) { [data-part="wide"][data-more*="r"] { border-right-color: Highlight; } [data-part="wide"][data-more*="l"] { border-left-color: Highlight; } [data-part="wide"] > ol[data-el="drawing"] > li::before { forced-color-adjust: none; background: CanvasText; } }
+diff --git a/ui/lib/forced.css b/ui/lib/forced.css
+new file mode 100644
+index 00000000..26d023b7
+--- /dev/null
++++ b/ui/lib/forced.css
+@@ -0,0 +1,63 @@
++/* Forced colours: the high contrast of Windows. The system paints all grounds, lines and words in few colours, so what a theme says by a colour or a shadow alone is gone: what is on, chosen, off or wrong.
++   One rule for each of these states, for every component and in every theme, whoever draws it: by names, never by a class. take.py puts this file last in look.css. With !important, for the drawing of a theme has more weight, and here the person has the last word.
++   What only one component needs stands with its drawing, in draw/<name>.css. The board does not take this file: it keeps the colours of the theme on purpose. ui/forced.test.mjs asks each component for each state. */
++@media (forced-colors: active) {
++  /* at rest. A control that a theme draws by its ground alone gets a line, and what is drawn on the ground of an element gets the ink. With no weight where the focus of a theme must win */
++  :where([data-cell]) :where(button, [data-part="dial"] [data-el="surface"], [data-part="touch-pad"] [data-el="surface"], [data-part="ladder"] i, [data-part="thread"] button > i) { outline: 1px solid ButtonText; outline-offset: -1px; }
++  :where([data-part="choice"]:not([data-part="gallery"] > *) > [data-el="item"]) { outline: 1px solid ButtonText; outline-offset: -1px; }
++  :where([data-part="choice"]:not([data-part="gallery"] > *) > [data-el="item"]:is(:disabled, [aria-disabled="true"])) { outline-color: GrayText; }
++  :where([data-cell]) :where(button):is(:disabled, [aria-disabled="true"]) { outline-color: GrayText; }
++  [data-part="slider"]:not([data-ticks]) > input[type="range"] { forced-color-adjust: none !important; background: linear-gradient(ButtonText 0 0) 50% / 100% 2px no-repeat !important; }
++  [data-part="slider"]:not([data-ticks]) > input[type="range"]::-webkit-slider-thumb { background: linear-gradient(ButtonText 0 0) 50% / 10px 28px no-repeat !important; }
++  [data-part="slider"]:not([data-ticks]) > input[type="range"]::-moz-range-thumb { background: linear-gradient(ButtonText 0 0) 50% / 10px 28px no-repeat !important; }
++  [data-part="dial"][data-form="fader"] [data-el="surface"] > i[data-thumb]:last-of-type { outline: 2px solid ButtonText; }
++  [data-part="film"] button > i::before, [data-part="radar"] [data-el="mark"]:not([aria-pressed="true"])::before { forced-color-adjust: none !important; background: ButtonText !important; }
++  :where([data-cell]) button:is([data-el="close"], [data-el="back"]) > i { forced-color-adjust: none !important; color: ButtonText !important; }
++  :where([data-cell]) button:is([data-el="close"], [data-el="back"]):is(:disabled, [aria-disabled="true"]) > i { color: GrayText !important; }
++  [data-part="tiles"] [data-el="tile"]::after { forced-color-adjust: none !important; background: linear-gradient(ButtonText 0 0) 50% / 12px 2px no-repeat, linear-gradient(ButtonText 0 0) 50% / 2px 12px no-repeat, ButtonFace !important; }
++  [data-part="tiles"] [data-el="tile"][aria-expanded="true"]::after { background: linear-gradient(HighlightText 0 0) 50% / 12px 2px no-repeat, Highlight !important; }
++  /* what lies over the page has a ground, or the words under it are read through it */
++  [data-part="trail-reader"], [data-part="sheet"] { background: Canvas !important; }
++  /* on, chosen, the one that one is at: the pair of colours of the system for it */
++  :is([data-part="button"], [data-part="step-grid"] [data-el="step"], [data-part="radar"] [data-el="mark"], [data-part="sphere"] button, [data-part="filter-rail"] button, [data-part="thread"] [data-el="turn"], [data-part="tick-row"]:not(:has(> [data-el="box"])), [data-part="choice"] [data-el="item"]:not([data-part="tiles"] *, [data-part="signature"] *))[aria-pressed="true"],
++  :is([data-part="choice"] [data-el="item"], [data-part="glossary"] button, [data-part="language"] button, [data-part="switch"], [data-part="queued-switch"] [data-el="switch"])[aria-checked="true"],
++  [data-part="tabs"] [data-el="tab"][aria-selected="true"],
++  :is([data-part="line-in-place"] [data-el="line"], [data-part="pagination"] [data-el="page"])[aria-current]:not([aria-current="false"]) { forced-color-adjust: none !important; background: Highlight !important; color: HighlightText !important; border-color: HighlightText !important; outline: none; box-shadow: none !important; }
++  /* a row keeps its line: a theme with no point before it has a frame there */
++  [data-part="row"][aria-current]:not([aria-current="false"]) { forced-color-adjust: none !important; background: Highlight !important; color: HighlightText !important; border-color: HighlightText !important; box-shadow: none !important; }
++  :is([data-part="button"], [data-part="step-grid"] [data-el="step"], [data-part="sphere"] button, [data-part="filter-rail"] button, [data-part="thread"] [data-el="turn"], [data-part="tick-row"]:not(:has(> [data-el="box"])), [data-part="choice"] [data-el="item"])[aria-pressed="true"] *,
++  :is([data-part="choice"] [data-el="item"], [data-part="glossary"] button, [data-part="language"] button, [data-part="switch"], [data-part="queued-switch"] [data-el="switch"])[aria-checked="true"] *,
++  [data-part="tabs"] [data-el="tab"][aria-selected="true"] *,
++  :is([data-part="row"], [data-part="line-in-place"] [data-el="line"])[aria-current]:not([aria-current="false"]) * { color: HighlightText !important; }
++  [data-part="queued-switch"] [data-el="switch"][aria-checked="true"] ~ [data-el="words"], [data-part="queued-switch"] [data-el="switch"][aria-checked="true"] ~ [data-el="words"] * { forced-color-adjust: none !important; color: HighlightText !important; }
++  /* the point of what is ticked is full, and not in the colour of the ground under it */
++  [data-part="choice"][data-many] > [data-el="item"][aria-pressed="true"]::before { background: HighlightText !important; }
++  /* open: the button of what is open now has a second line inside, for the first one can be thick */
++  button[aria-expanded="true"]:not(:focus-visible, [data-part="tiles"] *) { outline: 2px solid ButtonText !important; outline-offset: -6px !important; }
++  /* the strip of what is ticked turns its two colours round under a hand, and the system keeps the ink: words on their own colour */
++  [data-part="act-on-many"] [data-part="button"]:is(:hover, :active, [aria-expanded="true"]):not(:disabled, [aria-disabled="true"]) { background: ButtonFace !important; color: ButtonText !important; }
++  /* on, and it cannot be changed now */
++  :is([data-part="button"], [data-part="tick-row"]:not(:has(> [data-el="box"])), [data-part="step-grid"] [data-el="step"], [data-part="choice"] [data-el="item"], [data-part="switch"], [data-part="queued-switch"] [data-el="switch"], [data-part="tabs"] [data-el="tab"], [data-part="pagination"] [data-el="page"], [data-part="step-grid"][aria-disabled="true"] [data-el="step"]):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])):is(:disabled, [aria-disabled="true"]) { background: GrayText !important; color: Canvas !important; }
++  /* the focus: a line in the colour of the system, also where a control keeps its own colours; and inside, on the ground of what is chosen, for outside a list would cut it */
++  [data-part]:focus-visible, [data-part] :focus-visible { outline-color: Highlight !important; }
++  :where([data-cell]) button:focus-visible { outline-style: solid !important; outline-width: 3px !important; }
++  /* a line that a theme made transparent is there again, in the place of the line of the focus */
++  [data-part="comments"] [data-el="acts"] > button { border-color: Canvas !important; }
++  :is([data-part="button"], [data-part="step-grid"] [data-el="step"], [data-part="radar"] [data-el="mark"], [data-part="sphere"] button, [data-part="filter-rail"] button, [data-part="thread"] [data-el="turn"], [data-part="tick-row"]:not(:has(> [data-el="box"])), [data-part="choice"] [data-el="item"])[aria-pressed="true"]:focus-visible,
++  :is([data-part="choice"] [data-el="item"], [data-part="glossary"] button, [data-part="language"] button, [data-part="switch"], [data-part="queued-switch"] [data-el="switch"])[aria-checked="true"]:focus-visible,
++  [data-part="move-by-hand"] [data-el="row"][data-held] > :focus-visible, [data-part="plan"] [data-el="bar"][data-held]:focus-visible, :is([data-part="at-name"], [data-part="commands"]) [data-el="option"][data-now]:not([aria-disabled="true"]):focus-visible,
++  [data-part="menu-bar"] > [data-el="opener"][aria-expanded="true"]:focus-visible,
++  [data-part="time-field"] [data-el="option"][aria-selected="true"]:focus-visible, [data-part="pick-in-levels"] [data-el="option"]:is([aria-expanded="true"], [aria-selected="true"]):focus-visible,
++  [data-part="tabs"] [data-el="tab"][aria-selected="true"]:focus-visible, :is([data-part="month"], [data-part="date-range"]) [data-el="day"]:is([data-is="from"], [data-is="to"], [data-is="both"], [data-is="picked"]):focus-visible,
++  :is([data-part="row"], [data-part="line-in-place"] [data-el="line"], [data-part="pagination"] [data-el="page"])[aria-current]:not([aria-current="false"]):focus-visible { outline: 2px solid HighlightText !important; outline-offset: -5px !important; }
++  /* over a picture nobody knows the ground: a line of the ink and one of the ground */
++  [data-part="film"] [data-play]:focus-visible { forced-color-adjust: none !important; outline: 4px solid CanvasText !important; outline-offset: -4px !important; box-shadow: inset 0 0 0 8px Canvas !important; }
++  /* the points that say how many: full or empty */
++  :is([data-part="role-rows"], [data-part="task-cards"], [data-part="filter-rail"]) i[data-on] { forced-color-adjust: none !important; background: CanvasText !important; }
++  /* off: the words, and the signs that are drawn and not written */
++  [aria-disabled="true"], :is(button, input, select, textarea):disabled { color: GrayText !important; border-color: GrayText; }
++  :is([data-part="open-rows"] [data-tick] > button, [data-part="edit-list"] button, [data-part="pagination"] [data-el="step"], [data-part="act-on-many"] [data-el="clear"]):is(:disabled, [aria-disabled="true"])::before, [data-part="act-on-many"] [data-el="more"]:is(:disabled, [aria-disabled="true"])::after { background: GrayText !important; }
++  [data-part="act-on-many"] [data-part="button"]:is(:disabled, [aria-disabled="true"]) { background: ButtonFace !important; }
++  /* wrong: a broken line round the field, beside the words under it. The one that has the focus shows the focus */
++  [aria-invalid="true"]:not(:focus-visible, :disabled) { outline: 2px dashed CanvasText !important; outline-offset: 2px !important; }
++}
+diff --git a/ui/lib/instruments/film.css b/ui/lib/instruments/film.css
+index c5c47ac7..a1abb699 100644
+--- a/ui/lib/instruments/film.css
++++ b/ui/lib/instruments/film.css
+@@ -11,7 +11,7 @@
+ [data-part="film"] [data-play] { position: absolute; inset: 0; z-index: 1; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: flex-start; width: 100%; height: 100%; padding: 14px 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+ [data-part="film"] [data-play] > * { box-sizing: border-box; min-height: 48px; display: flex; align-items: center; } [data-part="film"] [data-play] > [data-word] { padding: 0 16px 0 2px; } [data-part="film"] [data-play] > [data-length] { margin-inline-start: auto; padding: 0 12px; } [data-part="film"] [data-length]:empty { display: none; }
+ [data-part="film"] [data-sign] { flex: none; justify-content: flex-end; width: 40px; padding-inline-end: 8px; } [data-part="film"] [data-sign]::before { content: ""; width: 16px; height: 18px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+-[data-part="film"] [data-el="beside"] { min-width: 0; min-height: 0; overflow: hidden auto; padding: 12px 16px 16px; display: grid; align-content: start; gap: 4px; }
++[data-part="film"] [data-el="beside"] { min-width: 0; min-height: 0; overflow: hidden auto; padding: 12px 16px 16px; display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; }
+ /* the words change, the lines under them stay: room for two lines, and a row for the two ways out */
+ [data-part="film"] [data-el="said"] { min-height: 2lh; }
+ [data-part="film"] [data-el="ways"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 48px; margin-block-end: 8px; }
+diff --git a/ui/lib/instruments/sphere-swap.css b/ui/lib/instruments/sphere-swap.css
+index 502db154..46a4d00e 100644
+--- a/ui/lib/instruments/sphere-swap.css
++++ b/ui/lib/instruments/sphere-swap.css
+@@ -12,7 +12,7 @@
+ :where([data-part="sphere-swap"] > [data-el="swap"]) { appearance: none; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; }
+ [data-part="sphere-swap"] > [data-el="swap"] { position: absolute; z-index: 2; left: var(--swap-x, 0); top: var(--swap-y, 0); width: var(--swap-size, 44px); height: var(--swap-size, 44px); margin: 0; padding: 0; translate: -50% -50%; touch-action: manipulation; cursor: pointer; }
+ /* the name under the small ball, from the right edge of the target to the left: a long one is cut */
+-[data-part="sphere-swap"] [data-el="to"] { position: absolute; right: 0; top: calc(100% + 2px); max-width: 132px; height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 20px; pointer-events: none; }
++[data-part="sphere-swap"] [data-el="to"] { position: absolute; right: 0; top: calc(100% + 2px); max-width: 132px; min-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 20px; pointer-events: none; }
+ /* on the way nothing is in the corner yet: its name comes with it */
+ [data-part="sphere-swap"][data-moving] [data-el="to"] { visibility: hidden; }
+ [data-part="sphere-swap"] [data-el="said"] { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+diff --git a/ui/lib/instruments/sphere.css b/ui/lib/instruments/sphere.css
+index cdff2212..05e2f930 100644
+--- a/ui/lib/instruments/sphere.css
++++ b/ui/lib/instruments/sphere.css
+@@ -1,10 +1,10 @@
+ /* What the data sphere needs to work, and where all of it is: the layout is the same in each look, a look draws on it.
+    From the top: one line for the name and one for the words of what is chosen, the stage with the ball in its middle, and one row with the groups. */
+ :where([data-part="sphere"]) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+-[data-part="sphere"][data-el="sphere"] { position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template: 28px 18px minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; place-content: stretch; place-items: stretch; text-align: left; height: 100%; padding: 12px !important; }
++[data-part="sphere"][data-el="sphere"] { position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template: minmax(28px, auto) minmax(18px, auto) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; place-content: stretch; place-items: stretch; text-align: left; height: 100%; padding: 12px !important; }
+ [data-part="sphere"] > :is([data-el="title"], [data-el="note"]) { z-index: 1; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+ /* (the title is cut 6 px lower than its line, for the tails of its letters) */
+-[data-part="sphere"] > [data-el="title"] { height: 34px; margin-bottom: -6px; line-height: 28px; } [data-part="sphere"] > [data-el="note"] { height: 18px; line-height: 18px; }
++[data-part="sphere"] > [data-el="title"] { min-height: 34px; margin-bottom: -6px; line-height: 28px; } [data-part="sphere"] > [data-el="note"] { min-height: 18px; line-height: 18px; }
+ /* the stage goes to both edges of the tile: a ball that comes near is cut there, and not at a line inside */
+ [data-part="sphere"] > [data-el="stage"] { position: relative; min-width: 0; min-height: 0; margin: 0 -12px; padding: 0; overflow: hidden; cursor: default; }
+ [data-part="sphere"] [data-el="ball"] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+diff --git a/ui/lib/instruments/step-grid.css b/ui/lib/instruments/step-grid.css
+index 3c4776d4..fff93859 100644
+--- a/ui/lib/instruments/step-grid.css
++++ b/ui/lib/instruments/step-grid.css
+@@ -12,8 +12,8 @@
+ [data-part="step-grid"][data-names="over"] > * { --step-names: 0px; --step-side: 8px; --step-head: 18px; --step-between: 8px; }
+ [data-part="step-grid"] > [data-el="row"] { position: relative; box-sizing: border-box; display: flex; flex-wrap: wrap; align-content: flex-start; width: auto; min-width: 0; height: calc(var(--step-lines) * var(--step-high) + var(--step-head)); margin: 0 var(--step-side) var(--step-between); padding: var(--step-head) 0 0 var(--step-names); }
+ [data-part="step-grid"] > [data-el="row"]:not([data-el="row"] ~ [data-el="row"]) { margin-top: max(12px, (100cqh - var(--step-tall)) / 2); }
+-[data-part="step-grid"] [data-el="name"] { position: absolute; box-sizing: border-box; left: 0; top: 0; width: var(--step-names); height: 100%; margin: 0; padding: 0 6px 0 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none; }
+-[data-part="step-grid"][data-names="over"] [data-el="name"] { width: 100%; height: var(--step-head); }
++[data-part="step-grid"] [data-el="name"] { position: absolute; box-sizing: border-box; left: 0; top: 0; width: var(--step-names); height: 100%; margin: 0; padding: 0 6px 0 0; display: flex; align-items: center; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
++[data-part="step-grid"][data-names="over"] [data-el="name"] { white-space: nowrap; width: 100%; height: var(--step-head); }
+ /* a target never moves, grows or shrinks: not at rest, not in a hit and not under a finger. No move of a look is stronger than this */
+ [data-part="step-grid"] [data-el="step"] { position: relative; box-sizing: border-box; flex: none; display: grid; place-items: center; width: calc(var(--step-wide) - .02px); height: var(--step-high); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; touch-action: none; cursor: pointer; transform: none !important; translate: none !important; scale: none !important; rotate: none !important; -webkit-tap-highlight-color: transparent; }
+ [data-part="step-grid"] [data-el="step"] * { pointer-events: none; }
+diff --git a/ui/lib/instruments/thread.css b/ui/lib/instruments/thread.css
+index 841a5ab3..b27862c0 100644
+--- a/ui/lib/instruments/thread.css
++++ b/ui/lib/instruments/thread.css
+@@ -13,8 +13,8 @@
+ [data-part="thread"] [data-el="years"] > [data-view="in"] { content-visibility: visible; contain: layout style paint; }
+ /* the line: a piece in each row, so that it is as long as the thread is */
+ [data-part="thread"] [data-line] { position: absolute; z-index: 0; left: var(--thread-x); top: 8px; bottom: 8px; width: 0; pointer-events: none; }
+-/* a year: the whole row is the button */
+-[data-part="thread"] [data-open] { position: relative; z-index: 1; box-sizing: border-box; display: block; width: 100%; height: var(--thread-high); touch-action: manipulation; cursor: pointer; }
++/* a year: the whole row is the button. It is as high as --thread-high, and with large text as its four lines need: 5em is no more than 96 px with letters of up to 19 px */
++[data-part="thread"] [data-open] { position: relative; z-index: 1; box-sizing: border-box; display: block; width: 100%; height: max(var(--thread-high), 5em); touch-action: manipulation; cursor: pointer; }
+ [data-part="thread"] [data-open] * { pointer-events: none; }
+ [data-part="thread"] [data-stem] { position: absolute; left: var(--thread-x); top: 50%; width: calc(var(--thread-side) * var(--thread-long)); height: 0; transform-origin: 0 0; }
+ [data-part="thread"] [data-disc] { position: absolute; box-sizing: border-box; left: calc(var(--thread-x) + var(--thread-side) * var(--thread-long) - var(--thread-r)); top: calc(50% - var(--thread-r)); width: calc(2 * var(--thread-r)); height: calc(2 * var(--thread-r)); border-radius: 50%; }
+diff --git a/ui/lib/month.css b/ui/lib/month.css
+index 87ef0a23..9dcecfdd 100644
+--- a/ui/lib/month.css
++++ b/ui/lib/month.css
+@@ -5,6 +5,6 @@
+ :where([data-part="month"] [data-el="days"]) { width: 100%; table-layout: fixed; }
+ /* the place of a day of another month stays free, for the cell has the height */
+ :where([data-part="month"] [data-el="days"] td) { height: var(--day, 44px); }
+-:where([data-part="month"] [data-el="day"]) { display: block; width: 100%; height: var(--day, 44px); }
++:where([data-part="month"] [data-el="day"]) { display: block; width: 100%; min-height: var(--day, 44px); }
+ /* it has the value, and the days are what one sees */
+ [data-part="month"] > [data-el="input"] { display: none !important; }
+diff --git a/ui/make/build.py b/ui/make/build.py
+index 882d8005..78737b8b 100644
+--- a/ui/make/build.py
++++ b/ui/make/build.py
+@@ -180,12 +180,12 @@ def look(name: str, home: str, names: list[str], made: dict, source) -> dict:
+         elif path != "look/look.css":
+             files[path[5:]] = [1, body.decode()] if path.endswith(".txt") else [0, base64.b64encode(body).decode()]
+     sheets, faces = [], ""
+-    for n in ("components", "extra", "plain", "reader"):
++    for n in ("components", "extra", "plain", "reader", "forced"):
+         if f"{home}/{n}.css" not in source.there:
+             continue
+         css = text(f"{home}/{n}.css")
+         # the three sheets beside components.css are for the standard parts: their .box is another one than the .box of a number, so they do not reach an instrument
+-        one = sheet(css, "div:where([data-cell])" if n == "components" else PLAIN, plates)
++        one = sheet(css, "div:where([data-cell])" if n in ("components", "forced") else PLAIN, plates)
+         faces += one.pop("pages")
+         sheets.append({"classes": classes(css), "always": n == "components", **one})
+     # what the base draws in this look: its markup is that of the library, and a kit puts it in a box as each other part, with the ground of the look as its place
+@@ -226,7 +226,7 @@ def data(source: Drawn | None = None, repo: str = take.REPO, tag: str | None = N
+         folder = f"ui/concepts/{of}/fonts"
+         faces[name] = {"licence": [licence, text(f"{folder}/{licence}")], "files": [[weight, file, base64.b64encode(source.read(f"{folder}/{file}")).decode()] for weight, file in files]}
+     told = {
+-        "repo": repo, **({"tag": tag} if tag else {}), "path": take.PATH, "commit": source.commit, "shown": SHOWN, "looks": looks, "faces": faces, "cell": take.CELL, "lib": lib,
++        "repo": repo, **({"tag": tag} if tag else {}), "path": take.PATH, "commit": source.commit, "shown": SHOWN, "looks": looks, "faces": faces, "cell": take.CELL, "forced": take.forced(source), "lib": lib,
+         "parts": {p: {"made": made[p], "files": sorted(where[p]), "played": p in played, "what": guide(p).get("is", "")} for p in names},
+         "tilt": (HERE / "tilt.js").read_text("utf-8"),
+         "more": sheet((HERE / "more.css").read_text("utf-8"), "div:where([data-cell])"),
+diff --git a/ui/make/pack.js b/ui/make/pack.js
+index e5607784..733260a6 100644
+--- a/ui/make/pack.js
++++ b/ui/make/pack.js
+@@ -50,7 +50,7 @@ export function basis(look, parts) {
+   return forms.length ? `${look.base.names}${Object.entries(look.base.draw).filter(([name]) => own.has(name)).map(([, css]) => css).join('')}${look.base.theme}` : '';
+ }
+ /** The drawing as this kit needs it: with an effect its marks are variables. */
+-export const drawn = (data, look, parts, kit) => { const css = drawing(data, look, parts) + basis(look, parts); return effective(kit) ? ground(look) + unmark(css, true) : unmark(css, false); };
++export const drawn = (data, look, parts, kit) => { const css = drawing(data, look, parts) + basis(look, parts) + data.forced; return effective(kit) ? ground(look) + unmark(css, true) : unmark(css, false); };
+ /** The box of a part. The starter is as high as its words. A real look is drawn for 230 px; some of its parts need more on a phone, and more again with other lines or letters. */
+ export function cellOf(data, look, kit) {
+   const real = look.name !== 'starter', other = real && ['corner', 'line', 'space', 'face', 'size'].some(f => kit[f] !== start(look.name)[f]);
+diff --git a/ui/product/CHANGELOG.md b/ui/product/CHANGELOG.md
+index 38bedf15..65f769e2 100644
+--- a/ui/product/CHANGELOG.md
++++ b/ui/product/CHANGELOG.md
+@@ -20,9 +20,14 @@ What is new for a person who uses the library, the newest version first. The for
+ - **`one-time-code`:** the field for a code from a message or an app. One real field, with a cell for each character. It takes a paste of the whole code, also out of a sentence, and the phone can put it in. A wrong digit is typed over. `refuse(part, words)` shows what the server said.
+ - **`skip-link`:** the first link of a page, that leads past the navigation to the content. `top-bar` has one of its own as before; this one is for a page with a side menu or a head of its own.
+ - **`menu-bar`:** a row of names with a menu behind each, as at the top of a program, with as many levels as you write. It uses `menu`. It is not for the pages of a site, and not for a phone beside another menu: its guide says what to take there.
++- **High contrast.** With the forced colours of Windows each state is seen: on, chosen, open, off, focus and wrong, in each component. It comes with `look.css`; you add nothing. Tried in Chromium, with `rcl`, `esc`, `portfolio` and `grv`.
+ - **Types for TypeScript.** `take.py` brings them beside each component, as `lib/tabs.d.ts`. An app builds in strict mode with no `allowJs`, and a wrong name of a component, an event or a value is an error. How: `docs/frameworks.md`, "Vite and TypeScript".
+ - **A component from words alone:** `make()` of `dialog`, `combobox` and `breadcrumbs` writes the markup, and you put it into the page. The words go in as text, never as HTML. Markup by hand works as before. How: `docs/first-component.md`, "With no markup at all".
+ 
++### Fixed
++
++- **Large text.** With text at 200 % no word is cut in `count`, `month`, `date-range`, `many-tabs`, `wide`, `nothing-here`, `thread`, `film`, `sphere`, `sphere-swap` and the names of `step-grid`. In `date-range` the last day goes under the first one when both do not fit.
++
+ ## [0.6.0] - 2026-12-29
+ 
+ ### Breaks
+diff --git a/ui/product/build.py b/ui/product/build.py
+index bf5e2af2..1e03a068 100644
+--- a/ui/product/build.py
++++ b/ui/product/build.py
+@@ -31,11 +31,11 @@ TEXTS = (  # ACCESS.md is made below
+ STAYS = (".git", ".github")                      # of the public repo: not written here
+ # what a stranger needs. Tests, the plans and the tools of the repo stay here
+ WANTED = re.compile(r"""LICENSE
+-    |ui/(take\.py|(touched|each)\.mjs|each/.+|example/.+|lib/(?!README).+|concepts/.+|fronts/[^/]+/((components|extra|plain|reader|desk|theme|values)\.css|(front|random|letters)(\.d\.ts|\.js)|app\.toml|roles\.json|LICENSE.*|design/tokens\.(css|json)|(markup|instruments|fonts)/.+)|docs/data/[\w-]+\.json|front-check[\w-]*\.(mjs|js|py|md)|front-known\.json|gallery/(board[\w-]*\.(js|json|py|html|css|template)|(frame|page)\.css|front_tokens\.py))
++    |ui/(take\.py|(touched|each)\.mjs|each/.+|example/.+|lib/(?!README).+|concepts/.+|fronts/[^/]+/((components|extra|plain|reader|desk|theme|values|forced)\.css|(front|random|letters)(\.d\.ts|\.js)|app\.toml|roles\.json|LICENSE.*|design/tokens\.(css|json)|(markup|instruments|fonts)/.+)|docs/data/[\w-]+\.json|front-check[\w-]*\.(mjs|js|py|md)|front-known\.json|gallery/(board[\w-]*\.(js|json|py|html|css|template)|(frame|page)\.css|front_tokens\.py))
+     |engines/(?P<engine>[^/]+)/(?P=engine)(-native)?\.(js|json)
+     |tokens/(build\.mjs|check\.mjs|(showcase|contrast|extract)\.py)""", re.X)
+ # what take.py brings of the look of an app. In the source these looks are not in the list of a version (ui/files.py)
+-OF_APPS = re.compile(r"ui/fronts/[^/]+/((components|extra|plain|reader|desk|theme|values)\.css|(front|random|letters)(\.d\.ts|\.js)|design/tokens\.css|LICENSE.*|(markup|instruments|fonts)/.+)")
++OF_APPS = re.compile(r"ui/fronts/[^/]+/((components|extra|plain|reader|desk|theme|values|forced)\.css|(front|random|letters)(\.d\.ts|\.js)|design/tokens\.css|LICENSE.*|(markup|instruments|fonts)/.+)")
+ ALL_LOOKS = (
+     ("ui/docs/build.py", "The theme of an app is an example.", "The theme of an app is yours to take too."),
+     ("ui/docs/build.py", "sorted(k.name for k in lib.board.looks.values() if k.invented)", "sorted(k.name for k in lib.board.looks.values())"),
+diff --git a/ui/take.py b/ui/take.py
+index 90bcc241..63a31698 100644
+--- a/ui/take.py
++++ b/ui/take.py
+@@ -383,11 +383,11 @@ def look_of(look: str, parts: list[str], source, by_hand: bool = False) -> dict[
+         mine = lambda name: its.sub(r"--theme-\1", text(name)) if name == f"{home}/{theme}" else text(name)
+         css += its.sub(r"--theme-\1", re.sub(r":host\((\[[^\]]*\])\)", r":where(\1)", tokens).replace(":host", ":where(:root, [data-mode])")) + base_of(home, sorted({*new}), mine, sheet=theme)
+     if not words:                                                       # no part in a cell: the faces are all that comes from the drawing by hand
+-        out["look/look.css"] = (css + "".join(re.findall(r"@font-face\s*\{[^}]*\}\s*", text(f"{home}/components.css")))).encode()
++        out["look/look.css"] = (css + "".join(re.findall(r"@font-face\s*\{[^}]*\}\s*", text(f"{home}/components.css"))) + forced(source)).encode()
+         return out | fonts_of(home, source)
+     css += CELL + re.sub(r"(\[data-(?:cell|mode=\"\w+\")\])", r":where(\1)", in_page(tokens))      # no weight: the page can give a colour another value
+     known = set(re.findall(r"[\w-]+", words))
+-    for sheet in ("components.css", "extra.css", "plain.css", "reader.css", "desk.css"):          # extra.css: the parts beside the switchboard; plain.css: the plain set of a form; reader.css: the reading parts; desk.css: those of a desktop app. They come only with one of their parts
++    for sheet in ("components.css", "extra.css", "plain.css", "reader.css", "desk.css", "forced.css"):          # extra.css: the parts beside the switchboard; plain.css: the plain set of a form; reader.css: the reading parts; desk.css: those of a desktop app; forced.css: the signs of this theme with forced colours, and the board does not take it. They come only with one of their parts
+         if f"{home}/{sheet}" not in source.there or sheet != "components.css" and not known & set(re.findall(r"\.(-?[A-Za-z_][\w-]*)", re.sub(r"/\*.*?\*/|url\([^)]*\)", "", text(f"{home}/{sheet}"), flags=re.S))):
+             continue
+         pages, rest = apart(in_page(text(f"{home}/{sheet}")))
+@@ -395,10 +395,15 @@ def look_of(look: str, parts: list[str], source, by_hand: bool = False) -> dict[
+     for form, sheet in sheets:
+         pages, rest = apart(in_page(sheet))
+         css += pages + begun(rest, f'div:where([data-cell="{form}"])').strip() + "\n"
+-    out["look/look.css"] = css.encode()
++    out["look/look.css"] = (css + forced(source)).encode()
+     return out | fonts_of(home, source)
+ 
+ 
++def forced(source) -> str:
++    """The states with forced colours, one file for all components and themes: last in the sheet of a look. A tag from before it has none."""
++    return source.read(f"{PATH}/forced.css").decode("utf-8").replace("\r\n", "\n") if f"{PATH}/forced.css" in source.there else ""
++
++
+ def fonts_of(home: str, source) -> dict[str, bytes]:
+     # front.js draws what CSS cannot (the posters of rstr), and imports the other two. The markup has one drawing already, so a page works without it
+     return {f"look/{n[len(home) + 1:]}": source.read(n) for n in sorted(source.there) if n.startswith((f"{home}/fonts/", f"{home}/LICENSE")) or n in {f"{home}/{f}.js" for f in ("front", "random", "letters")} | {f"{home}/front.d.ts"}}
+diff --git a/ui/test_make.py b/ui/test_make.py
+index 355cc358..4e3fc40e 100644
+--- a/ui/test_make.py
++++ b/ui/test_make.py
+@@ -41,7 +41,7 @@ class Kit(unittest.TestCase):
+         some = [[look, parts] for look in looks for parts in (names, r.sample(names, r.randint(1, 8)))] + [["starter", ["meter"]], ["ram", ["tabs"]], ["esc", ["handpan", "sheet"]]]
+         code = """import { readFileSync } from 'node:fs'; import { drawing, files, madeOf } from './make/pack.js'; import { unmark } from './make/effects.js'; import { start } from './make/kit.js';
+             const [data, some] = process.argv.slice(1).map(f => JSON.parse(readFileSync(f, 'utf8'))); data.more.rules = [];
+-            console.log(JSON.stringify(some.map(([look, s]) => { const parts = madeOf(data, s), all = files(data, start(look), s); return { css: unmark(drawing(data, data.looks[look], parts), false), names: [...all.keys()], look: Object.fromEntries([...all].filter(([n]) => /^look\\/(markup\\/|[\\w-]+\\.js)/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString()])), imports: Buffer.from(all.get('look/look.css')).toString().match(/^@import .*$/gm), lib: Object.keys(JSON.parse(Buffer.from(all.get('lib/lock.json'))).files) }; })));"""
++            console.log(JSON.stringify(some.map(([look, s]) => { const parts = madeOf(data, s), all = files(data, start(look), s); return { css: unmark(drawing(data, data.looks[look], parts), false), forced: [...all].some(([n, b]) => n.endsWith('.css') && new TextDecoder().decode(b).includes(data.forced.trim())), names: [...all.keys()], look: Object.fromEntries([...all].filter(([n]) => /^look\\/(markup\\/|[\\w-]+\\.js)/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString()])), imports: Buffer.from(all.get('look/look.css')).toString().match(/^@import .*$/gm), lib: Object.keys(JSON.parse(Buffer.from(all.get('lib/lock.json'))).files) }; })));"""
+         (self.tmp / "some.json").write_text(json.dumps(some), "utf-8")
+         got = json.loads(node(code, str(self.tmp / "data.json"), str(self.tmp / "some.json")))
+         source = maker.Drawn()
+@@ -51,6 +51,9 @@ class Kit(unittest.TestCase):
+                 parts = take.made_of([*parts, *(["dial"] if "meter" in parts else [])], source)
+                 look = take.look_of(name, parts, source, by_hand=True)
+                 css = look.pop("look/look.css").decode()
++                self.assertTrue(css.endswith(take.forced(source)) and take.forced(source), "the states with forced colours are the last word")
++                self.assertTrue(ours["forced"], "and a kit has them too")
++                css = css.removesuffix(take.forced(source))
+                 self.assertEqual(ours["imports"], [n.replace('"../', '"../lib/') for n in re.findall(r"^@import .*$", css, re.M)])
+                 # the values stand before the first sheet: a kit writes its own
+                 # the base has a test of its own, below: in a kit it stands in a box as each other part does, and take.py gives it to a page
+diff --git a/ui/tests/front-check/desk.ts b/ui/tests/front-check/desk.ts
+index 0539ebb5..b8dd6f61 100644
+--- a/ui/tests/front-check/desk.ts
++++ b/ui/tests/front-check/desk.ts
+@@ -50,7 +50,7 @@ export const DESK: [string, string[], Change[], string[], string[]?, string[]?][
+   ['no mark of the focus on the button of the steps', ['breadcrumbs'], [['theme.css', null, '[data-part="breadcrumbs"] [data-el="open"]:focus-visible { outline: none; }']], ['focus / breadcrumbs / dense, focus', 'focus / breadcrumbs / focus']],
+   ['many tabs and the pages of a list for a finger, and dense', ['many-tabs', 'pagination'], [], []],
+   ['no sign which tab is chosen', ['many-tabs'], [['theme.css', null, '[data-part="many-tabs"] [data-el="tab"][aria-selected="true"]:not(:active) { color: var(--mut); } [data-part="many-tabs"] [data-el="tab"][aria-selected="true"]::after { content: none; }']], ['contrast / many-tabs / chosen, hover', 'state / many-tabs / chosen']],
+-  ['a tab that is too small', ['many-tabs'], [['theme.css', null, '[data-part="many-tabs"] [data-el="tab"] { height: 30px; line-height: 30px; }']], ['hit size / many-tabs', 'hit size / many-tabs / all fits', 'state / many-tabs / dense, all fits']],
++  ['a tab that is too small', ['many-tabs'], [['theme.css', null, '[data-part="many-tabs"] [data-el="tab"] { min-height: 0; height: 30px; line-height: 30px; }']], ['hit size / many-tabs', 'hit size / many-tabs / all fits', 'state / many-tabs / dense, all fits']],
+   ['a wide page with no room for all tabs', ['many-tabs'], [['theme.css', null, '@media (min-width: 700px) { [data-part="many-tabs"] [data-el="tab"] { padding: 0 60px; } }']], ['fit / many-tabs / all fits']],
+   ['weak words of the tabs', ['many-tabs'], [['theme.css', null, '[data-part="many-tabs"] [data-el="tab"]:not([aria-selected="true"]) { color: #aaa; }']], ['contrast / many-tabs / all fits', 'contrast / many-tabs / as it opens', 'contrast / many-tabs / dense', 'contrast / many-tabs / dense, all fits', 'contrast / many-tabs / dense, open', 'contrast / many-tabs / rest', 'state / many-tabs / disabled']],
+   ['the words of the button go when its menu is open', ['many-tabs'], [['theme.css', null, '[data-part="many-tabs"] > [data-el="more"][aria-expanded="true"] { background: var(--bg); }']], ['contrast / many-tabs / menu open']],
+@@ -308,7 +308,7 @@ export const DESK: [string, string[], Change[], string[], string[]?, string[]?][
+   ['a month: the picked day looks as the others', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"][data-is="picked"]:not(:active, :hover) { background: none; color: var(--fg); }']], ['state / month / picked']],
+   ['a month: a day that is not free looks as a free one', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"][data-is="taken"] { color: var(--fg); text-decoration: none; }']], ['state / month / not free']],
+   ['a month: today looks as each other day', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"][aria-current]::after { background: none; }']], ['state / month / today']],
+-  ['a month: days that are too small for a finger', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"] { height: 40px; }']], ['hit size / month']],
++  ['a month: days that are too small for a finger', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"] { min-height: 0; height: 40px; }']], ['hit size / month']],
+   ['a month: nobody sees which day has the focus', ['month'], [['theme.css', null, '[data-part="month"] [data-el="day"]:focus-visible { outline: none; box-shadow: none; }']], ['focus / month / dense, focus', 'focus / month / focus']],
+   ['a date: the button does not say that its box is open', ['date'], [['theme.css', null, '[data-part="date"] > [data-el="opener"][aria-expanded="true"]:not(:active) { background: none; color: var(--fg); }']], ['state / date / open']],
+   ['a date: nobody sees that its button has the focus', ['date'], [['theme.css', null, '[data-part="date"] > [data-el="opener"]:focus-visible { outline: none; }']], ['focus / date / dense, focus', 'focus / date / focus']],

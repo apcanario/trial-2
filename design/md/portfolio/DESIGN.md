@@ -59,10 +59,18 @@ motion:
     duration: "900ms"
     timingFunction: "ease-in-out"
 components:
+  button:
+    backgroundColor: "{colors.light.orange}"
+    textColor: "{colors.light.on-orange}"
+    height: "44px"
   card-meta:
     textColor: "{colors.light.hi-fg}"
-  disclosure:
-    textColor: "{colors.light.ink}"
+  choice-item:
+    height: "44px"
+  choice-item-chosen:
+    backgroundColor: "{colors.light.orange}"
+    textColor: "{colors.light.on-orange}"
+    height: "44px"
   field:
     textColor: "{colors.light.ink}"
   field-label:
@@ -78,24 +86,46 @@ components:
   pager-step:
     height: "44px"
   row:
-    textColor: "{colors.light.ink}"
+    height: "44px"
   row-current:
     backgroundColor: "{colors.light.orange}"
     textColor: "{colors.light.on-orange}"
+    height: "44px"
+  sheet-opener:
+    backgroundColor: "{colors.light.ground}"
   sheet:
     backgroundColor: "{colors.light.ground}"
     textColor: "{colors.light.ink}"
-  sheet-label:
-    textColor: "{colors.light.ink}"
+  sheet-close:
+    backgroundColor: "{colors.light.ink}"
+    textColor: "{colors.light.ground}"
+    height: "44px"
   sheet-field:
     backgroundColor: "{colors.light.ground}"
+    textColor: "{colors.light.ink}"
+  sheet-next:
+    backgroundColor: "{colors.light.orange}"
+    textColor: "{colors.light.on-orange}"
   slider-output:
     textColor: "{colors.light.hi-fg}"
-  tabs:
-    textColor: "{colors.light.ink}"
+  switch:
+    height: "44px"
+  tabs-tab:
+    height: "44px"
+  tabs-tab-chosen:
+    backgroundColor: "{colors.light.ink}"
+    textColor: "{colors.light.ground}"
+    height: "44px"
+  toast-opener:
+    backgroundColor: "{colors.light.ground}"
   toast-note:
     backgroundColor: "{colors.light.ground}"
     textColor: "{colors.light.ink}"
+  toast-action:
+    backgroundColor: "{colors.light.orange}"
+    textColor: "{colors.light.on-orange}"
+  toast-close:
+    backgroundColor: "{colors.light.ground}"
 ---
 
 # portfolio
@@ -129,8 +159,8 @@ Contrast of the pairs that the look names:
 
 ## Typography
 
-- `sans`: "Archivo", Arial Narrow, Arial, sans-serif. Set most often in the parts as `400 16px/1.4`.
-- `mono`: "Space Mono", ui-monospace, Menlo, Consolas, monospace. Set most often in the parts as `700 12px/1.4`, `700 13px/16px`, `700 12px/1`.
+- `sans`: "Archivo", Arial Narrow, Arial, sans-serif. Set most often in the parts as `400 16px/1.4`, `900 24px/1`, `500 17px/1.35`.
+- `mono`: "Space Mono", ui-monospace, Menlo, Consolas, monospace. Set most often in the parts as `700 13px/1`, `400 13px/1.5`, `700 13px/1.4`.
 
 Sizes that grow with the window, which the tokens of this format cannot hold:
 
@@ -203,8 +233,6 @@ The tokens under `components` are only what the CSS of a part takes from a token
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/markup
 
-- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
-- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **act-on-many**: One line that says how many are ticked, and has what can be done with all of them at once.
 - **alert**: A short message that stays in the page: good to know, done, be careful, or it failed.
 - **any-colour**: A field for any colour: one types its code or its name, or picks it by hand in a box beside it.
@@ -261,7 +289,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/marku
 - **long-press**: Hold a thing for half a second to get what else can be done with it; a key does the same.
 - **machine-mark**: A mark on words or a value that a machine made. A press opens how it came to them, and how wrong they can be.
 - **many-tabs**: Tabs that are more than the row has room for: the rest is in a menu at its end, and the chosen one is always seen.
-- **menu-bar**: A row of names with a menu behind each: all that a program can do, in one place.
 - **menu**: A few actions for one thing, behind one button.
 - **message-to-close**: A message in the page, near the thing it is about, that a person reads, acts on and closes.
 - **month**: The days of one month in the page, to pick one from.
@@ -270,7 +297,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/marku
 - **nothing-here**: Words in the place where a thing would be: what is not here, why, and the one step that a person can do now.
 - **number-field**: A field for a number that a person types, or changes a little with minus and plus.
 - **old-notes**: What the app has told, to read again: a box at a button, the newest on top, with those that are new marked.
-- **one-time-code**: A field for the short code that comes in a message or from an app.
 - **open-rows**: Rows of a table that show more below them: an arrow before the name opens the row, and one stays in the table.
 - **own-columns**: The columns of a table as one person wants them: wider or narrower, in another order, and some of them away.
 - **page-head**: The top of one page: its name, how the thing on it stands, and what one can do with it.
@@ -300,7 +326,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/marku
 - **side-nav**: The main menu of an app at its side: in full, as a rail of pictures, or over the page on a phone.
 - **side-panel**: More about one thing at the side, while the page beside it stays in use.
 - **signature**: A person writes their name by hand, or types it, and the app gets a picture of it.
-- **skip-link**: The first link of a page: by keyboard it leads past the navigation to the content.
 - **slider**: One amount between a least and a most, which a person sets on a line, in a list of settings.
 - **small-question**: A small box beside the button that was pressed: it asks one time if a person means it.
 - **split-button**: One main action, and an arrow beside it with the other ways to do the same thing.
@@ -339,7 +364,9 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/marku
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/portfolio/instruments
 
+- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
 - **bloom**: Lines that move through stages of time, past a playhead in the middle; a tap picks a stage, and a line when one is near.
+- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **cited-answer**: A text with small numbers after its facts: a tap on one opens the source that the fact comes from, over the text.
 - **dial**: One amount that a finger drags up and down while something sounds or moves: a knob, a number that one can type too, or a fader.
 - **facets**: A filter over a list: several groups at once, with how many things are left at each choice before one taps it.

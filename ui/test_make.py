@@ -41,7 +41,7 @@ class Kit(unittest.TestCase):
         some = [[look, parts] for look in looks for parts in (names, r.sample(names, r.randint(1, 8)))] + [["starter", ["meter"]], ["ram", ["tabs"]], ["esc", ["handpan", "sheet"]]]
         code = """import { readFileSync } from 'node:fs'; import { drawing, files, madeOf } from './make/pack.js'; import { unmark } from './make/effects.js'; import { start } from './make/kit.js';
             const [data, some] = process.argv.slice(1).map(f => JSON.parse(readFileSync(f, 'utf8'))); data.more.rules = [];
-            console.log(JSON.stringify(some.map(([look, s]) => { const parts = madeOf(data, s), all = files(data, start(look), s); return { css: unmark(drawing(data, data.looks[look], parts), false), forced: [...all].some(([n, b]) => n.endsWith('.css') && new TextDecoder().decode(b).includes(data.forced.trim())), names: [...all.keys()], look: Object.fromEntries([...all].filter(([n]) => /^look\\/(markup\\/|[\\w-]+\\.js)/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString()])), imports: Buffer.from(all.get('look/look.css')).toString().match(/^@import .*$/gm), lib: Object.keys(JSON.parse(Buffer.from(all.get('lib/lock.json'))).files) }; })));"""
+            console.log(JSON.stringify(some.map(([look, s]) => { const parts = madeOf(data, s), all = files(data, start(look), s); return { css: unmark(drawing(data, data.looks[look], parts), false), names: [...all.keys()], look: Object.fromEntries([...all].filter(([n]) => /^look\\/(markup\\/|[\\w-]+\\.js)/.test(n)).map(([n, b]) => [n, Buffer.from(b).toString()])), imports: Buffer.from(all.get('look/look.css')).toString().match(/^@import .*$/gm), lib: Object.keys(JSON.parse(Buffer.from(all.get('lib/lock.json'))).files) }; })));"""
         (self.tmp / "some.json").write_text(json.dumps(some), "utf-8")
         got = json.loads(node(code, str(self.tmp / "data.json"), str(self.tmp / "some.json")))
         source = maker.Drawn()
@@ -49,11 +49,8 @@ class Kit(unittest.TestCase):
         for (name, parts), ours in zip(some, got):
             with self.subTest(look=name, parts=parts):
                 parts = take.made_of([*parts, *(["dial"] if "meter" in parts else [])], source)
-                look = take.look_of(name, parts, source, by_hand=True)
+                look = take.look_of(name, parts, source)
                 css = look.pop("look/look.css").decode()
-                self.assertTrue(css.endswith(take.forced(source)) and take.forced(source), "the states with forced colours are the last word")
-                self.assertTrue(ours["forced"], "and a kit has them too")
-                css = css.removesuffix(take.forced(source))
                 self.assertEqual(ours["imports"], [n.replace('"../', '"../lib/') for n in re.findall(r"^@import .*$", css, re.M)])
                 # the values stand before the first sheet: a kit writes its own
                 # the base has a test of its own, below: in a kit it stands in a box as each other part does, and take.py gives it to a page
@@ -64,7 +61,6 @@ class Kit(unittest.TestCase):
                 boxed = lambda n, html: f'<div data-cell="{n}"><div data-place="{n}">\n{html.strip()}\n</div></div>\n' if "data-cell" not in html else html
                 self.assertEqual(ours["look"], {n: boxed(Path(n).stem, b.decode()) if n.endswith(".html") else b.decode() for n, b in look.items() if n.endswith((".html", ".js"))})
                 self.assertEqual(sorted(ours["lib"]), sorted(take.files_of(parts, source)))
-                self.assertEqual([n for n in look if n.endswith(".d.ts") and n not in ours["names"]], [], "the types of its scripts")
                 if name != "starter":
                     self.assertEqual([n for n in look if n.endswith((".txt", ".woff2")) and n not in ours["names"]], [])
 

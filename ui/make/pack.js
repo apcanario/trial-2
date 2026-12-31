@@ -50,7 +50,7 @@ export function basis(look, parts) {
   return forms.length ? `${look.base.names}${Object.entries(look.base.draw).filter(([name]) => own.has(name)).map(([, css]) => css).join('')}${look.base.theme}` : '';
 }
 /** The drawing as this kit needs it: with an effect its marks are variables. */
-export const drawn = (data, look, parts, kit) => { const css = drawing(data, look, parts) + basis(look, parts) + data.forced; return effective(kit) ? ground(look) + unmark(css, true) : unmark(css, false); };
+export const drawn = (data, look, parts, kit) => { const css = drawing(data, look, parts) + basis(look, parts); return effective(kit) ? ground(look) + unmark(css, true) : unmark(css, false); };
 /** The box of a part. The starter is as high as its words. A real look is drawn for 230 px; some of its parts need more on a phone, and more again with other lines or letters. */
 export function cellOf(data, look, kit) {
   const real = look.name !== 'starter', other = real && ['corner', 'line', 'space', 'face', 'size'].some(f => kit[f] !== start(look.name)[f]);
@@ -259,7 +259,7 @@ export function files(data, kit, chosen) {
   if (kit.tilt) put('look/tilt.js', data.tilt);
   for (const f of forms) put(`look/markup/${f}.html`, markup(f));
   // a script of the look that belongs to no form draws in all of them (the posters of rstr)
-  for (const [name, body] of Object.entries(look.scripts)) if (forms.includes(name) || !(name in look.forms)) { put(`look/${name}.js`, body); if (look.types[name]) put(`look/${name}.d.ts`, look.types[name]); }
+  for (const [name, body] of Object.entries(look.scripts)) if (forms.includes(name) || !(name in look.forms)) put(`look/${name}.js`, body);
   // the typefaces with their licences, and the licence of a drawing by somebody else
   if (kit.look !== 'starter') for (const [name, [plain, body]] of Object.entries(look.files)) put(`look/${name}`, plain ? body : bytesOf(body));
   const face = data.faces[kit.face === 'own' ? kit.look === 'starter' ? 'inter' : '' : kit.face];

@@ -1,0 +1,865 @@
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/breadcrumbs.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/breadcrumbs.js
+index 749b791e..8639c1dc 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/breadcrumbs.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/breadcrumbs.js	
+@@ -1,7 +1,9 @@
+ // Breadcrumbs: where the page stands, and the way back up, in one line that never becomes two. When there is no room the links in the middle fold into a box at one button: the same list in both places, so each link stands in the page one time.
+ // The box is of hang.js: its place, Escape, the focus back. Read on 2026-12-27: https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/. The rule: parts/breadcrumbs.json.
+-import { all, define, isControlled, named, partOf, set } from './core.js';
++import { all, define, idOf, isControlled, named, partOf, set } from './core.js';
+ import { hide, isOpen, listens } from './hang.js';
++import { address, has, needs, node } from './markup.js';
++import { wordsFor } from './plural.js';
+ 
+ const PART = 'breadcrumbs', FOLD = `[data-part="${PART}"] [data-el="fold"]`, AWAY = 'data-away', ASKS = 'data-asks', CUT = 'data-cut';
+ const widths = new WeakMap(), shared = listens(FOLD);
+@@ -38,6 +40,22 @@ function fit(el) {
+   if (held && on !== (button === at)) (on ? button : box.querySelector('a[href]'))?.focus({ preventScroll: true });
+ }
+ 
++/** The line from the pages over this one, the top one first. What stands between the first step and the last two folds when there is no room. */
++export function make({ name, steps, here, between }) {
++  needs(PART, { name, steps }, 'name', 'steps');
++  const step = (...in_) => node('li', { 'data-el': 'step' }, ...in_), link = one => { needs(PART, one, 'words'); return step(node('a', { 'data-el': 'link', href: address(one.href) }, one.words)); };
++  const last = has(here) ? 1 : 2, middle = !has(between) ? [] : steps.slice(1, -last), after = steps.slice(1 + middle.length), line = steps.slice(0, 1).map(link);
++  if (middle.length) {
++    const box = node('ol', { 'data-el': 'fold' }, middle.map(link)), forms = typeof between === 'object' ? between : { other: between };
++    // the form for the number: plural.js reads it from attributes
++    const words = wordsFor(node('i', Object.fromEntries(Object.entries(forms).map(([form, text]) => [`data-${form === 'other' ? 'text' : form}`, text]))), middle.length);
++    needs(PART, { between: words }, 'between');
++    line.push(step(node('button', { type: 'button', 'data-el': 'open', popovertarget: idOf(box, document), 'aria-label': words, 'aria-expanded': 'false', 'data-away': true }), box));
++  }
++  return node('nav', { 'data-part': PART, 'data-el': PART, 'aria-label': name },
++    node('ol', { 'data-el': 'path' }, line, after.map(link), has(here) ? step(node('span', { 'data-el': 'here', 'aria-current': 'page' }, here)) : null));
++}
++
+ const seen = new WeakSet(), waits = new Set();
+ let sizes, frame = 0;
+ /** A new width of the line or of a step in it: a face that comes in, the dense size. In the next frame, for a new size inside this answer would be a second one, and the browser says so as an error. */
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/combobox.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/combobox.js
+index 5a2dda1b..d466dd80 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/combobox.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/combobox.js	
+@@ -1,8 +1,9 @@
+ // Combobox, "search and pick": a person types, the list under the field gets shorter, and one of its answers is picked. The value of that one goes out with the form.
+ // The answers are the app's: all of them in the markup, or with data-asks those that it finds for what is typed. The list, its keys and its roles are of pick-list.js; label, hint and error are those of a field (entry.js). The rule: parts/combobox.json.
+-import { afterReset, all, define, isControlled, isOff, named, partOf, send, sync } from './core.js';
++import { afterReset, all, define, idOf, isControlled, isOff, named, partOf, send, sync } from './core.js';
+ import { entry, outside } from './entry.js';
+ import { isOpen } from './hang.js';
++import { has, needs, node } from './markup.js';
+ import { boxOf, carrierOf, choose, close, filter, inputOf, isBusy, moves, nowOf, openList, optionsOf, pickedOf, plain, plainOf, roles, rule, shown, turns, typed, unasked, valueOf, wordsOf, worldOf } from './pick-list.js';
+ 
+ const PART = 'combobox', MINE = `[data-part="${PART}"]`, base = entry(PART);
+@@ -34,6 +35,24 @@ function settle(el) {
+   if (same.length === 1) take(el, same[0]);
+   return same.length === 1;
+ }
++/** The field with its list, from words and answers. Put it into the page, or into a form. */
++export function make({ label, name, options, none, open: opens, value, hint, error, required, id }) {
++  needs(PART, { label, name, options, none }, 'label', 'name', 'options', 'none');
++  // the value of an answer is always written: read from the words it would lose its spaces, and a blank one is no value
++  const answers = options.map(one => { const { words, value, off } = Object(one) === one ? one : { words: one }; needs(PART, { words }, 'words'); return { words, value: has(value) ? value : words, off }; }), was = value == null ? null : answers.find(one => String(one.value) === String(value));
++  const input = node('input', { 'data-el': 'input', id, type: 'text', value: was?.words, required });
++  const title = node('label', { 'data-el': 'label', for: idOf(input, document) }, label);
++  return node('div', { 'data-part': PART, 'data-el': PART },
++    title,
++    input,
++    has(opens) ? node('button', { type: 'button', 'data-el': 'open', 'aria-label': opens }) : null,
++    node('input', { 'data-el': 'value', name, value: was?.value, autocomplete: 'off', hidden: true }),
++    has(hint) ? node('p', { 'data-el': 'hint' }, hint) : null,
++    has(error) ? node('p', { 'data-el': 'error', hidden: true }, error) : null,
++    node('div', { 'data-el': 'box', popover: 'manual' },
++      node('ul', { 'data-el': 'list' }, answers.map(one => node('li', { 'data-el': 'option', 'data-value': one.value, 'aria-disabled': one.off ? 'true' : null }, one.words))),
++      node('div', { 'data-el': 'said' }, node('p', { 'data-el': 'none', hidden: true }, none))));
++}
+ const partWith = (e, name) => { const el = partOf(e, PART); return el && e.target === named(el, name) ? el : null; };
+ 
+ define(PART, {
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/dialog.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/dialog.js
+index ec5bbc6b..06f27f3d 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/dialog.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/dialog.js	
+@@ -3,6 +3,7 @@
+ // Read on 2026-12-27: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ and https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/. The rule: parts/dialog.json.
+ //   import './dialog.js'; import { mount } from './core.js'; mount(document);
+ import { define, give, idOf, isControlled, named, set } from './core.js';
++import { has, needs, node } from './markup.js';
+ import { begin, modal, stopsIn } from './sheet.js';
+ 
+ const PART = 'dialog', TYPED = 'input:not([type="button"], [type="submit"], [type="reset"], [type="hidden"]), select, textarea, [contenteditable]';
+@@ -52,6 +53,21 @@ export function show(el, opener) {
+   first(el)?.focus();
+ }
+ 
++/** A dialog from words: put it into the page, and open it with show(), or with a button that has data-opens. */
++export function make({ title, text, close, act, danger, question, cross, wide, id, body }) {
++  needs(PART, { title, close }, 'title', 'close');
++  const button = (el, words, kind) => node('button', { type: 'button', 'data-part': 'button', 'data-kind': kind, 'data-el': el }, words);
++  const heading = node('h2', { 'data-el': 'heading' }, title), middle = node('div', { 'data-el': 'body' }, has(text) ? node('p', { 'data-el': 'text' }, text) : null, body);
++  const el = node('dialog', { 'data-part': PART, 'data-el': PART, id, role: question ? 'alertdialog' : null, 'data-wide': wide },
++    node('div', { 'data-el': 'head' }, heading, has(cross) ? node('button', { type: 'button', 'data-el': 'close', 'aria-label': cross }) : null),
++    middle,
++    node('div', { 'data-el': 'foot' }, button('close', close), has(act) ? button('act', act, danger ? 'danger' : 'main') : null));
++  // written now, for show() can come before the library has looked at the page
++  set(el, 'aria-labelledby', idOf(heading, document));
++  if (question) set(el, 'aria-describedby', idOf(middle, document));
++  return el;
++}
++
+ const kind = modal(PART, { open: show, tells: true });
+ define(PART, {
+   ...kind,
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja
+index 7f8e5249..49ce4a89 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
+@@ -8,7 +8,7 @@
+     "any-colour.js": "cec343c777bff6936be871a884d09026f611ec16b9a2e532d347dc71e9b6f7cf",
+     "app-message.js": "aa8078d49b07b3e2e0dda008975004d000eabd1ea36f3efc6c65693fe5bca5c2",
+     "at-name.js": "83ddc9fa8d68eb9939dce2cdb595fe6ec2259ae79194503baff5c872af1ca263",
+-    "breadcrumbs.js": "98f15fa4d891f12d958d359a8285869723d623ab35686210d5767af7af127ab2",
++    "breadcrumbs.js": "ddeff61b893e8c4ef6441b64552c6b20fd32b7e6fb0a7730c7b8a73ff738839c",
+     "button-group.js": "b329ea30cd5f16f13915ec5e703bdb6be43c6bde9e6eb52c12bf7f798fe1b564",
+     "button.js": "6fcfa7a84993f3b581e16a56136d5dba000ba7145f29e171022d7dcba7104743",
+     "calendar.js": "419d3564ac15f300a5af402a46ed95f440ca2bc74f735d2a121e1f8149e6bab7",
+@@ -16,7 +16,7 @@
+     "chart.js": "1d974e94b20cae998a7ddc107dc6d9cd6323972570791790aee599655f0b9ed4",
+     "checkbox.js": "c112b22790ba0b222348def450d99b1c4a14a34d1abd8e7a4ae57a5269812acb",
+     "choice.js": "0fd5937fba6ba4aea92a0ced72b7a02ba03255870decd43c542083c49a9adab5",
+-    "combobox.js": "7a9b87a96efce9c61a4f73d3b5ab888b32a0f11d949ffcf8f6984d249602bff4",
++    "combobox.js": "fb5de903e2110ac78b93f5b89b64a4f43829d3b15f8104620a1a5a4c92ad4bad",
+     "commands.js": "84d0c76098ee6751a8300ceb342794ccdd4e5e0b842f1fe8e8243c838b2c470a",
+     "comments.js": "24e2059b44f9e631784aba0fb1fab9f189b6f424b6f57b919ff4b971eeff33b7",
+     "compare.js": "0dfb6b18613efbf6110aa7e2f89e29dc583abad1236dd3108443f2b585cefd37",
+@@ -27,7 +27,7 @@
+     "cut-words.js": "73f1a7d473bf140f2dc82a34f902b18a0aecec37229956733a307203948c6c30",
+     "date-range.js": "02985f648ef629699f53724505a8b568fec779fe9cbe448d04669400ec383936",
+     "date.js": "6d39f5041fcadc28de2b533279c3350967e3c05cf9bc984d51a4805400dbe394",
+-    "dialog.js": "47c4f2a456eebdb6d9f1084eb4aa1cd729f36876fc6c0fc4e90cbd3f72333c94",
++    "dialog.js": "9280093c982b0e39baabc4bc20ba4622bed3305d37c3d5adf749cdbfce561d3b",
+     "disclosure.js": "9e86937776ddcfe824cc9b8428604fc881042eb229f500604af9e5c04d5619e1",
+     "doors.js": "3c57ca9a6dd1b919d27b34291795f44b472a3afdf8c45508d18083dfdb3a5ac9",
+     "drawer.js": "fabfd72979298d4373e9011395a70002c15b6d563f84e99f502c323fa885614d",
+@@ -59,6 +59,7 @@
+     "long-press.js": "4a80ad31d4c7ff73b4397a4bce99ff625f9ded1b715d8c69be678bdd08753f14",
+     "machine-mark.js": "725bbbe01aeb033935ddb3a14525cccb9909566894b927b86ef0a6e6fbb7d485",
+     "many-tabs.js": "e91ad8343d40828a05ea6f8d549e8b68d90b181da0bd211b6c61a8275f27e9c4",
++    "markup.js": "f022e499a3cf9f4f8a6c87c90e4da08b43386bb8288226c12f9a6191f8e5f46f",
+     "menu.js": "9648cde5ea0e9938d7086dcb8acd4115bb8d0c01b68210fc9e5f2f8598df9637",
+     "message-to-close.js": "89b333379fa2c4e6b20c27f4437bb2010fe47a410fd43b50605149773a3254fc",
+     "message.js": "3068613890d3d46cca509731fb80234f3dfa8016a2cd2f7c1b971c6463ea6c45",
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/markup.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/markup.js
+new file mode 100644
+index 00000000..7d8530b0
+--- /dev/null
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/markup.js	
+@@ -0,0 +1,25 @@
++// Markup: the elements of a component from the words and the values of an app, for the function make() of its script. No part of its own: ui/take.py brings it with a component that imports it.
++// A word goes in as text and never as HTML, the names of elements and attributes are those of the library, and an address is one that a person can go to. So nothing that a person wrote becomes code in the page.
++// The markup itself is that of parts/<name>.html: ui/tests/lib-own-markup.spec.ts holds the two together.
++
++/** An element. attrs: an attribute that is true stands there with no value, and one that is null, undefined or false is left out. children: a string is text, and null or false is left out. */
++export function node(tag, attrs, ...children) {
++  const el = document.createElement(tag);
++  for (const [name, value] of Object.entries(attrs)) if (value != null && value !== false) el.setAttribute(name, value === true ? '' : value);
++  el.append(...children.flat().filter(child => child != null && child !== false));
++  return el;
++}
++/** Is there a word? Blank ones are none, or a button would stand there with nothing on it. */
++export const has = word => word != null && String(word).trim() !== '';
++/** What a component cannot be without: words that a person reads or hears. Without them it stops here, and not with an empty button on the screen. */
++export function needs(part, words, ...names) {
++  for (const name of names) if (!Array.isArray(words?.[name]) && !has(words?.[name])) throw new Error(`toolkit parts: make() of ${part} needs ${name}`);
++}
++const GOES = ['http:', 'https:', 'mailto:', 'tel:'];
++/** The address of a link, or none: one that would run a script, or show what a person wrote as a page (javascript:, data:, blob:), is left out. The link keeps its words then. An app that is a file or has a scheme of its own keeps that one. */
++export function address(href) {
++  try {
++    const { protocol } = new URL(href, document.baseURI);
++    return GOES.includes(protocol) || protocol === location.protocol && !['javascript:', 'data:', 'blob:'].includes(protocol) ? href : null;
++  } catch { return null; }
++}
+diff --git a/ui/docs/pages/first-component.md b/ui/docs/pages/first-component.md
+index 2b5616a6..58b66568 100644
+--- a/ui/docs/pages/first-component.md
++++ b/ui/docs/pages/first-component.md
+@@ -56,6 +56,35 @@ import './lib/button.js';
+ 
+ What it does is yours: `button.addEventListener('click', …)`. All forms of it, and when to take something else, are on the page [Button](parts/button.md).
+ 
++## With no markup at all
++
++`dialog`, `combobox` and `breadcrumbs` write their own markup, from your words: in the same folder `python3 take.py dialog --into lib`, and this is a whole page.
++
++```html
++<!doctype html>
++<html lang="en">
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width">
++<title>My page</title>
++<link rel="stylesheet" href="lib/look/look.css">
++<script type="module">
++import { make, show } from './lib/dialog.js';
++import { mount } from './lib/core.js';
++
++mount(document);
++const ask = make({ title: 'Delete Mill Bakery?', text: 'Its 41 invoices go away too.', close: 'Keep it', act: 'Delete it', question: true, danger: true });
++ask.querySelector('[data-el="act"]').addEventListener('click', () => { console.log('delete it'); ask.close(); });
++document.body.append(ask);
++show(ask);
++</script>
++</html>
++```
++
++- **What each one takes** is in its contract, under `make(words)`, and in its types.
++- **Your words are text.** What a person typed can stand in each of them: `<b>` in a name is shown as `<b>`, and never runs. An address of a link in `breadcrumbs` that would run a script is left out.
++- **`make` gives you an element.** You put it where it belongs, and from then on it is the same as one that you wrote by hand. It reads the words one time.
++- **By hand works as before,** and for a form in a dialog, or a list that a server finds, it is still the way. Your own elements go into a `dialog` with `body`.
++
+ ## Make it yours
+ 
+ The markup is a small demo. It is yours from the moment that you copy it:
+diff --git a/ui/lib/README.md b/ui/lib/README.md
+index 8a2c1629..8735e1bf 100644
+--- a/ui/lib/README.md
++++ b/ui/lib/README.md
+@@ -306,6 +306,7 @@ Two more forms of `design/gallery.json`:
+ | What | Where | Rule |
+ |---|---|---|
+ | the markup | `parts/<part>.html` | names alone (`data-part`, `data-el`), no class, no element that only carries a drawing. An app copies this one, in each look |
++| the markup from words | `make(words)` in `<part>.js` | `dialog`, `combobox` and `breadcrumbs` have it. It writes the markup of `parts/<part>.html` and no other one, with `node()` of `markup.js`: words are text, and an address goes through `address()`. The words that it takes stand in the first line of the function, in `calls` and in `types.names` of the contract: `node ui/check.mjs` holds the first and the last together, and asks only that each name stands somewhere in `calls`; `ui/tests/lib-own-markup.spec.ts` the markup. No other function makes the element of a component |
+ | the layout | `<part>.css` | where things stand, in `:where()`, as before |
+ | the default drawing and each state | `draw/<part>.css` | made of the names `--a-...`: no colour, no letters in px. Spaces too, for they are numbers times `--a-unit` |
+ | the names | `draw/names.css` | each with a value for a look that says nothing. `ui/test_base.py`: each name is used |
+diff --git a/ui/lib/breadcrumbs.d.ts b/ui/lib/breadcrumbs.d.ts
+index c1d3a028..0ddb1be7 100644
+--- a/ui/lib/breadcrumbs.d.ts
++++ b/ui/lib/breadcrumbs.d.ts
+@@ -1,5 +1,6 @@
+ // Made by ui/types.mjs from parts/breadcrumbs.json. Do not edit.
+-import type { OneOf } from './core.js';
++import type { OneOf, Plural } from './core.js';
++export type BreadcrumbsWords = { name: string, steps: { words: string, href: string }[], here?: string, between?: string | Plural };
+ /** {open}, at the fold, before its box opens and before it closes. preventDefault() stops the opening */
+ export type BreadcrumbsDetail = OneOf<
+   | { open: boolean }
+@@ -7,4 +8,6 @@ export type BreadcrumbsDetail = OneOf<
+ declare module './core.js' {
+   interface Parts { 'breadcrumbs': { element: HTMLElement, detail: BreadcrumbsDetail } }
+ }
++/** make(words): the line from its pages, with this markup, for you to put into the page: name, that of the line, and steps, the pages over this one, the top one first, each {words, href}. Optional: here, the name of this page; between, the name of the button for the steps in the middle, as "{count} steps between", or a form for each plural of the language of the page, as {one, other}. With no between nothing folds. Each word goes in as text, never as HTML, and an href with another scheme than http, https, mailto, tel or that of your page, as javascript:, is left out */
++export declare const make: (words: BreadcrumbsWords) => HTMLElement;
+ export {};
+diff --git a/ui/lib/breadcrumbs.js b/ui/lib/breadcrumbs.js
+index 749b791e..8639c1dc 100644
+--- a/ui/lib/breadcrumbs.js
++++ b/ui/lib/breadcrumbs.js
+@@ -1,7 +1,9 @@
+ // Breadcrumbs: where the page stands, and the way back up, in one line that never becomes two. When there is no room the links in the middle fold into a box at one button: the same list in both places, so each link stands in the page one time.
+ // The box is of hang.js: its place, Escape, the focus back. Read on 2026-12-27: https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/. The rule: parts/breadcrumbs.json.
+-import { all, define, isControlled, named, partOf, set } from './core.js';
++import { all, define, idOf, isControlled, named, partOf, set } from './core.js';
+ import { hide, isOpen, listens } from './hang.js';
++import { address, has, needs, node } from './markup.js';
++import { wordsFor } from './plural.js';
+ 
+ const PART = 'breadcrumbs', FOLD = `[data-part="${PART}"] [data-el="fold"]`, AWAY = 'data-away', ASKS = 'data-asks', CUT = 'data-cut';
+ const widths = new WeakMap(), shared = listens(FOLD);
+@@ -38,6 +40,22 @@ function fit(el) {
+   if (held && on !== (button === at)) (on ? button : box.querySelector('a[href]'))?.focus({ preventScroll: true });
+ }
+ 
++/** The line from the pages over this one, the top one first. What stands between the first step and the last two folds when there is no room. */
++export function make({ name, steps, here, between }) {
++  needs(PART, { name, steps }, 'name', 'steps');
++  const step = (...in_) => node('li', { 'data-el': 'step' }, ...in_), link = one => { needs(PART, one, 'words'); return step(node('a', { 'data-el': 'link', href: address(one.href) }, one.words)); };
++  const last = has(here) ? 1 : 2, middle = !has(between) ? [] : steps.slice(1, -last), after = steps.slice(1 + middle.length), line = steps.slice(0, 1).map(link);
++  if (middle.length) {
++    const box = node('ol', { 'data-el': 'fold' }, middle.map(link)), forms = typeof between === 'object' ? between : { other: between };
++    // the form for the number: plural.js reads it from attributes
++    const words = wordsFor(node('i', Object.fromEntries(Object.entries(forms).map(([form, text]) => [`data-${form === 'other' ? 'text' : form}`, text]))), middle.length);
++    needs(PART, { between: words }, 'between');
++    line.push(step(node('button', { type: 'button', 'data-el': 'open', popovertarget: idOf(box, document), 'aria-label': words, 'aria-expanded': 'false', 'data-away': true }), box));
++  }
++  return node('nav', { 'data-part': PART, 'data-el': PART, 'aria-label': name },
++    node('ol', { 'data-el': 'path' }, line, after.map(link), has(here) ? step(node('span', { 'data-el': 'here', 'aria-current': 'page' }, here)) : null));
++}
++
+ const seen = new WeakSet(), waits = new Set();
+ let sizes, frame = 0;
+ /** A new width of the line or of a step in it: a face that comes in, the dense size. In the next frame, for a new size inside this answer would be a second one, and the browser says so as an error. */
+diff --git a/ui/lib/combobox.d.ts b/ui/lib/combobox.d.ts
+index ab886d31..7a70fde4 100644
+--- a/ui/lib/combobox.d.ts
++++ b/ui/lib/combobox.d.ts
+@@ -1,5 +1,6 @@
+ // Made by ui/types.mjs from parts/combobox.json. Do not edit.
+-import type { OneOf } from './core.js';
++import type { OneOf, Id } from './core.js';
++export type ComboboxWords = { label: string, name: string, options: (string | { words: string, value?: Id, off?: boolean })[], none: string, open?: string, value?: Id, hint?: string, error?: string, required?: boolean, id?: string };
+ /** {value, words, option}, before one is picked, and with an empty value and option null when a person writes other words. {text, signal}, with data-asks: the app is asked, when the list opens and 200 ms after the last letter. {valid}, before the error shows or goes. preventDefault() leaves it to the app */
+ export type ComboboxDetail = OneOf<
+   | { value: string, words: string, option: HTMLElement | null }
+@@ -9,6 +10,8 @@ export type ComboboxDetail = OneOf<
+ declare module './core.js' {
+   interface Parts { 'combobox': { element: HTMLElement, detail: ComboboxDetail } }
+ }
++/** make(words): the field with its list from words and answers, with this markup, for you to put into the page: label, name (of the value in a form), options and none. An option is its words, or {words, value, off}; with no value, or a blank one, the words are the value. Optional: open, the name of the button; value, that of an answer in options; hint; error; required; id, of the input. Each word goes in as text, never as HTML. For answers that a server finds write the markup by hand */
++export declare const make: (words: ComboboxWords) => HTMLElement;
+ /** open(el): open the list in code. False: the field is off */
+ export declare const open: (el: Element) => boolean;
+ export {};
+diff --git a/ui/lib/combobox.js b/ui/lib/combobox.js
+index 5a2dda1b..d466dd80 100644
+--- a/ui/lib/combobox.js
++++ b/ui/lib/combobox.js
+@@ -1,8 +1,9 @@
+ // Combobox, "search and pick": a person types, the list under the field gets shorter, and one of its answers is picked. The value of that one goes out with the form.
+ // The answers are the app's: all of them in the markup, or with data-asks those that it finds for what is typed. The list, its keys and its roles are of pick-list.js; label, hint and error are those of a field (entry.js). The rule: parts/combobox.json.
+-import { afterReset, all, define, isControlled, isOff, named, partOf, send, sync } from './core.js';
++import { afterReset, all, define, idOf, isControlled, isOff, named, partOf, send, sync } from './core.js';
+ import { entry, outside } from './entry.js';
+ import { isOpen } from './hang.js';
++import { has, needs, node } from './markup.js';
+ import { boxOf, carrierOf, choose, close, filter, inputOf, isBusy, moves, nowOf, openList, optionsOf, pickedOf, plain, plainOf, roles, rule, shown, turns, typed, unasked, valueOf, wordsOf, worldOf } from './pick-list.js';
+ 
+ const PART = 'combobox', MINE = `[data-part="${PART}"]`, base = entry(PART);
+@@ -34,6 +35,24 @@ function settle(el) {
+   if (same.length === 1) take(el, same[0]);
+   return same.length === 1;
+ }
++/** The field with its list, from words and answers. Put it into the page, or into a form. */
++export function make({ label, name, options, none, open: opens, value, hint, error, required, id }) {
++  needs(PART, { label, name, options, none }, 'label', 'name', 'options', 'none');
++  // the value of an answer is always written: read from the words it would lose its spaces, and a blank one is no value
++  const answers = options.map(one => { const { words, value, off } = Object(one) === one ? one : { words: one }; needs(PART, { words }, 'words'); return { words, value: has(value) ? value : words, off }; }), was = value == null ? null : answers.find(one => String(one.value) === String(value));
++  const input = node('input', { 'data-el': 'input', id, type: 'text', value: was?.words, required });
++  const title = node('label', { 'data-el': 'label', for: idOf(input, document) }, label);
++  return node('div', { 'data-part': PART, 'data-el': PART },
++    title,
++    input,
++    has(opens) ? node('button', { type: 'button', 'data-el': 'open', 'aria-label': opens }) : null,
++    node('input', { 'data-el': 'value', name, value: was?.value, autocomplete: 'off', hidden: true }),
++    has(hint) ? node('p', { 'data-el': 'hint' }, hint) : null,
++    has(error) ? node('p', { 'data-el': 'error', hidden: true }, error) : null,
++    node('div', { 'data-el': 'box', popover: 'manual' },
++      node('ul', { 'data-el': 'list' }, answers.map(one => node('li', { 'data-el': 'option', 'data-value': one.value, 'aria-disabled': one.off ? 'true' : null }, one.words))),
++      node('div', { 'data-el': 'said' }, node('p', { 'data-el': 'none', hidden: true }, none))));
++}
+ const partWith = (e, name) => { const el = partOf(e, PART); return el && e.target === named(el, name) ? el : null; };
+ 
+ define(PART, {
+diff --git a/ui/lib/dialog.d.ts b/ui/lib/dialog.d.ts
+index 464aeae3..755c94ef 100644
+--- a/ui/lib/dialog.d.ts
++++ b/ui/lib/dialog.d.ts
+@@ -1,5 +1,6 @@
+ // Made by ui/types.mjs from parts/dialog.json. Do not edit.
+ import type { OneOf } from './core.js';
++export type DialogWords = { title: string, close: string, text?: string, act?: string, danger?: boolean, question?: boolean, cross?: string, wide?: 'small' | 'large' | 'huge' | 'full', id?: string, body?: Node | Node[] };
+ /** {open: true, item: the opener} before it opens, {open: false} before it closes, by a button, Escape or a click beside it. preventDefault() stops it. Chrome closes at a second Escape with no other press between */
+ export type DialogDetail = OneOf<
+   | { open: true, item: HTMLElement }
+@@ -8,5 +9,8 @@ export type DialogDetail = OneOf<
+ declare module './core.js' {
+   interface Parts { 'dialog': { element: HTMLDialogElement, detail: DialogDetail } }
+ }
++/** show(el, opener): opens it, for a person who pressed opener or for your own code */
+ export declare const show: (el: HTMLDialogElement, opener?: Element | null) => void;
++/** make(words): a dialog from words alone, with this markup, for you to put into the page: title and close, the words of the button that changes nothing. Optional: text; act, the words of the button that does it, and danger when it destroys; question, that must be answered; cross, the name of a close button in the head; wide, as data-wide; id; body, elements of your own after the text. Each word goes in as text, never as HTML. The words are read one time: for others write into the element, or make a new one */
++export declare const make: (words: DialogWords) => HTMLDialogElement;
+ export {};
+diff --git a/ui/lib/dialog.js b/ui/lib/dialog.js
+index ec5bbc6b..06f27f3d 100644
+--- a/ui/lib/dialog.js
++++ b/ui/lib/dialog.js
+@@ -3,6 +3,7 @@
+ // Read on 2026-12-27: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ and https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/. The rule: parts/dialog.json.
+ //   import './dialog.js'; import { mount } from './core.js'; mount(document);
+ import { define, give, idOf, isControlled, named, set } from './core.js';
++import { has, needs, node } from './markup.js';
+ import { begin, modal, stopsIn } from './sheet.js';
+ 
+ const PART = 'dialog', TYPED = 'input:not([type="button"], [type="submit"], [type="reset"], [type="hidden"]), select, textarea, [contenteditable]';
+@@ -52,6 +53,21 @@ export function show(el, opener) {
+   first(el)?.focus();
+ }
+ 
++/** A dialog from words: put it into the page, and open it with show(), or with a button that has data-opens. */
++export function make({ title, text, close, act, danger, question, cross, wide, id, body }) {
++  needs(PART, { title, close }, 'title', 'close');
++  const button = (el, words, kind) => node('button', { type: 'button', 'data-part': 'button', 'data-kind': kind, 'data-el': el }, words);
++  const heading = node('h2', { 'data-el': 'heading' }, title), middle = node('div', { 'data-el': 'body' }, has(text) ? node('p', { 'data-el': 'text' }, text) : null, body);
++  const el = node('dialog', { 'data-part': PART, 'data-el': PART, id, role: question ? 'alertdialog' : null, 'data-wide': wide },
++    node('div', { 'data-el': 'head' }, heading, has(cross) ? node('button', { type: 'button', 'data-el': 'close', 'aria-label': cross }) : null),
++    middle,
++    node('div', { 'data-el': 'foot' }, button('close', close), has(act) ? button('act', act, danger ? 'danger' : 'main') : null));
++  // written now, for show() can come before the library has looked at the page
++  set(el, 'aria-labelledby', idOf(heading, document));
++  if (question) set(el, 'aria-describedby', idOf(middle, document));
++  return el;
++}
++
+ const kind = modal(PART, { open: show, tells: true });
+ define(PART, {
+   ...kind,
+diff --git a/ui/lib/markup.js b/ui/lib/markup.js
+new file mode 100644
+index 00000000..7d8530b0
+--- /dev/null
++++ b/ui/lib/markup.js
+@@ -0,0 +1,25 @@
++// Markup: the elements of a component from the words and the values of an app, for the function make() of its script. No part of its own: ui/take.py brings it with a component that imports it.
++// A word goes in as text and never as HTML, the names of elements and attributes are those of the library, and an address is one that a person can go to. So nothing that a person wrote becomes code in the page.
++// The markup itself is that of parts/<name>.html: ui/tests/lib-own-markup.spec.ts holds the two together.
++
++/** An element. attrs: an attribute that is true stands there with no value, and one that is null, undefined or false is left out. children: a string is text, and null or false is left out. */
++export function node(tag, attrs, ...children) {
++  const el = document.createElement(tag);
++  for (const [name, value] of Object.entries(attrs)) if (value != null && value !== false) el.setAttribute(name, value === true ? '' : value);
++  el.append(...children.flat().filter(child => child != null && child !== false));
++  return el;
++}
++/** Is there a word? Blank ones are none, or a button would stand there with nothing on it. */
++export const has = word => word != null && String(word).trim() !== '';
++/** What a component cannot be without: words that a person reads or hears. Without them it stops here, and not with an empty button on the screen. */
++export function needs(part, words, ...names) {
++  for (const name of names) if (!Array.isArray(words?.[name]) && !has(words?.[name])) throw new Error(`toolkit parts: make() of ${part} needs ${name}`);
++}
++const GOES = ['http:', 'https:', 'mailto:', 'tel:'];
++/** The address of a link, or none: one that would run a script, or show what a person wrote as a page (javascript:, data:, blob:), is left out. The link keeps its words then. An app that is a file or has a scheme of its own keeps that one. */
++export function address(href) {
++  try {
++    const { protocol } = new URL(href, document.baseURI);
++    return GOES.includes(protocol) || protocol === location.protocol && !['javascript:', 'data:', 'blob:'].includes(protocol) ? href : null;
++  } catch { return null; }
++}
+diff --git a/ui/lib/parts/breadcrumbs.json b/ui/lib/parts/breadcrumbs.json
+index 843e6c0d..e25ece52 100644
+--- a/ui/lib/parts/breadcrumbs.json
++++ b/ui/lib/parts/breadcrumbs.json
+@@ -28,7 +28,8 @@
+     "partchange": "{open}, at the fold, before its box opens and before it closes. preventDefault() stops the opening",
+     "click": "native, at each link"
+   },
+-  "types": { "partchange": ["{ open: boolean }"] },
++  "calls": { "make(words)": "the line from its pages, with this markup, for you to put into the page: name, that of the line, and steps, the pages over this one, the top one first, each {words, href}. Optional: here, the name of this page; between, the name of the button for the steps in the middle, as \"{count} steps between\", or a form for each plural of the language of the page, as {one, other}. With no between nothing folds. Each word goes in as text, never as HTML, and an href with another scheme than http, https, mailto, tel or that of your page, as javascript:, is left out" },
++  "types": { "partchange": ["{ open: boolean }"], "names": { "BreadcrumbsWords": "{ name: string, steps: { words: string, href: string }[], here?: string, between?: string | Plural }" }, "calls": { "make": "(words: BreadcrumbsWords) => HTMLElement" } },
+   "keys": {
+     "Tab": "native: each link and the button, and into the open box",
+     "Enter": "native: follows a link; on the button as Space",
+@@ -39,5 +40,5 @@
+   "sets": ["data-row on the part, and data-cut when the words have no room", "data-asks on it, for the moment in which it measures", "popover on the fold when it has no room", "data-away and aria-expanded on the button", "left, top, --hang-wide, --hang-high, --hang-at and data-hangs on the open box"],
+   "controlled": "the app writes all of these, and so it decides what is folded. The library finds the place of an open box, hears Escape and gives the focus back",
+   "front_draws": ["a sign between two steps, which is not read: a shape, or content with an empty alternative", "the last step, that it is no link and the place where one is", "the box of the fold: fold[popover]; a ground, an edge, a padding, and no place", "a hit area of 44 by 44 px or more, 24 or more when dense", "a focus mark with 3:1 against the ground", "text at 4.5:1", "no wrap in the line", "no motion with prefers-reduced-motion other than opacity"],
+-  "library_never": ["makes a node, or moves one", "reads the address of the page", "folds what has no button"]
++  "library_never": ["makes a node by itself, or moves one: make() makes it, when your app calls it", "reads the address of the page", "folds what has no button"]
+ }
+diff --git a/ui/lib/parts/combobox.json b/ui/lib/parts/combobox.json
+index a5507fac..fa87105d 100644
+--- a/ui/lib/parts/combobox.json
++++ b/ui/lib/parts/combobox.json
+@@ -21,7 +21,7 @@
+     "data-asks": "optional: the app finds the answers, as on a server. With none all of them are in the markup and the library makes the list shorter",
+     "data-side": "optional, on the box: \"over\". With none it is under its field, and over it when there is more room"
+   },
+-  "calls": ["open(el): open the list in code. False: the field is off", "sync(el) of core.js, after the app wrote the value in code: the words of the field follow, when that answer is in the list. When it is not, write its words too: a value with no words is taken away"],
++  "calls": ["make(words): the field with its list from words and answers, with this markup, for you to put into the page: label, name (of the value in a form), options and none. An option is its words, or {words, value, off}; with no value, or a blank one, the words are the value. Optional: open, the name of the button; value, that of an answer in options; hint; error; required; id, of the input. Each word goes in as text, never as HTML. For answers that a server finds write the markup by hand", "open(el): open the list in code. False: the field is off", "sync(el) of core.js, after the app wrote the value in code: the words of the field follow, when that answer is in the list. When it is not, write its words too: a value with no words is taken away"],
+   "layout": "combobox.css and hang.css: the box is as wide as the field, and the list in it scrolls. --pick-high: the greatest height of the list",
+   "states": {
+     "closed": "input[aria-expanded=\"false\"]", "open": "input[aria-expanded=\"true\"]", "rest": "", "hover": "input:hover, option:hover", "focus": "input:focus-visible", "empty": "input:placeholder-shown", "not valid": "input[aria-invalid=\"true\"]", "disabled": "input:disabled",
+@@ -34,7 +34,7 @@
+     "change": "native, at the input: after a pick too, when the value is there. For whole words that were typed and not picked it comes two times, the second time with the value",
+     "input": "native, for each letter"
+   },
+-  "types": { "partchange": ["{ value: string, words: string, option: HTMLElement | null }", "{ text: string, signal: AbortSignal }"], "of": ["field"], "calls": { "open": "(el: Element) => boolean" } },
++  "types": { "partchange": ["{ value: string, words: string, option: HTMLElement | null }", "{ text: string, signal: AbortSignal }"], "of": ["field"], "names": { "ComboboxWords": "{ label: string, name: string, options: (string | { words: string, value?: Id, off?: boolean })[], none: string, open?: string, value?: Id, hint?: string, error?: string, required?: boolean, id?: string }" }, "calls": { "make": "(words: ComboboxWords) => HTMLElement", "open": "(el: Element) => boolean" } },
+   "keys": {
+     "letters": "the list opens and gets shorter: each word that is typed must be in the answer, with no regard to capitals and accents",
+     "ArrowDown, ArrowUp": "open the list; the next answer, the one before, and round. First the one that is picked, else the first or the last",
+@@ -50,5 +50,5 @@
+   "sets": ["role combobox, aria-autocomplete, aria-controls, aria-expanded and aria-activedescendant on the input; autocomplete=\"off\" on both inputs", "role listbox and its name, role option, aria-selected", "data-now on the marked answer", "hidden on the options, on the list, on wait and on none", "aria-busy=\"true\" on the list", "the words of the input and the value, after a pick", "setCustomValidity() for words that are no answer: with the words of the error. A rule of the app stays", "tabindex -1 on the list, which can scroll", "tabindex -1, aria-controls and aria-expanded on the button", "role status on said", "disabled on the value, from the input", "all that the part field sets on its label, hint and error", "left, top, --hang-wide, --hang-high, --hang-at and data-hangs on the box"],
+   "controlled": "the app writes the roles, the options and their hidden, aria-selected, aria-busy, both values, the rule and the error. The library opens and closes the list, says so in aria-expanded, moves the mark, and sends partchange",
+   "front_draws": ["the field in each of its states, and a sign that a list opens", "the box: a ground, an edge that tells it from the page, a padding; no place, no width and no display", "an answer that is marked, one that is chosen and one that is both, each in more than its colour; and one that is off", "the two lines under the list", "place for the error, so that nothing moves", "a hit area of 44 px for an answer and for the button, 24 px or more when dense", "a focus mark with 3:1 against the ground", "text at 4.5:1; 16 px or more in the input (lib.css holds it)", "no motion with prefers-reduced-motion other than opacity"],
+-  "library_never": ["makes a node", "writes a word of its own", "asks a server", "picks what a person did not name", "takes away what a person typed"]
++  "library_never": ["makes a node by itself: make() does, when your app calls it", "writes a word of its own", "asks a server", "picks what a person did not name", "takes away what a person typed"]
+ }
+diff --git a/ui/lib/parts/dialog.json b/ui/lib/parts/dialog.json
+index d841dfef..5dda7850 100644
+--- a/ui/lib/parts/dialog.json
++++ b/ui/lib/parts/dialog.json
+@@ -37,7 +37,11 @@
+     "partchange": "{open: true, item: the opener} before it opens, {open: false} before it closes, by a button, Escape or a click beside it. preventDefault() stops it. Chrome closes at a second Escape with no other press between",
+     "cancel, close": "native. close comes a moment later, and has returnValue"
+   },
+-  "types": { "element": "HTMLDialogElement", "partchange": ["{ open: true, item: HTMLElement }", "{ open: false }"], "calls": { "show": "(el: HTMLDialogElement, opener?: Element | null) => void" } },
++  "calls": {
++    "show(el, opener)": "opens it, for a person who pressed opener or for your own code",
++    "make(words)": "a dialog from words alone, with this markup, for you to put into the page: title and close, the words of the button that changes nothing. Optional: text; act, the words of the button that does it, and danger when it destroys; question, that must be answered; cross, the name of a close button in the head; wide, as data-wide; id; body, elements of your own after the text. Each word goes in as text, never as HTML. The words are read one time: for others write into the element, or make a new one"
++  },
++  "types": { "element": "HTMLDialogElement", "partchange": ["{ open: true, item: HTMLElement }", "{ open: false }"], "names": { "DialogWords": "{ title: string, close: string, text?: string, act?: string, danger?: boolean, question?: boolean, cross?: string, wide?: 'small' | 'large' | 'huge' | 'full', id?: string, body?: Node | Node[] }" }, "calls": { "show": "(el: HTMLDialogElement, opener?: Element | null) => void", "make": "(words: DialogWords) => HTMLDialogElement" } },
+   "keys": {
+     "Tab": "the next stop in the dialog, and round its end; Shift and Tab the one before",
+     "Escape": "closes the one on top, and no other",
+diff --git a/ui/product/CHANGELOG.md b/ui/product/CHANGELOG.md
+index 04e172b7..1ec6ca10 100644
+--- a/ui/product/CHANGELOG.md
++++ b/ui/product/CHANGELOG.md
+@@ -11,6 +11,7 @@ What is new for a person who uses the library, the newest version first. The for
+ ### Added
+ 
+ - **Types for TypeScript.** `take.py` brings them beside each component, as `lib/tabs.d.ts`. An app builds in strict mode with no `allowJs`, and a wrong name of a component, an event or a value is an error. How: `docs/frameworks.md`, "Vite and TypeScript".
++- **A component from words alone:** `make()` of `dialog`, `combobox` and `breadcrumbs` writes the markup, and you put it into the page. The words go in as text, never as HTML. Markup by hand works as before. How: `docs/first-component.md`, "With no markup at all".
+ 
+ ## [0.6.0] - 2026-12-29
+ 
+diff --git a/ui/test_take.py b/ui/test_take.py
+index 345bd7f8..68c66344 100644
+--- a/ui/test_take.py
++++ b/ui/test_take.py
+@@ -180,7 +180,7 @@ class Take(Clone):
+     def test_a_part_needs_no_other_part(self):
+         for part in LIB.glob("*.js"):
+             if part.stem not in self.MADE:
+-                self.assertLessEqual(set(re.findall(r"^import (?:.* from )?'(.+?)'", part.read_text("utf-8"), re.M)), {"./core.js", *(["./entry.js"] if part.stem in ("field", "select", "combobox", "multiselect", "switch-field", "number-field", "date-range", "month", "date", "time-field", "any-colour", "stars", "at-name", "pick-in-levels", "range-slider", "edit-in-place", "upload") else []), *(["./hang.js"] if part.stem in ("room", "popover", "tooltip", "menu", "toolbar", "combobox", "multiselect", "top-bar", "pick-list", "side-nav", "breadcrumbs", "many-tabs", "work-table", "help-button", "split-button", "right-click", "date-range", "date", "time-field", "pick-in-levels", "product-menu", "machine-mark", "old-notes", "any-colour", "at-name", "small-question", "cells-to-edit") else []), *(["./hang.js", "./room.js"] if part.stem == "page-head" else []), *(["./form.js", "./hang.js", "./room.js"] if part.stem == "form-steps" else []), *(["./calendar.js"] if part.stem in ("date-range", "month") else []), *(["./scale.js"] if part.stem in ("chart", "plan") else []), *(["./month.js"] if part.stem == "date" else []), *(["./multiselect.js", "./tag.js"] if part.stem == "tag-field" else []), *(["./pick-list.js"] if part.stem in ("combobox", "multiselect", "tag-field") else []), *(["./pick-list.js", "./plural.js"] if part.stem == "at-name" else []), *(["./button.js", "./entry.js", "./hang.js", "./rich-text.js", "./toolbar.js"] if part.stem == "text-editor" else []), *(["./menu.js"] if part.stem in ("toolbar", "many-tabs", "work-table", "split-button", "right-click") else []), *(["./long-press.js"] if part.stem == "right-click" else []), *(["./tabs.js"] if part.stem == "many-tabs" else []), *(["./tooltip.js"] if part.stem == "side-nav" else []), *(["./sheet.js"] if part.stem in ("dialog", "side-panel") else []), *(["./sheet.js", "./strokes.js", "./zoom.js"] if part.stem == "large-picture" else []), *(["./entry.js", "./strokes.js", "./zoom.js"] if part.stem == "compare" else []), *(["./zoom.js"] if part.stem == "stage" else []), *(["./stage.js", "./zoom.js"] if part.stem == "handles" else []), *(["./plural.js", "./strokes.js"] if part.stem == "page-strip" else []), *(["./strokes.js"] if part.stem == "signature" else []), *(["./file-preview.js"] if part.stem == "upload" else []), *(["./said.js"] if part.stem in ("picture-row", "chart", "plan", "table-in-levels", "filter-rules", "comments", "large-picture", "old-notes", "stars", "progress", "waiting", "work-table", "edit-in-place", "upload", "small-question", "open-rows", "cells-to-edit", "history") else []), *(["./work-table.js"] if part.stem in ("open-rows", "own-columns", "cells-to-edit", "huge-table") else []), *(["./pick-rows.js"] if part.stem == "huge-table" else []), *(["./menu.js"] if part.stem == "floating-button" else []), *(["./letters.js", "./plural.js", "./said.js"] if part.stem == "two-lists" else []), *(["./letters.js"] if part.stem in ("tree", "list-to-select", "time-field", "pick-in-levels") else []), *(["./strokes.js"] if part.stem in ("move-by-hand", "any-colour", "plan") else []), *(["./plural.js", "./said.js"] if part.stem == "count" else []), *(["./plural.js"] if part.stem == "plan" else []), *(["./said.js"] if part.stem in ("cut-words", "message", "grey-forms", "used-space") else []), *(["./toast.js", "./plural.js", "./said.js"] if part.stem == "several-notes" else []), *(["./pick-list.js", "./plural.js", "./sheet.js"] if part.stem == "commands" else []), *(["./hang.js", "./said.js", "./sheet.js"] if part.stem == "tour" else []), *(["./message.js"] if part.stem in ("message-to-close", "error-page") else []), *(["./message.js", "./said.js"] if part.stem == "app-message" else []), *(["./popover.js"] if part.stem == "own-columns" else []), *(["./toolbar.js", "./said.js", "./plural.js"] if part.stem == "act-on-many" else []), *(["./act-on-many.js", "./work-table.js"] if part.stem == "pick-rows" else []), *(["./table.js", "./waiting.js"] if part.stem == "work-table" else []), *(["./search.js", "./tag.js", "./toolbar.js"] if part.stem == "table-bar" else [])}, part.name)
++                self.assertLessEqual(set(re.findall(r"^import (?:.* from )?'(.+?)'", part.read_text("utf-8"), re.M)), {"./core.js", *(["./entry.js"] if part.stem in ("field", "select", "combobox", "multiselect", "switch-field", "number-field", "date-range", "month", "date", "time-field", "any-colour", "stars", "at-name", "pick-in-levels", "range-slider", "edit-in-place", "upload") else []), *(["./hang.js"] if part.stem in ("room", "popover", "tooltip", "menu", "toolbar", "combobox", "multiselect", "top-bar", "pick-list", "side-nav", "breadcrumbs", "many-tabs", "work-table", "help-button", "split-button", "right-click", "date-range", "date", "time-field", "pick-in-levels", "product-menu", "machine-mark", "old-notes", "any-colour", "at-name", "small-question", "cells-to-edit") else []), *(["./hang.js", "./room.js"] if part.stem == "page-head" else []), *(["./form.js", "./hang.js", "./room.js"] if part.stem == "form-steps" else []), *(["./calendar.js"] if part.stem in ("date-range", "month") else []), *(["./scale.js"] if part.stem in ("chart", "plan") else []), *(["./month.js"] if part.stem == "date" else []), *(["./multiselect.js", "./tag.js"] if part.stem == "tag-field" else []), *(["./pick-list.js"] if part.stem in ("combobox", "multiselect", "tag-field") else []), *(["./pick-list.js", "./plural.js"] if part.stem == "at-name" else []), *(["./button.js", "./entry.js", "./hang.js", "./rich-text.js", "./toolbar.js"] if part.stem == "text-editor" else []), *(["./menu.js"] if part.stem in ("toolbar", "many-tabs", "work-table", "split-button", "right-click") else []), *(["./long-press.js"] if part.stem == "right-click" else []), *(["./tabs.js"] if part.stem == "many-tabs" else []), *(["./tooltip.js"] if part.stem == "side-nav" else []), *(["./sheet.js"] if part.stem in ("dialog", "side-panel") else []), *(["./sheet.js", "./strokes.js", "./zoom.js"] if part.stem == "large-picture" else []), *(["./entry.js", "./strokes.js", "./zoom.js"] if part.stem == "compare" else []), *(["./zoom.js"] if part.stem == "stage" else []), *(["./stage.js", "./zoom.js"] if part.stem == "handles" else []), *(["./plural.js", "./strokes.js"] if part.stem == "page-strip" else []), *(["./strokes.js"] if part.stem == "signature" else []), *(["./file-preview.js"] if part.stem == "upload" else []), *(["./said.js"] if part.stem in ("picture-row", "chart", "plan", "table-in-levels", "filter-rules", "comments", "large-picture", "old-notes", "stars", "progress", "waiting", "work-table", "edit-in-place", "upload", "small-question", "open-rows", "cells-to-edit", "history") else []), *(["./work-table.js"] if part.stem in ("open-rows", "own-columns", "cells-to-edit", "huge-table") else []), *(["./pick-rows.js"] if part.stem == "huge-table" else []), *(["./menu.js"] if part.stem == "floating-button" else []), *(["./letters.js", "./plural.js", "./said.js"] if part.stem == "two-lists" else []), *(["./letters.js"] if part.stem in ("tree", "list-to-select", "time-field", "pick-in-levels") else []), *(["./strokes.js"] if part.stem in ("move-by-hand", "any-colour", "plan") else []), *(["./plural.js", "./said.js"] if part.stem == "count" else []), *(["./plural.js"] if part.stem == "plan" else []), *(["./said.js"] if part.stem in ("cut-words", "message", "grey-forms", "used-space") else []), *(["./toast.js", "./plural.js", "./said.js"] if part.stem == "several-notes" else []), *(["./pick-list.js", "./plural.js", "./sheet.js"] if part.stem == "commands" else []), *(["./hang.js", "./said.js", "./sheet.js"] if part.stem == "tour" else []), *(["./message.js"] if part.stem in ("message-to-close", "error-page") else []), *(["./message.js", "./said.js"] if part.stem == "app-message" else []), *(["./popover.js"] if part.stem == "own-columns" else []), *(["./toolbar.js", "./said.js", "./plural.js"] if part.stem == "act-on-many" else []), *(["./act-on-many.js", "./work-table.js"] if part.stem == "pick-rows" else []), *(["./table.js", "./waiting.js"] if part.stem == "work-table" else []), *(["./search.js", "./tag.js", "./toolbar.js"] if part.stem == "table-bar" else []), *(["./markup.js"] if part.stem in ("dialog", "combobox", "breadcrumbs") else []), *(["./plural.js"] if part.stem == "breadcrumbs" else [])}, part.name)
+         for part in LIB.glob("instruments/*.js"):
+             if part.stem not in self.MADE:
+                 self.assertLessEqual(set(re.findall(r"^import .* from '(.+?)'", part.read_text("utf-8"), re.M)), {"../core.js", "./frames.js", *(["../strokes.js"] if "noThrow(part" in part.read_text("utf-8") else [])}, part.name)  # the loop is no part: it comes with each instrument
+diff --git a/ui/tests/fixtures/types/app.ts b/ui/tests/fixtures/types/app.ts
+index f6497018..56daadef 100644
+--- a/ui/tests/fixtures/types/app.ts
++++ b/ui/tests/fixtures/types/app.ts
+@@ -3,7 +3,9 @@ import './lib/tabs.js';
+ import './lib/edit-list.js';
+ import './lib/theme.js';
+ import './lib/instruments/work-steps.js';
+-import { show as showDialog } from './lib/dialog.js';
++import { make as makeDialog, show as showDialog, type DialogWords } from './lib/dialog.js';
++import { make as makeField } from './lib/combobox.js';
++import { make as makePath } from './lib/breadcrumbs.js';
+ import { show as showRow } from './lib/chart.js';
+ import { putRows, showRows } from './lib/huge-table.js';
+ import { pick, picksOf } from './lib/pick-rows.js';
+@@ -58,6 +60,14 @@ fill(ball, { points: [{ id: 1, name: 'Bread', group: 'food', named: true }], lin
+ select(ball, null);
+ wear(document.querySelector('[data-part="handpan"]')!, look);
+ 
++// the component writes its own markup, from words
++const words: DialogWords = { title: 'Delete Mill Bakery?', text: 'Its 41 invoices go away too.', close: 'Keep it', act: 'Delete it', question: true, danger: true, wide: 'small' };
++const made = makeDialog(words);
++document.body.append(made, makeField({ label: 'Town', name: 'town', options: ['Braga', { words: 'Porto', value: 7 }], none: 'No town has these letters', value: 7 }));
++document.body.prepend(makePath({ name: 'Breadcrumb', steps: [{ words: 'Tern', href: '/' }], here: '1042', between: { one: '{count} step', other: '{count} steps' } }));
++showDialog(made);
++made.close(made.returnValue);
++
+ // what the browser knows by itself stays as it was
+ const button: HTMLButtonElement | null = document.querySelector('[data-part="tabs"] button'), own = document.querySelector<HTMLDivElement>('[data-part="tabs"]');
+ document.querySelector('main:has([data-part="card"])')?.classList.add('x');
+diff --git a/ui/tests/fixtures/types/wrong.ts b/ui/tests/fixtures/types/wrong.ts
+index 93772e20..996f1554 100644
+--- a/ui/tests/fixtures/types/wrong.ts
++++ b/ui/tests/fixtures/types/wrong.ts
+@@ -6,7 +6,7 @@ import { putt } from './lib/handles.js'; // wrong: the name of a function
+ import './lib/tabs.js';
+ import './lib/tabz.js'; // wrong: the name of a file
+ import './lib/theme.js';
+-import './lib/dialog.js';
++import { make } from './lib/dialog.js';
+ import { fill } from './lib/instruments/thread.js';
+ 
+ const tabs = document.querySelector('[data-part="tabs"]')!, list = document.querySelector('[data-part="edit-list"]')!, theme = document.querySelector('[data-part="theme"]')!;
+@@ -27,4 +27,7 @@ mount('main'); // wrong: no root
+ show(tabs); // wrong: which row
+ fill(tabs, { items: [{ id: 1, date: '2019', nam: 'Tide', group: 'sea' }] }); // wrong: the name of a value
+ fill(tabs, { items: [], order: 'forward' }); // wrong: no such order
++make({ title: 'Delete it?', text: 'It goes away.' }); // wrong: no way out
++make({ title: 'Delete it?', close: 'Keep it', titel: 'x' }); // wrong: the name of a word
++make({ title: 'Delete it?', close: 'Keep it', wide: 'wide' }); // wrong: no such width
+ export { one, putt };
+diff --git a/ui/tests/lib-install.spec.ts b/ui/tests/lib-install.spec.ts
+index 9e9417bf..6aa5a035 100644
+--- a/ui/tests/lib-install.spec.ts
++++ b/ui/tests/lib-install.spec.ts
+@@ -121,7 +121,7 @@ test('first-component.md, the first one: the tabs stand in their look, change wi
+   expect(lost).toEqual([]);
+ });
+ test('first-component.md, the instrument: a hit is heard and drawn', async ({ page }) => {
+-  const { said, lost } = await follow(page, ['handpan'], blocks('html')[1]);
++  const { said, lost } = await follow(page, ['handpan'], blocks('html').find(b => b.includes('handpan'))!);
+   await page.locator('[data-el="field"][value="69"]').click();
+   expect(said.join()).toMatch(/^69 0?\.?\d+/);
+   expect(lost).toEqual([]);
+diff --git a/ui/tests/lib-own-markup.spec.ts b/ui/tests/lib-own-markup.spec.ts
+new file mode 100644
+index 00000000..7e61059c
+--- /dev/null
++++ b/ui/tests/lib-own-markup.spec.ts
+@@ -0,0 +1,184 @@
++// A component writes its own markup: make() of dialog, combobox and breadcrumbs, from words and values, in an empty page. It is the markup of parts/<name>.html, it works and is drawn as that one, and what a person wrote never becomes code.
++import AxeBuilder from '@axe-core/playwright';
++import { expect, test, type Page } from '@playwright/test';
++import { execFileSync } from 'node:child_process';
++import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { extname, join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { bare, open, told } from './desk-page';
++import { drawn } from './drawn';
++
++/** The three examples of parts/<name>.html, as an app says them. */
++const FIELD = `(() => { const t = document.createElement('template'); t.innerHTML = '<div data-part="field" data-el="field"><label data-el="label" for="customer-name">Name</label><input data-el="input" id="customer-name" type="text" autocomplete="off"></div>'; return t.content.firstChild; })()`;
++const CUSTOMER = `lib.dialog.make({ id: 'new-customer', title: 'New customer', text: 'The number of the customer comes by itself.', cross: 'Close', close: 'Cancel', act: 'Save', body: ${FIELD} })`;
++const QUESTION = `lib.dialog.make({ id: 'delete-customer', title: 'Delete Mill Bakery?', text: 'Its 41 invoices go away too, and nobody can bring them back.', close: 'Keep it', act: 'Delete it', question: true, danger: true, wide: 'small' })`;
++const TOWN = `lib.combobox.make({ id: 'town', label: 'Town', name: 'town', value: 'opo', required: true, open: 'Show the towns', hint: 'Type a few letters.', error: 'Choose a town from the list.', none: 'No town has these letters',
++  options: [{ value: 'bga', words: 'Braga' }, { value: 'evr', words: 'Évora', off: true }, { value: 'fao', words: 'Faro' }, { value: 'lis', words: 'Lisbon' }, { value: 'opo', words: 'Porto' }] })`;
++const PATH = `lib.breadcrumbs.make({ name: 'Breadcrumb', steps: [['Tern', '#tern'], ['Customers', '#customers'], ['Mill Bakery', '#mill'], ['Invoices', '#invoices']].map(([words, href]) => ({ words, href })), here: '1042', between: { one: '{count} step between', other: '{count} steps between' } })`;
++/** The openers of the example are the app's, `wait` is for a list that a server gives, and nothing reads the id of the box. */
++const BY_HAND = { dialog: bare('dialog').replace(/^<button.*\n/gm, ''), combobox: bare('combobox').replace(/<p data-el="wait".*?<\/p>/, '').replace(' id="towns"', ''), breadcrumbs: bare('breadcrumbs') };
++const MADE = { dialog: [CUSTOMER, QUESTION], combobox: [TOWN], breadcrumbs: [PATH] };
++
++const put = (page: Page, ...codes: string[]) => page.evaluate(`root.querySelector('#here').append(${codes.join(', ')})`);
++const EMPTY = '<div id="here"></div>';
++/** The elements and their words, the attributes by name; an id that the library made has the number of its first place. */
++const shape = (page: Page) => page.evaluate(() => {
++  const ids = new Map<string, string>(), name = (v: string) => v.split(' ').map(id => /^part-\d+$/.test(id) || id === 'between' ? ids.get(id) ?? (ids.set(id, `id ${ids.size + 1}`), ids.get(id)!) : id).join(' ');
++  const line = (e: Element, deep = 0): string[] => [`${' '.repeat(deep)}${e.localName} ${[...e.attributes].map(a => `${a.name}="${/^(id|for|popovertarget|aria-(controls|labelledby|describedby))$/.test(a.name) ? name(a.value) : a.value}"`).sort().join(' ')}`, ...[...e.childNodes].flatMap(n => n.nodeType === 1 ? line(n as Element, deep + 1) : n.nodeType === 3 && n.nodeValue!.trim() ? [`${' '.repeat(deep + 1)}"${n.nodeValue!.trim()}"`] : [])];
++  return [...(window as any).root.querySelector('#here').children].flatMap(e => line(e)).join('\n');
++});
++
++let errors: string[] = [];
++test.beforeEach(({ page }) => { errors = []; page.on('pageerror', e => errors.push(String(e.stack ?? e))); });
++test.afterEach(() => { expect(errors).toEqual([]); });
++test.use({ viewport: { width: 1024, height: 600 } });
++
++for (const part of ['dialog', 'combobox', 'breadcrumbs'] as const) test(`${part}: make() writes the markup of parts/${part}.html, and the library does the same with it`, async ({ page }) => {
++  await open(page, `<div id="here">${BY_HAND[part]}</div>`); await drawn(page); const want = await shape(page);
++  await open(page, EMPTY); await put(page, ...MADE[part]); await drawn(page);
++  expect(await shape(page)).toBe(want); expect(want.length).toBeGreaterThan(300);
++});
++
++for (const shadow of [false, true]) test.describe(shadow ? 'in a shadow root' : 'in an empty page', () => {
++  test('a question from a title, a text and two buttons: it opens, has its names at once, and each button does its work', async ({ page }) => {
++    await open(page, EMPTY, { shadow });
++    // in one go: nothing of the library has looked at it yet
++    expect(await page.evaluate(`(() => { const el = window.ask = lib.dialog.make({ title: 'Delete Mill Bakery?', text: 'Its 41 invoices go away too.', close: 'Keep it', act: 'Delete it', question: true, danger: true });
++      root.querySelector('#here').append(el); lib.dialog.show(el); const words = name => root.getElementById(el.getAttribute(name)).textContent; return [el.open, el.getAttribute('role'), words('aria-labelledby'), words('aria-describedby'), root.activeElement.textContent, el.getAttribute('closedby')]; })()`)).toEqual([true, 'alertdialog', 'Delete Mill Bakery?', 'Its 41 invoices go away too.', 'Keep it', 'closerequest']);
++    await page.evaluate(`ask.querySelector('[data-el="act"]').addEventListener('click', () => ask.close('gone'))`);
++    await page.getByRole('button', { name: 'Keep it' }).click(); expect(await page.evaluate('ask.open')).toBe(false); expect(await told(page)).toHaveLength(1);
++    await page.evaluate('lib.dialog.show(ask)'); await page.getByRole('button', { name: 'Delete it' }).click(); expect(await page.evaluate('[ask.open, ask.returnValue]')).toEqual([false, 'gone']);
++  });
++  test('two of each in one page: no id two times, and each label, list and fold is of its own', async ({ page }) => {
++    await open(page, EMPTY, { shadow });
++    const field = (label: string) => `lib.combobox.make({ label: '${label}', name: '${label}', options: ['One', 'Two'], none: 'None' })`, path = (name: string) => `lib.breadcrumbs.make({ name: '${name}', steps: ['a', 'b', 'c'].map(x => ({ words: x, href: '#' + x })), here: 'd', between: '{count} between' })`, box = (title: string) => `lib.dialog.make({ title: '${title}', close: 'Close' })`;
++    await put(page, field('From'), field('To'), path('A'), path('B'), box('First'), box('Second')); await drawn(page);
++    const ids = await page.evaluate(`[...root.querySelectorAll('#here [id]')].map(e => e.id)`) as string[]; expect(ids.length).toBeGreaterThan(8); expect(new Set(ids).size).toBe(ids.length);
++    await page.getByRole('combobox', { name: 'To' }).click(); await page.getByRole('option', { name: 'Two' }).click();
++    expect(await page.evaluate(`[...root.querySelectorAll('[data-el="value"]')].map(e => e.name + '=' + e.value)`)).toEqual(['From=', 'To=Two']);
++    expect(await page.evaluate(`[...root.querySelectorAll('[data-el="open"][popovertarget]')].map(e => e.popoverTargetElement === e.nextElementSibling)`)).toEqual([true, true]);
++  });
++});
++
++test('a long text that opens in the same moment: it can be scrolled by key and has its name', async ({ page }) => {
++  await open(page, EMPTY);
++  await page.evaluate(`(() => { const el = lib.dialog.make({ title: 'Terms', text: 'Long words. '.repeat(3000), close: 'Close' }); root.querySelector('#here').append(el); lib.dialog.show(el); })()`); await drawn(page);
++  await expect(page.getByRole('region', { name: 'Terms' })).toBeFocused();
++});
++test('an answer with no value of its own keeps each space of its words, at the start and after a pick', async ({ page }) => {
++  await open(page, EMPTY); await put(page, `lib.combobox.make({ label: 'Customer', name: 'c', options: ['Mill  Bakery', 'Tern '], none: 'None', value: 'Mill  Bakery' })`); await drawn(page);
++  const value = () => page.evaluate(`one('[data-el="value"]').value`); expect(await value()).toBe('Mill  Bakery'); await expect(page.locator('[aria-selected="true"]')).toHaveCount(1);
++  await page.getByRole('combobox').click(); await page.getByRole('option').nth(1).click(); expect(await value()).toBe('Tern '); await page.getByRole('combobox').click(); await page.getByRole('option').nth(0).click(); expect(await value()).toBe('Mill  Bakery');
++});
++test('how the steps fold: all but the first and the last two, the number in the words, and none without a name for the button', async ({ page }) => {
++  await open(page, EMPTY);
++  const line = (n: number, more: string) => page.evaluate(`(() => { const el = lib.breadcrumbs.make({ name: 'x', steps: Array.from({ length: ${n} }, (_, i) => ({ words: 's' + (i + 1), href: '#' + i })), ${more} }); return [[...el.firstChild.children].map(li => li.querySelector('ol') ? '(' + [...li.querySelectorAll('li')].map(x => x.textContent).join(' ') + ')' : li.textContent).join(' '), el.querySelector('button')?.ariaLabel ?? null]; })()`);
++  const between = `between: { one: '{count} step', other: '{count} steps' }`;
++  expect(await line(4, `here: 'now', ${between}`)).toEqual(['s1 (s2 s3) s4 now', '2 steps']); expect(await line(3, `here: 'now', ${between}`)).toEqual(['s1 (s2) s3 now', '1 step']); expect(await line(2, `here: 'now', ${between}`)).toEqual(['s1 s2 now', null]);
++  expect(await line(4, between)).toEqual(['s1 (s2) s3 s4', '1 step']); expect(await line(3, between)).toEqual(['s1 s2 s3', null]); expect(await line(5, `here: 'now'`)).toEqual(['s1 s2 s3 s4 s5 now', null]); expect(await line(4, `here: 'now', between: ' '`)).toEqual(['s1 s2 s3 s4 now', null]); expect(await line(1, between)).toEqual(['s1', null]);
++});
++test('a word that a person needs and that is not there is an error with its name, and an empty list of answers is none', async ({ page }) => {
++  await open(page, EMPTY);
++  const says = (code: string) => page.evaluate(`(() => { try { ${code}; return ''; } catch (e) { return e.message; } })()`);
++  expect(await says(`lib.dialog.make({ title: 'A', close: ' ' })`)).toContain('make() of dialog needs close'); expect(await says(`lib.dialog.make({ close: 'A' })`)).toContain('needs title'); expect(await says(`lib.combobox.make({ label: 'A', name: 'a', options: [] })`)).toContain('make() of combobox needs none');
++  expect(await says(`lib.breadcrumbs.make({ steps: [] })`)).toContain('make() of breadcrumbs needs name'); expect(await says(`lib.combobox.make({ label: 'A', name: 'a', options: [], none: 'None' })`)).toBe('');
++  expect(await says(`lib.combobox.make({ label: 'A', name: 'a', options: [null], none: 'None' })`)).toContain('needs words'); expect(await says(`lib.breadcrumbs.make({ name: 'x', steps: [{ href: '/a' }] })`)).toContain('needs words');
++  // an optional word that is blank is as not there, and so is what is false in the body
++  expect(await page.evaluate(`lib.dialog.make({ title: 'A', close: 'B', act: '', text: ' ', cross: '', body: false }).querySelectorAll('button, p').length`)).toBe(1); expect(await page.evaluate(`lib.dialog.make({ title: 'A', close: 'B', body: false }).textContent`)).toBe('AB');
++  // null, as JSON has it, is as not there
++  expect(await page.evaluate(`[lib.dialog.make({ title: 'A', close: 'B', text: null, act: null, cross: null, wide: null, id: null, body: null }), lib.combobox.make({ label: 'A', name: 'a', options: [0, 1].map(value => ({ words: 'n' + value, value })), none: 'None', value: 0, hint: null, error: null, open: null }), lib.breadcrumbs.make({ name: 'x', steps: [], here: null, between: null })].map(e => e.outerHTML).join()`)).not.toMatch(/null|undefined/);
++});
++
++// what a person can have written into a name, a title or an address
++const BAD = ['<img src=x onerror="hit(1)">', '<script>hit(2)</script>', '"><svg onload=hit(3)>', '\' onfocus=hit(4) autofocus x=\'', '</p></dialog><iframe srcdoc="<script>parent.hit(5)</script>"></iframe>', '&lt;b onclick=hit(6)&gt;', '{count} {name} ${hit(7)}'];
++test('the text of a person never becomes code: markup and script in each word and value of the three', async ({ page }) => {
++  await open(page, EMPTY); await page.evaluate('window.hits = []; window.hit = n => hits.push(n); 0');
++  for (const bad of BAD) {
++    const b = JSON.stringify(bad), found = await page.evaluate(`(async () => {
++      const b = ${b}, all = [
++        lib.dialog.make({ title: b, text: b, close: b, act: b, cross: b, wide: b, id: b, body: b, question: b, danger: b }),
++        lib.combobox.make({ label: b, name: b, open: b, value: b, hint: b, error: b, none: b, id: b + 1, required: b, options: [b, { words: b, value: b + 2, off: b }] }),
++        lib.breadcrumbs.make({ name: b, here: b, between: { other: b }, steps: [1, 2, 3, 4].map(() => ({ words: b, href: b })) }),
++      ];
++      const plain = ['dialog', 'div', 'h2', 'p', 'button', 'label', 'input', 'ul', 'li', 'nav', 'ol', 'a', 'span'], here = root.querySelector('#here'); here.replaceChildren(...all); lib.dialog.show(all[0]);
++      await new Promise(done => setTimeout(done, 60));
++      const each = [...here.querySelectorAll('*')], wrong = each.filter(e => !plain.includes(e.localName) || [...e.attributes].some(a => /^on|^src|^style$|^autofocus$/i.test(a.name))).map(e => e.outerHTML);
++      const words = el => [...el.querySelectorAll('h2, p:not([data-el="said"]), label, button:not([aria-label]), li[data-el="option"], a, span')].filter(e => e.textContent !== b).map(e => e.outerHTML);
++      const out = { wrong, words: all.flatMap(words), title: all[0].querySelector('h2').textContent === b, names: [all[2].ariaLabel === b, all[0].querySelector('[aria-label]').ariaLabel === b, all[1].querySelector('[data-el="value"]').value === b], hits: [...hits] };
++      all[0].close(); return out;
++    })()`);
++    expect(found, bad).toEqual({ wrong: [], words: [], title: true, names: [true, true, true], hits: [] });
++  }
++});
++test('an address that would run a script is left out, and the words of its link stay', async ({ page }) => {
++  await open(page, EMPTY); await page.evaluate('window.hits = []; window.hit = n => hits.push(n); 0');
++  const run = ['javascript:hit(1)', 'JavaScript:hit(1)', ' javascript:hit(1)', 'java\nscript:hit(1)', '\tjava\tscript:hit(1)', '\u0001javascript:hit(1)', 'data:text/html,<script>opener.hit(1)</script>', 'vbscript:hit(1)', 'blob:http://desk.test/1', 'http://[', 'javascript://desk.test/%0ahit(1)'], good = ['/a', '#b', '?c=javascript:1', 'd/e', 'https://tern.example/', '//tern.example/', 'mailto:a@tern.example', 'tel:123', ''];
++  const got = await page.evaluate(`(() => { const el = lib.breadcrumbs.make({ name: 'x', steps: ${JSON.stringify([...run, ...good])}.map(href => ({ words: 'to', href })) }); root.querySelector('#here').append(el); return [...el.querySelectorAll('[data-el="link"]')].map(a => { const href = a.getAttribute('href'); if (href === null) a.click(); return [a.textContent, href]; }); })()`);
++  expect(got).toEqual([...run.map(() => ['to', null]), ...good.map(href => ['to', href])]); await drawn(page); expect(await page.evaluate('hits')).toEqual([]);
++});
++
++test('axe finds nothing in the three, with the dialog open and shut', async ({ page }) => {
++  await open(page, EMPTY); await put(page, TOWN, PATH, `window.ask = ${QUESTION}`); await drawn(page);
++  const faults = async () => (await new AxeBuilder({ page }).include('#here').disableRules(['region', 'color-contrast']).analyze()).violations.map(v => v.id);
++  // the button of the list is empty, and a theme draws it: its name is what counts here
++  expect(await faults()).toEqual([]); await page.evaluate('lib.dialog.show(ask)'); expect(await faults()).toEqual([]);
++});
++
++// as an app gets it: take.py reads a commit, so a change in ui/ is here after `git commit`
++const KIND: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
++// the mouse goes to the edge before each look: a field under it is drawn as hovered a moment sooner or later
++/** All that decides the picture: each element that is drawn, with its words, its box to the last fraction of a pixel, and each style of it and of what stands before and after it. Not the pixels: Chromium smooths letters and corners now and then in another way, also for the same page opened two times. */
++const drawing = (page: Page) => page.evaluate(() => {
++  const out: string[] = [], styles = (e: Element, of?: string) => { const s = getComputedStyle(e, of); return [...s].map(n => `${n}: ${s.getPropertyValue(n)}`); };
++  document.querySelectorAll('body, body *:not(script)').forEach((e, i) => {
++    const at = `${i} ${e.localName}[${e.getAttribute('data-el')}]`, r = e.getBoundingClientRect(), words = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue!.trim()).join('');
++    out.push(`${at} box ${[r.x, r.y, r.width, r.height].join()}`, `${at} words ${words} ${(e as HTMLInputElement).value ?? ''}`, `${at} has the focus: ${document.activeElement === e}`, `${at} on top: ${e.matches(':modal, :popover-open')}`);
++    if (!e.checkVisibility()) { out.push(`${at} is not drawn`); return; }
++    const beside = ['::before', '::after'].filter(of => getComputedStyle(e, of).content !== 'none');
++    for (const of of [undefined, ...beside, ...e.matches('dialog') ? ['::backdrop'] : [], ...e.matches('input') ? ['::placeholder'] : []]) for (const one of styles(e, of)) out.push(`${at}${of ?? ''} ${one}`);
++  });
++  return out;
++});
++for (const theme of ['rcl', 'minimal']) test(`${theme}: in an empty page with what take.py brings, the three are drawn as the markup by hand`, async ({ page }) => {
++  const to = mkdtempSync(join(tmpdir(), 'own-markup-'));
++  try {
++    execFileSync('python3', [fileURLToPath(new URL('../take.py', import.meta.url)), 'dialog', 'combobox', 'breadcrumbs', '--look', theme, '--into', to], { stdio: 'pipe' });
++    await page.route('http://own.test/**', r => {
++      const { pathname } = new URL(r.request().url()), file = join(to, pathname), made = pathname === '/made';
++      if (!made && pathname !== '/hand') return existsSync(file) ? r.fulfill({ contentType: KIND[extname(file)] ?? 'text/plain', body: readFileSync(file) }) : r.fulfill({ status: 404 });
++      return r.fulfill({ contentType: 'text/html', body: `<!doctype html><html lang="en"><meta charset="utf-8"><title>own</title><link rel="stylesheet" href="/look/look.css"><style>*, *::before, *::after, *::backdrop { transition: none !important; animation: none !important; caret-color: transparent !important }</style>${made ? '' : BY_HAND.breadcrumbs + BY_HAND.combobox + BY_HAND.dialog}
++        <script type="module">import * as dialog from './dialog.js'; import * as combobox from './combobox.js'; import * as breadcrumbs from './breadcrumbs.js'; import { mount } from './core.js'; mount(document); window.lib = { dialog, combobox, breadcrumbs }; ${made ? `document.body.append(${[PATH, TOWN, CUSTOMER, QUESTION].join(', ')});` : ''} window.ready = true;</script></html>` });
++    });
++    const seen: Record<string, string[][]> = {};
++    for (const way of ['hand', 'made']) {
++      seen[way] = [];
++      for (const width of [390, 1024, 1440]) {
++        await page.setViewportSize({ width, height: 600 }); await page.goto(`http://own.test/${way}`); await page.waitForFunction(() => (window as any).ready); await page.evaluate(() => document.fonts.ready.then(() => null)); await drawn(page);
++        const snap = async () => { await page.mouse.move(1, 599); await drawn(page); seen[way].push(await drawing(page)); };
++        await snap(); await page.locator('#town').click(); await snap(); await page.keyboard.press('Escape');
++        for (const id of ['new-customer', 'delete-customer']) { await page.evaluate(`lib.dialog.show(document.getElementById('${id}'))`); await snap(); await page.evaluate(`document.getElementById('${id}').close()`); }
++      }
++    }
++    expect(seen.made.length).toBe(12); expect(seen.made[0].length, 'each style of each element').toBeGreaterThan(5000);
++    for (const [i, one] of seen.made.entries()) { expect(one.length, `state ${i + 1}`).toBe(seen.hand[i].length); expect(one.filter((line, n) => line !== seen.hand[i][n]).slice(0, 8), `state ${i + 1}`).toEqual([]); }
++    expect(new Set(seen.made.map(one => one.join('\n'))).size, 'each state is another one').toBe(12);
++  } finally { rmSync(to, { recursive: true }); }
++});
++
++test('first-component.md, "With no markup at all": the page as it stands there opens its question, and its button is heard', async ({ page }) => {
++  const html = [...readFileSync(new URL('../docs/pages/first-component.md', import.meta.url), 'utf8').matchAll(/^```html\n([\s\S]*?)^```/gm)].map(m => m[1]).find(one => one.includes('make('))!, to = mkdtempSync(join(tmpdir(), 'own-page-')), said: string[] = [];
++  try {
++    execFileSync('python3', [fileURLToPath(new URL('../take.py', import.meta.url)), 'dialog', '--look', 'minimal', '--into', join(to, 'lib')], { stdio: 'pipe' });
++    page.on('console', m => said.push(m.text()));
++    await page.route('http://own.test/**', r => { const { pathname } = new URL(r.request().url()), file = join(to, pathname); return pathname === '/' ? r.fulfill({ contentType: 'text/html', body: html }) : existsSync(file) ? r.fulfill({ contentType: KIND[extname(file)] ?? 'text/plain', body: readFileSync(file) }) : r.fulfill({ status: 204 }); });
++    expect(html).not.toContain('data-part'); await page.goto('http://own.test/'); await expect(page.getByRole('alertdialog', { name: 'Delete Mill Bakery?' })).toBeVisible();
++    // the theme draws it: the button that destroys does not look as the other one
++    const [yes, no] = await Promise.all(['Delete it', 'Keep it'].map(name => page.getByRole('button', { name }).evaluate(e => { const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.borderTopWidth].join(); }))); expect(yes).not.toBe(no);
++    await page.getByRole('button', { name: 'Delete it' }).click(); await expect.poll(() => said).toEqual(['delete it']);
++  } finally { rmSync(to, { recursive: true }); }
++});
++
++test('no script of the library reads HTML from words', () => {
++  for (const file of ['markup', 'dialog', 'combobox', 'breadcrumbs']) expect(readFileSync(new URL(`../lib/${file}.js`, import.meta.url), 'utf8'), file).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|setHTML|DOMParser|createContextualFragment|document\.write/);
++});
+diff --git a/ui/tests/types-kit.spec.ts b/ui/tests/types-kit.spec.ts
+index 8b77b298..12171b9e 100644
+--- a/ui/tests/types-kit.spec.ts
++++ b/ui/tests/types-kit.spec.ts
+@@ -63,6 +63,10 @@ const FAULTS: [name: string, file: string, from: string, to: string, says: RegEx
+   ['core.js sends a name that no contract has', 'core.js', '{ value, on, item }', '{ value, on, item, was: 0 }', /^(?:choice|tabs)\.js sends was in detail/],
+   ['the code has a function no more', 'chart.js', 'export function show(', 'function show(', /^parts\/chart\.json: types\.calls has show, and chart\.js does not export it/],
+   ['the code takes fewer values', 'chart.js', 'export function show(el, row) {', 'export function show(el) { const row = null;', /^parts\/chart\.json: types\.calls\.show takes 2 values/],
++  ['make() takes a word that the contract does not have', 'dialog.js', 'wide, id, body })', 'wide, id, body, more } = {})', /^parts\/dialog\.json: make\(\) in dialog\.js takes more, and types\.names\.DialogWords/],
++  ['make() takes words that cannot be read', 'dialog.js', 'question, cross, wide, id, body })', 'question, cross, wide, id, body, ...more })', /^parts\/dialog\.json: dialog\.js has make\(\), and its words cannot be compared/],
++  ['make() takes a word no more', 'combobox.js', 'hint, error, required, id })', 'error, required, id })', /^parts\/combobox\.json: types\.names\.ComboboxWords has hint, and make\(\)/],
++  ['the words of make() do not name one', 'parts/breadcrumbs.json', 'Optional: here, the name of this page; between', 'Optional: the name of this page; between', /^parts\/breadcrumbs\.json: types\.names\.BreadcrumbsWords has here, and the words of make\(\)/],
+   ['the file was edited by hand', 'tabs.d.ts', 'on: true', 'on: boolean', /^lib\/tabs\.d\.ts is not what its contract says/],
+ ];
+ for (const [name, file, from, to, says] of FAULTS) {
+diff --git a/ui/types.mjs b/ui/types.mjs
+index 89fe2821..98b5ded4 100644
+--- a/ui/types.mjs
++++ b/ui/types.mjs
+@@ -177,16 +177,17 @@ export function filesOf(all) {
+ const madeIn = lib => ['', 'instruments/'].flatMap(f => readdirSync(join(lib, f)).filter(n => n.endsWith('.d.ts')).map(n => f + n));
+ 
+ // ---- the code
+-/** What a script has: its exports, how many values each of them takes (null: another file has the function, as in `export const open = openList`), and the names in each detail that it sends. */
++/** What a script has: its exports, the names that a function takes out of its first value (`taken`: "export function make({ title, text })"), how many values each of them takes (null: another file has the function, as in `export const open = openList`), and the names in each detail that it sends. */
+ export function codeOf(source) {
+   const tree = parse(source, { ecmaVersion: 'latest', sourceType: 'module' }), exported = {}, sent = new Set(), objects = new Map(), local = new Map(), told = [];
+   const arity = fn => ({ most: fn.params.some(p => p.type === 'RestElement') ? Infinity : fn.params.length });
++  const taken = {}, wordsIn = fn => { const first = fn?.params?.[0], p = first?.type === 'AssignmentPattern' ? first.left : first; return p?.type === 'ObjectPattern' && !p.properties.some(q => q.type === 'RestElement') ? p.properties.filter(q => q.type === 'Property' && !q.computed).map(q => q.key.name ?? String(q.key.value)) : null; };
+   const isFn = n => n && /Function/.test(n.type);
+   const walk = (n, visit) => { if (!n || typeof n.type !== 'string') return; visit(n); for (const v of Object.values(n)) for (const one of Array.isArray(v) ? v : [v]) if (one && typeof one === 'object') walk(one, visit); };
+   for (const n of tree.body) {
+     const d = n.type === 'ExportNamedDeclaration' ? n.declaration : n;
+-    if (d?.type === 'FunctionDeclaration') local.set(d.id.name, arity(d));
+-    if (d?.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id.type === 'Identifier') local.set(v.id.name, isFn(v.init) ? arity(v.init) : null);
++    if (d?.type === 'FunctionDeclaration') { local.set(d.id.name, arity(d)); const got = wordsIn(d); if (got && n.type === 'ExportNamedDeclaration') taken[d.id.name] = got; }
++    if (d?.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id.type === 'Identifier') { local.set(v.id.name, isFn(v.init) ? arity(v.init) : null); const got = isFn(v.init) && wordsIn(v.init); if (got && n.type === 'ExportNamedDeclaration') taken[v.id.name] = got; }
+     if (n.type !== 'ExportNamedDeclaration') continue;
+     for (const s of n.specifiers) exported[s.exported.name] = local.get(s.local.name) ?? null;
+     if (d) for (const name of d.type === 'VariableDeclaration' ? d.declarations.map(v => v.id.name) : [d.id.name]) exported[name] = local.get(name) ?? null;
+@@ -202,7 +203,7 @@ export function codeOf(source) {
+     if (o?.type === 'LogicalExpression') names(o.right);
+   };
+   for (const o of told) if (o?.type === 'Identifier') objects.get(o.name)?.forEach(names); else names(o);
+-  return { exported, sent };
++  return { exported, sent, taken };
+ }
+ /** How many values a type takes: "(el: Element, on?: boolean) => void" takes two. null: it is no function. */
+ export function arityOf(type) {
+@@ -224,7 +225,7 @@ export function check(lib = LIB) {
+   const all = contractsOf(lib), out = [], code = {};
+   for (const [name, { folder, contract }] of Object.entries(all)) {
+     const { types } = contract, say = why => out.push(`${folder}/${name}.json: ${why}`), file = join(lib, FOLDERS[folder], `${name}.js`);
+-    code[name] = existsSync(file) ? codeOf(read(file)) : { exported: {}, sent: new Set() };
++    code[name] = existsSync(file) ? codeOf(read(file)) : { exported: {}, sent: new Set(), taken: {} };
+     const told = Object.entries(contract.events ?? {}).filter(([e]) => e === 'partchange').map(([, t]) => t).join(' ');
+     if (!types) {
+       if (told) say('it sends partchange and has no `types`: write the shapes of detail there');
+@@ -237,11 +238,21 @@ export function check(lib = LIB) {
+     const own = list(types.partchange), shapes = new Set([...shapesOf(name, all), ...listenersOf(name, all)].flatMap(keysOf)), said = words(told);
+     if (told && !shapes.size) say('it sends partchange, and `types` has no shape for it');
+     if (own.length && !told) say('types.partchange has a shape, and events has no partchange');
+-    const parts = new Set(Object.values(types.names ?? {}).flatMap(keysOf)); // what is said of a thing in detail: "An item is {file, row, why}"; and what a function gives back
++    // the words that a function takes, by the name of their shape: "(words: DialogWords) => ..."
++    const given = Object.fromEntries(Object.entries(types.calls ?? {}).flatMap(([n, type]) => { const shape = /^\(\w+\??: (\w+)\)/.exec(type)?.[1]; return code[name].taken[n] && types.names?.[shape] ? [[n, shape]] : []; }));
++    const parts = new Set(Object.entries(types.names ?? {}).flatMap(([n, t]) => Object.values(given).includes(n) ? [] : keysOf(t))); // what is said of a thing in detail: "An item is {file, row, why}"; and what a function gives back
+     for (const key of namedIn(told)) if (!shapes.has(key) && !parts.has(key)) say(`events.partchange says ${key}, and no shape in types has it`);
+     for (const key of new Set([...own, ...list(types.listener)].flatMap(keysOf))) if (!said.has(key)) say(`types.partchange has ${key}, and the words of events.partchange do not name it`);
+     // the functions
+-    const says = saysOf(contract), { exported } = code[name];
++    const says = saysOf(contract), { exported, taken } = code[name];
++    if ('make' in exported && !given.make) say(`${name}.js has make(), and its words cannot be compared: write make({ title, text }) there, with no "...", and their shape in types.names`);
++    for (const [n, got] of Object.entries(taken)) {
++      if (!given[n]) continue;
++      const has = keysOf(types.names[given[n]]);
++      for (const key of got) if (!has.includes(key)) say(`${n}() in ${name}.js takes ${key}, and types.names.${given[n]} does not have it`);
++      for (const key of has) if (!got.includes(key)) say(`types.names.${given[n]} has ${key}, and ${n}() in ${name}.js does not take it`);
++      for (const key of has) if (!words(says[n] ?? '').has(key)) say(`types.names.${given[n]} has ${key}, and the words of ${n}() do not name it`);
++    }
+     for (const n of Object.keys(says).filter(isOwn)) if (!(n in (types.calls ?? {})) && !parts.has(n)) say(`calls says ${n}(), and types.calls does not have it`);
+     for (const [n, type] of Object.entries(types.calls ?? {})) {
+       if (!(n in exported)) { say(`types.calls has ${n}, and ${name}.js does not export it`); continue; }

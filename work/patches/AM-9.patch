@@ -1,0 +1,630 @@
+diff --git a/ui/lib/parts/any-colour.guide.json b/ui/lib/parts/any-colour.guide.json
+index 3b046198..cca0c63f 100644
+--- a/ui/lib/parts/any-colour.guide.json
++++ b/ui/lib/parts/any-colour.guide.json
+@@ -32,7 +32,7 @@
+     "a code that is no colour is told by the field, when one leaves it"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "no colour that is seen through, no gradient, and no way to take a colour from the screen",
+     "a newer way to write a colour, such as oklch(), is not read",
+     "with no script the code goes out as it was typed, and nobody checks it",
+diff --git a/ui/lib/parts/at-name.guide.json b/ui/lib/parts/at-name.guide.json
+index 7d1fb955..4572d8bb 100644
+--- a/ui/lib/parts/at-name.guide.json
++++ b/ui/lib/parts/at-name.guide.json
+@@ -60,7 +60,7 @@
+     "the list can be closed with the text as it is, and then the keyboard leaves the field again"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "in the field a name looks as the words round it: a native text area has one drawing for all",
+     "the list hangs on the field, and not on the letter: in a high field it is far from the line that one writes",
+     "two people with the same name: the one that was picked last counts, for all places in the text",
+diff --git a/ui/lib/parts/chart.guide.json b/ui/lib/parts/chart.guide.json
+index 7c74335d..97a0eada 100644
+--- a/ui/lib/parts/chart.guide.json
++++ b/ui/lib/parts/chart.guide.json
+@@ -102,7 +102,7 @@
+     "with forced colours the lines have the colours of the system"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "of rows at one place one sees by the size of the point that there are more, up to four. By key one reads each of them, by mouse the first",
+     "a year as a number is written as 2,020 along the foot: write years as time in the head of the row",
+     "a row that has a place and no other number is not seen, and the scale along the foot reaches it: by key one hears that there is no number",
+diff --git a/ui/lib/parts/comments.guide.json b/ui/lib/parts/comments.guide.json
+index 1a012c84..d1640027 100644
+--- a/ui/lib/parts/comments.guide.json
++++ b/ui/lib/parts/comments.guide.json
+@@ -64,7 +64,7 @@
+     "the focus is never lost when one goes"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "one level of answers. An answer to an answer stands at the end of the same thread",
+     "words alone: no picture in a comment, no bold letters, no names that one can press",
+     "a draft is gone when the page is closed",
+diff --git a/ui/lib/parts/compare.guide.json b/ui/lib/parts/compare.guide.json
+index 3a0ebb17..93af5d0c 100644
+--- a/ui/lib/parts/compare.guide.json
++++ b/ui/lib/parts/compare.guide.json
+@@ -73,7 +73,7 @@
+     "with less motion the picture is at its new size at once"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "a screen reader hears the words of both pictures, and not what changed between them: write that beside it",
+     "what is on the picture cannot be pressed",
+     "the line goes from side to side, and not up and down",
+diff --git a/ui/lib/parts/date.guide.json b/ui/lib/parts/date.guide.json
+index b83b63b8..58a3ef59 100644
+--- a/ui/lib/parts/date.guide.json
++++ b/ui/lib/parts/date.guide.json
+@@ -67,7 +67,7 @@
+     "a wrong day is told by the field, when one leaves it"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "the order of day, month and year in the field is that of the browser of the person, and not that of the page",
+     "on a phone a tap on the field opens the calendar of the phone, which does not know the days that are not free: they are held back after it. The button opens this one. In Firefox a click on the field may do the same: not tried",
+     "one month is in view. A year that is far is typed, or reached by key",
+diff --git a/ui/lib/parts/doors.guide.json b/ui/lib/parts/doors.guide.json
+index 3b4a2c13..fd90be9b 100644
+--- a/ui/lib/parts/doors.guide.json
++++ b/ui/lib/parts/doors.guide.json
+@@ -72,7 +72,7 @@
+     "with less motion a door is open at once, with no slide"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "the browser does not find words of a closed door with its search",
+     "names in letters that do not stand on their side, as in some scripts, are turned by the browser",
+     "beside each other all doors are as high as the one with the most in it",
+diff --git a/ui/lib/parts/file-preview.guide.json b/ui/lib/parts/file-preview.guide.json
+index 8e1aa7a3..7e640b2c 100644
+--- a/ui/lib/parts/file-preview.guide.json
++++ b/ui/lib/parts/file-preview.guide.json
+@@ -72,7 +72,7 @@
+     "no picture and a broken one differ in their form and in their words, and not in colour alone"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "it reads no file: with no picture from the app a paper shows the end of its name",
+     "a picture with no size of its own, as some svg files, can count as one that cannot be shown",
+     "a long name goes on to more lines, and its tile gets higher than the others",
+diff --git a/ui/lib/parts/filter-rules.guide.json b/ui/lib/parts/filter-rules.guide.json
+index 568f17e2..bb410df3 100644
+--- a/ui/lib/parts/filter-rules.guide.json
++++ b/ui/lib/parts/filter-rules.guide.json
+@@ -62,7 +62,7 @@
+     "the focus is never lost: after a rule went it is on the next one"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "\"and\" stands in a group and \"or\" between groups. \"A or B, and C\" has to be written as two groups, with C in both",
+     "the sentence has the order thing, test, value. A language that says it in another order needs its own sentence",
+     "one value for each rule: \"between 10 and 20\" is two rules",
+diff --git a/ui/lib/parts/floating-button.guide.json b/ui/lib/parts/floating-button.guide.json
+index a9eeaa3c..272531e3 100644
+--- a/ui/lib/parts/floating-button.guide.json
++++ b/ui/lib/parts/floating-button.guide.json
+@@ -65,7 +65,7 @@
+     "the menu is a menu for a screen reader, with the keys of one"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "it covers what is under it until one scrolls on: a small button at the end of a row can be hard to hit",
+     "one in a page. A second one lies over the first",
+     "with no script its words stay, and the menu opens where the browser puts it",
+diff --git a/ui/lib/parts/foot-bar.guide.json b/ui/lib/parts/foot-bar.guide.json
+index 71153ae6..81b89e07 100644
+--- a/ui/lib/parts/foot-bar.guide.json
++++ b/ui/lib/parts/foot-bar.guide.json
+@@ -65,7 +65,7 @@
+     "with larger letters the words take two lines, and the page keeps more room free"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "no menu in it for what has no place: the rest stands in side-nav, or on a page of its own",
+     "a second press on the open place does not go to the top of the page",
+     "with no script --foot is not there: the last row can be under it, unless the app writes one",
+diff --git a/ui/lib/parts/handles.guide.json b/ui/lib/parts/handles.guide.json
+index 7114035d..5cd8dd73 100644
+--- a/ui/lib/parts/handles.guide.json
++++ b/ui/lib/parts/handles.guide.json
+@@ -75,7 +75,7 @@
+     "one finger beside the box moves the work or the page, and two fingers always come nearer"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "where two boxes lie on each other a hand gets the upper one; the lower one is reached by key",
+     "a box that may go over the edge of the work can have handles that no hand reaches: there one takes the numbers",
+     "one box at a time: no group, no lines to which a box jumps",
+diff --git a/ui/lib/parts/large-picture.guide.json b/ui/lib/parts/large-picture.guide.json
+index 0c9ddef7..e71c2f4c 100644
+--- a/ui/lib/parts/large-picture.guide.json
++++ b/ui/lib/parts/large-picture.guide.json
+@@ -59,7 +59,7 @@
+     "with less motion the picture is at its new size at once"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "before the script runs the link opens the file as a page",
+     "the keys are letters and signs of one press: they work only while the window is open",
+     "a turn is not kept: the next time the picture is as it was",
+diff --git a/ui/lib/parts/machine-mark.guide.json b/ui/lib/parts/machine-mark.guide.json
+index 7ab0168a..49854bbe 100644
+--- a/ui/lib/parts/machine-mark.guide.json
++++ b/ui/lib/parts/machine-mark.guide.json
+@@ -33,7 +33,7 @@
+     "the strip at the edge is drawn and is not heard: the button says it"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "words that are copied into another program lose the mark",
+     "one mark for a table is better than one in each row: each is one more stop for a person with a keyboard",
+     "with no script the box opens still, and does not hang at its button",
+diff --git a/ui/lib/parts/month.guide.json b/ui/lib/parts/month.guide.json
+index 8929bc13..68e39754 100644
+--- a/ui/lib/parts/month.guide.json
++++ b/ui/lib/parts/month.guide.json
+@@ -69,7 +69,7 @@
+     "the days are one stop of the keyboard, for the arrows go through them"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "one month is in view. A year that is far takes many presses, or a key",
+     "in a place of less than 308 px a day is narrower than 44 px: 41 px on a phone of 320 px with a margin of 16",
+     "the numbers of the days are 1 to 31 in Latin digits, and the calendar is the Gregorian one",
+diff --git a/ui/lib/parts/old-notes.guide.json b/ui/lib/parts/old-notes.guide.json
+index 48ffe065..507315cc 100644
+--- a/ui/lib/parts/old-notes.guide.json
++++ b/ui/lib/parts/old-notes.guide.json
+@@ -35,7 +35,7 @@
+     "when the box closes the focus is back at the button"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "with a new load of the page all is gone that the app does not write again",
+     "in view is not read: a person who opens the box and looks away has seen the first ones",
+     "when the app keeps a note over the page after an Undo and takes it away later with away(), nothing is heard of it: call drop()",
+diff --git a/ui/lib/parts/page-strip.guide.json b/ui/lib/parts/page-strip.guide.json
+index fb5b0056..e23ec32c 100644
+--- a/ui/lib/parts/page-strip.guide.json
++++ b/ui/lib/parts/page-strip.guide.json
+@@ -74,7 +74,7 @@
+     "with less motion a page is turned at once"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "it is made for up to 200 pages",
+     "it does not read or write a document: the app does",
+     "it does not bring pages from another document, and does not cut one in two",
+diff --git a/ui/lib/parts/picture-row.guide.json b/ui/lib/parts/picture-row.guide.json
+index b9cb7c5f..ec47fe14 100644
+--- a/ui/lib/parts/picture-row.guide.json
++++ b/ui/lib/parts/picture-row.guide.json
+@@ -67,7 +67,7 @@
+     "with less motion the row jumps and does not glide"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "it does not move by itself, and there is no setting for it",
+     "with many items the keyboard stops at each link; one key goes to the last one, and from there out of the row",
+     "a mouse cannot drag the row: it has the buttons and the wheel",
+diff --git a/ui/lib/parts/plan.guide.json b/ui/lib/parts/plan.guide.json
+index c9ec90bd..6c187993 100644
+--- a/ui/lib/parts/plan.guide.json
++++ b/ui/lib/parts/plan.guide.json
+@@ -73,7 +73,7 @@
+     "a bar that waits is empty, one that is done is full, one that is late has strokes: so nobody needs the colours"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "whole days alone: no hours",
+     "no lines from one piece of work to the next, and nothing moves by itself when the one before it does",
+     "a person cannot make the days wider: the whole plan always fits its box. On a phone a day of a year is about 1 px, so there the buttons are better than a drag",
+diff --git a/ui/lib/parts/qr-code.guide.json b/ui/lib/parts/qr-code.guide.json
+index b82f65c6..0cd51947 100644
+--- a/ui/lib/parts/qr-code.guide.json
++++ b/ui/lib/parts/qr-code.guide.json
+@@ -33,7 +33,7 @@
+     "in dark mode and with forced colours the code stays dark on light: some cameras read nothing else"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "read by three decoders from pictures of the screen, and by no real phone yet",
+     "text of at most 666 bytes with the usual repair; from about 330 on it is wider than 240 px",
+     "in a place that is too narrow for 3 px for each square the squares get smaller, and a camera must come nearer",
+diff --git a/ui/lib/parts/signature.guide.json b/ui/lib/parts/signature.guide.json
+index 1ce7f129..ac19348b 100644
+--- a/ui/lib/parts/signature.guide.json
++++ b/ui/lib/parts/signature.guide.json
+@@ -67,7 +67,7 @@
+     "the picture is dark on light, also when the page is dark"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "it has no error of its own: the app says that a signature is missing",
+     "one cannot take back a single stroke, only all of it",
+     "the letters of a typed name are those of the device, unless the app brings a face",
+diff --git a/ui/lib/parts/stage.guide.json b/ui/lib/parts/stage.guide.json
+index fb65dec6..30d2893b 100644
+--- a/ui/lib/parts/stage.guide.json
++++ b/ui/lib/parts/stage.guide.json
+@@ -79,7 +79,7 @@
+     "with less motion it is at its new place at once"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "the work itself cannot be pressed or marked: no link and no field. A box over it can: see the component for that",
+     "all of the work is as large as the place, so a file of 40 px is blown up",
+     "it goes from the whole work to eight times that, and no further",
+diff --git a/ui/lib/parts/stars.guide.json b/ui/lib/parts/stars.guide.json
+index 577319fd..5b35e276 100644
+--- a/ui/lib/parts/stars.guide.json
++++ b/ui/lib/parts/stars.guide.json
+@@ -33,7 +33,7 @@
+     "a full star has another form than an empty one"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "always five stars. A scale of ten is a slider, or a field",
+     "nobody gives half a star; half of one is only shown",
+     "no error of its own: with required the browser shows one, in its own words",
+diff --git a/ui/lib/parts/table-in-levels.guide.json b/ui/lib/parts/table-in-levels.guide.json
+index 84cdefd1..9f722a18 100644
+--- a/ui/lib/parts/table-in-levels.guide.json
++++ b/ui/lib/parts/table-in-levels.guide.json
+@@ -66,7 +66,7 @@
+     "rows that come later are told when they are asked for, when they are there, and when they did not come"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "no sort and no ticks in it",
+     "from the sixth level on a name stands no further in",
+     "all rows are in the page, and each change looks at all of them. With 1,000 rows and more let the branches come when they are opened",
+diff --git a/ui/lib/parts/text-editor.guide.json b/ui/lib/parts/text-editor.guide.json
+index 726f6226..1c40183b 100644
+--- a/ui/lib/parts/text-editor.guide.json
++++ b/ui/lib/parts/text-editor.guide.json
+@@ -34,7 +34,7 @@
+     "a picture that was left out is heard, and an address that is none is heard too"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "no pictures, tables, colours, quotes or code: of these only the words stay",
+     "no tool makes a list in a list: one that was pasted or saved so stays, and an item can be taken out of it",
+     "one level of headings: a text with chapters under chapters loses their order",
+diff --git a/ui/lib/parts/two-lists.guide.json b/ui/lib/parts/two-lists.guide.json
+index 1e105c8f..49bf942e 100644
+--- a/ui/lib/parts/two-lists.guide.json
++++ b/ui/lib/parts/two-lists.guide.json
+@@ -71,7 +71,7 @@
+     "a button with nothing to do keeps the focus, and says that it is off"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "no drag from one list to the other",
+     "no button that takes all: Ctrl+A does it, and with a finger one ticks each",
+     "on a phone the two lists stand under each other, and one scrolls to see the second one",
+diff --git a/ui/lib/parts/undo.guide.json b/ui/lib/parts/undo.guide.json
+index ad705188..26e2a7c1 100644
+--- a/ui/lib/parts/undo.guide.json
++++ b/ui/lib/parts/undo.guide.json
+@@ -70,7 +70,7 @@
+     "nothing glides and nothing moves"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "the steps are gone when the page is loaded anew, and when the element of the component is drawn anew",
+     "the list of steps is not shown, so one cannot go back ten at once",
+     "it stands beside a toolbar and not in it: a tool there calls back() and forward()",
+diff --git a/ui/lib/parts/upload.guide.json b/ui/lib/parts/upload.guide.json
+index 24c984e1..7468eb8f 100644
+--- a/ui/lib/parts/upload.guide.json
++++ b/ui/lib/parts/upload.guide.json
+@@ -94,7 +94,7 @@
+     "after a file is taken away the focus is on the next one"
+   ],
+   "limits": [
+-    "no app has it yet, and four themes draw it (ui/lib/undrawn.json)",
++    "no app has it yet, and the pages here show it in four themes; take.py brings it in all but rstr",
+     "as many files as there are rows. A file that did not get in needs a row too; where none is free one line under the place says why. For one file write two rows",
+     "a folder is not opened: it is refused",
+     "a file that failed and is picked again has two rows until one is taken away",
+diff --git a/ui/product/CHANGELOG.md b/ui/product/CHANGELOG.md
+index f93b1803..51938ad6 100644
+--- a/ui/product/CHANGELOG.md
++++ b/ui/product/CHANGELOG.md
+@@ -2,17 +2,18 @@
+ 
+ What is new for a person who uses the library, the newest version first. The form is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with one group more: **Breaks**, which says what you must do. [VERSIONS.md](VERSIONS.md) says what the numbers mean.
+ 
+-## [Unreleased]
++## [0.6.0] - 2026-12-29
+ 
+ ### Breaks
+ 
+-- **`rcl`: the markup of 20 components has no classes any more:** `state`, `tag`, `count`, `large-number`, `record-facts`, `nothing-here`, `person`, `cut-words`, `menu`, `popover`, `tooltip`, `split-button`, `button-group`, `help-button`, `right-click`, `small-question`, `dialog`, `side-panel`, `several-notes` and `toolbar`. After an update copy them into your page again; `take.py` names the files. They look as before, but for `side-panel`, under Fixed. Five more things for these 20:
++- **Get the new `take.py` first:** `curl -fsSO https://raw.githubusercontent.com/apcanario/armory/ui-v0.6.0/ui/take.py`. The one of 0.5.0 stops at this version and changes nothing. With a clone or a download, take the new folder.
++- **Many components need their markup in your page again, one time:** 88 in `rcl`, 25 in each other theme, none in `rstr`. `python3 take.py --tag ui-v0.6.0 --into lib` updates the files and names each markup that is another one. Your script stays as it is, unless it asks for a class of the theme.
++- **`rcl`: the markup of 20 components has no classes any more:** `state`, `tag`, `count`, `large-number`, `record-facts`, `nothing-here`, `person`, `cut-words`, `menu`, `popover`, `tooltip`, `split-button`, `button-group`, `help-button`, `right-click`, `small-question`, `dialog`, `side-panel`, `several-notes` and `toolbar`. After an update copy them into your page again; `take.py` names the files. They look as before, but for `side-panel`, under Fixed, and without the box round them: its ground, its height and its place in the middle are yours to give. A few `person` beside each other need a box of yours that sets them apart. Five more things for these 20:
+   - They stand in no `<div data-cell>`. One inside the box of another component, as a person in a cell of a table, needs `data-place` on itself or on a box round it.
+   - A colour is changed with a name that begins with `--a-`: `:root, [data-mode], [data-size] { --a-accent: teal }`. `[data-cell] { --red: teal }` does not reach them.
+   - A button says what it is: `data-kind="main"` for the one that goes on, `data-kind="danger"` for the one that costs something, `data-kind="quiet"` for less than the rest. Before, that was a class.
+   - Those with a button in them bring the drawing of a button, for each `data-part="button"` outside a `data-cell`. `help-button` and `dialog` bring the one of a field too. A rule of your own for such a button wins with names, `.mine { --a-control: gold; --a-corner-control: 8px }`, and not with `background`.
+   - A class of the theme, as `.d-tag`, is not there any more, if your CSS used one.
+-
+ - **`rcl`: the same for the 13 of forms:** `form`, `combobox`, `multiselect`, `tag-field`, `number-field`, `field-extras`, `switch-field`, `range-slider`, `date-range`, `time-field`, `upload`, `edit-in-place` and `form-steps`. Copy them into your page again. The one that sends or goes on says `data-kind="main"`.
+ - **`rcl`: the same for the ten of tables:** `work-table`, `pick-rows`, `act-on-many`, `table-bar`, `open-rows`, `own-columns`, `cells-to-edit`, `huge-table`, `pagination` and `history`. Copy them into your page again.
+   - The tools of `act-on-many` and `pick-rows` have `data-part="button"`.
+@@ -26,78 +27,73 @@ What is new for a person who uses the library, the newest version first. The for
+ - **`field`, `select`, `checkbox`, `radio` and `search` have new markup in `rcl`, `esc`, `portfolio` and `grv`,** with no class and no box round the input. Copy them again. What you see too:
+   - `field` is the field of a form, and not one large number. For a large one: `.mine { --a-size-field: 38px; --a-hit: 56px }`.
+   - In `rcl` a `select` and a `search` are as high as a field beside them, 44 px and not 48.
+-
+-- **20 more components have one markup in 14 themes,** all but `rstr`: `contents`, `continue`, `copy`, `drawer`, `edit-list`, `fit`, `grouped-list`, `hidden-controls`, `link`, `long-press`, `questions`, `reader`, the slider with ticks, `table`, `theme`, `tick-row`, `wide`, `bands`, `breath-ring` and its small form. It has no classes and no box round it. After an update copy them into your page again; `take.py` names the files. Until then:
+-  - In `academy`, `ram`, `rdr`, `rlx`, `wado`, `minimal`, `scifi`, `eightbit`, `fantasy` and `tube` your old markup stays as it is.
+-  - In `rcl`, `esc`, `portfolio` and `grv` it has lost its drawing.
++- **20 more components have one markup in 14 themes,** all but `rstr`: `contents`, `continue`, `copy`, `drawer`, `edit-list`, `fit`, `grouped-list`, `hidden-controls`, `link`, `long-press`, `questions`, `reader`, the slider with ticks, `table`, `theme`, `tick-row`, `wide`, `bands`, `breath-ring` and its small form. It has no classes and no box round it. After an update copy them into your page again; `take.py` names the files.
++  - Until you copy it: in `academy`, `ram`, `rdr`, `rlx`, `wado`, `minimal`, `scifi`, `eightbit`, `fantasy` and `tube` your old markup stays as it is; in `rcl`, `esc`, `portfolio` and `grv` it has lost its drawing.
++  - A colour of the new markup is changed with a name that begins with `--a-`, and not on `[data-cell]`.
+   - A `breath-ring` fills a box of yours that says `container-type: size`, and has a height. The small form is as large as its outer line now, and not as its ring.
+-- **The same for `field`, `select`, `checkbox`, `radio` and `search` in those ten themes,** when you take them alone.
++- **The same for `field`, `select`, `checkbox`, `radio` and `search` in those ten themes.** Your old markup stays as it is there too.
++- **All themes but `rcl` and `rstr` draw the 63 components now** that only `rcl` drew before. If you wrote CSS of your own for one of them, or for a `data-part="button"`, a field or a box to tick outside a `data-cell`, the theme draws over it. Say it with the names that begin with `--a-`, or write `!important` in your rule.
++- Nothing else breaks since 0.5.0.
+ 
+ ### Added
+ 
+-- **One markup in 14 themes.** `academy`, `ram`, `rdr`, `rlx`, `wado`, `minimal`, `scifi`, `eightbit`, `fantasy` and `tube` have the components of the base too, from their values alone: their colours, typefaces, sizes, lines and corners, and no drawing of their own. Take them with `take.py --look <theme>`; the pages here do not show them live yet. Only `rstr` is without them.
++- **One markup in 14 themes,** for 115 components: the 63 of `rcl` and the 25 after them under "Breaks", and the 27 new ones below. Change the theme, and that part of your page stays as it is. In `esc`, `portfolio` and `grv` the 63 are new. So they are in `academy`, `ram`, `rdr`, `rlx`, `wado`, `minimal`, `scifi`, `eightbit`, `fantasy` and `tube`, which draw them from their values alone: colours, typefaces, sizes, lines and corners. The pages here do not show these ten live yet; `take.py --look <theme>` brings them. Only `rstr` is without them.
+ - **`ui/example/`,** an app of 20 components. Another theme is one command, and no line of the app changes.
+-- **One markup for each theme.** The 20 components above have the same markup in `rcl`, `esc`, `portfolio` and `grv`: change the theme, and your page stays as it is. In `esc`, `portfolio` and `grv` they are new. More components follow.
+-- **`plan`,** pieces of work as bars on a line of time. The list of the work is in the component and is the only place of the days. A person moves a bar and changes its length by key, by button, by mouse or by finger, and the app hears it one time. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`chart`,** numbers of a table as lines. The table is in the component and is the only place of the numbers. Lines differ in stroke, point and thickness, so nobody needs the colours. A gap in the numbers is a gap in the line, and a scale that does not start at 0 says so. One goes from row to row by mouse, finger or key. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`file-preview`,** one file as a tile: its picture or its first page, its name and its size. With no picture it shows a sheet with the end of the name, and when a picture cannot be shown the sheet is torn and a word says it. `show(part, file)` puts a file in it. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. A picture is there at once; `--preview-come` in your theme lets it fade or grow in.
++- **`plan`,** pieces of work as bars on a line of time. The list of the work is in the component and is the only place of the days. A person moves a bar and changes its length by key, by button, by mouse or by finger, and the app hears it one time. All themes but `rstr` have it.
++- **`chart`,** numbers of a table as lines. The table is in the component and is the only place of the numbers. Lines differ in stroke, point and thickness, so nobody needs the colours. A gap in the numbers is a gap in the line, and a scale that does not start at 0 says so. One goes from row to row by mouse, finger or key. All themes but `rstr` have it.
++- **`file-preview`,** one file as a tile: its picture or its first page, its name and its size. With no picture it shows a sheet with the end of the name, and when a picture cannot be shown the sheet is torn and a word says it. `show(part, file)` puts a file in it. All themes but `rstr` have it. A picture is there at once; `--preview-come` in your theme lets it fade or grow in.
+ - **`upload` can do four things more, each when your markup asks for it.** One file fills the whole place, with its picture. A file can be pasted: `data-paste`. "Save" at each file and "Save all" run one function of yours, `saves(part, one, all)`. The progress of a file can stand anywhere in the page. A page that asks for none of them stays as it is.
+ - **`progress` gives its share as a number,** `--at`, 0 to 1, as `slider` does. So a ring or a line at the edge of a card is one line of CSS.
+-- **`stage`,** a place for one piece of work that is larger than its room: a page, a slide, a picture, a poster. A person moves it and comes nearer by finger, by mouse, by wheel, by key, or with buttons. It is laid whole into its place, and "Width" brings a page to the size at which one reads. One finger scrolls your page again where the work ends, and when all of it is in view. The app hears how large it is when it rests, so it can draw a canvas sharper. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`handles`,** a box on a stage that a person places, sizes and turns: a picture or a text on a page, or the frame of a crop. Its place, size and turn are five numbers, in px of your work and in degrees, the same at each zoom: read them, write them, or let people type them. A handle has 44 px for a finger however far away the work is. All goes by key and with single presses too. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`undo`,** the steps of a whole tool, back and forward, with two buttons and with Ctrl Z, Ctrl Shift Z and Ctrl Y (on a Mac the command key). Your app calls `did(part, { words, back, forward })` after each thing that a person did; the component holds the order, 100 steps or as many as `data-most` says. In a field the keys take back the typing, as they always did. What went back is said aloud and stands beside the buttons. A step can take time, and one that fails stays where it was. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`page-strip`,** the pages of a document, small, in a grid. A person ticks some and moves, turns or deletes them together: by mouse, by finger at a grip, with buttons, with a place to type, or by key. A finger on a page still scrolls. Each step is said, and can be taken back. Your app hears the new order and the turns before they are there, and can say no. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`signature`,** a name by hand: drawn with a finger, a pen or the mouse, or typed. `picture(part)` gives your app a PNG of it, cut to its ink. The component stores nothing and sends nothing. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
++- **`stage`,** a place for one piece of work that is larger than its room: a page, a slide, a picture, a poster. A person moves it and comes nearer by finger, by mouse, by wheel, by key, or with buttons. It is laid whole into its place, and "Width" brings a page to the size at which one reads. One finger scrolls your page again where the work ends, and when all of it is in view. The app hears how large it is when it rests, so it can draw a canvas sharper. All themes but `rstr` have it.
++- **`handles`,** a box on a stage that a person places, sizes and turns: a picture or a text on a page, or the frame of a crop. Its place, size and turn are five numbers, in px of your work and in degrees, the same at each zoom: read them, write them, or let people type them. A handle has 44 px for a finger however far away the work is. All goes by key and with single presses too. All themes but `rstr` have it.
++- **`undo`,** the steps of a whole tool, back and forward, with two buttons and with Ctrl Z, Ctrl Shift Z and Ctrl Y (on a Mac the command key). Your app calls `did(part, { words, back, forward })` after each thing that a person did; the component holds the order, 100 steps or as many as `data-most` says. In a field the keys take back the typing, as they always did. What went back is said aloud and stands beside the buttons. A step can take time, and one that fails stays where it was. All themes but `rstr` have it.
++- **`page-strip`,** the pages of a document, small, in a grid. A person ticks some and moves, turns or deletes them together: by mouse, by finger at a grip, with buttons, with a place to type, or by key. A finger on a page still scrolls. Each step is said, and can be taken back. Your app hears the new order and the turns before they are there, and can say no. All themes but `rstr` have it.
++- **`signature`,** a name by hand: drawn with a finger, a pen or the mouse, or typed. `picture(part)` gives your app a PNG of it, cut to its ink. The component stores nothing and sends nothing. All themes but `rstr` have it.
+ - **`chart` with `data-kind="bars"`,** the same numbers as bars: beside each other, on each other with `data-pile`, or lying with `data-lying`, where a long name is whole. A bar begins at 0, always. A missing number is an empty place, and 0 a line on the ground. Each kind of bar has a filling of its own, so nobody needs the colours.
+ - **`chart` with `data-kind="points"`,** two numbers of each thing: where it stands along the foot, from a column with `data-kind="along"`, and how high. No line joins them. A row with no place is counted in words, and two rows at one point make a larger one. Each column has a form of its own, so nobody needs the colours.
+-- **`doors`,** a few panels side by side: one is open, and the others stay in view as strips with their names. A press slides them. Where there is no room, as with five of them on a phone, they lie under each other by themselves. With less motion a door is open at once. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. How they slide is one value of your theme, `--doors-slide`.
+-- **`compare`,** two states of one thing on each other, and a line that a person slides between them: by finger, by mouse, by key, or with a press on the picture or on a name. One comes nearer too. Two pictures of different size lie on each other, and one finger still scrolls your page. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. How a step of the zoom goes there is one value of your theme, `--compare-glide`.
+-- **`text-editor`,** a field for a longer text with headings, lists, bold, italic and links, with its tools in a bar. What people paste is read as words and form and drawn anew: no script, no style and no picture of another page gets into yours. The value is clean HTML in a native textarea, so it goes with your form. Clean it on your server too. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`qr-code`,** a link or a short text as a code that the camera of a phone reads, with the same link beside it. It is made in the page, so no service sees the text. It can say that the code is on its way, too old, or read, and it asks your app for a new one. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`picture-row`,** pictures or cards beside each other, only whole ones in view. A person goes on by finger, by wheel, with two buttons or with the arrows, and a few words say which ones are in view. It never moves by itself, and with no script it scrolls as any list. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`at-name`,** a field in which a person names somebody while they write. `@` opens a list of people, and a sign of your choice a list of things; the name stands in the text, and your form gets the values of those who are named. An app that sends with Enter does not hear the Enter that takes a name. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`foot-bar`,** the three to five main places of an app at the foot of a phone, as native links. It tells the page how high it is, so the last row and what has the focus are not under it, also with larger letters. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`month`,** the days of one month in the page, to pick one from. The arrows go through the days, the months and the years. A day that is not free is struck out, and nobody can pick it. The names of the months and days and the first day of the week come from your app, and the day goes out with a form. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`date`,** one day that a person types, or picks from a month beside the field. A day that is not free, or out of your first and last day, stops the form. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **The 13 of forms in `esc`, `portfolio` and `grv`,** with the same markup as in `rcl`, and `field`, `select`, `checkbox`, `radio` and `search` with one markup in the four.
+-- **The ten of tables in `esc`, `portfolio` and `grv`,** with the same markup as in `rcl`.
+-- **The 13 of the frame in `esc`, `portfolio` and `grv`,** with the same markup as in `rcl`: the bar at the top, the menu at the side, the way back up, tabs, the head of a page, and what goes with them. A whole page changes its theme with one line.
+-- **The seven that say how it goes in `esc`, `portfolio` and `grv`,** with the same markup as in `rcl`: the progress bar, waiting, grey forms, the message in the page, the strip over the app, the error page and the used space.
+-- **`any-colour`,** a field for any colour. A person types a code or a name, or picks by hand in a box with an area, the hue and your own colours; all of it goes by key. Your form gets `#rrggbb`, and what is no colour is held back. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`stars`,** one to five stars to give, as native radio buttons with a way to take them back, or a score that others gave, full to a part of a star. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`floating-button`,** the main action of a page, always in reach at the foot of the window. It is one button, or a button with a small menu. Its words can go while a person reads down, and come back on the way up; the keyboard reaches it before the page, and what has the focus is not under it. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`two-lists`,** what is there on one side and what a person chose on the other. They tick some and move them over, take them back, and put them in order: by finger, by mouse and by key. Each list has a search, and what is chosen goes out with a form. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`comments`,** what people said about a thing, with answers under it. A person can say something, answer, change their own words or take them away. What was typed stays in the field until your app has it, so nothing is lost when a write fails. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`large-picture`,** a small picture that opens over the whole page. One comes nearer, moves over it, turns it and goes to the next one: by key, by mouse and by finger. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`machine-mark`,** a mark on words or a value that a machine made. A press opens from what it was made, and how wrong it can be. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`old-notes`,** what your app has told, to read again: a button with the number of the new ones, and a list. It can keep what a toast says. What a person has seen is new no more, and your app hears which ones. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`table-in-levels`,** rows that hold other rows, with the same columns for all: a sum opens to what it is made of. It goes by finger, by mouse and by key, into the cells too. Your app can bring the rows when one is opened; the row says that they are on their way, or that they did not come. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`filter-rules`,** a filter from rules with "and" and "or". The whole of it stands there as one sentence, and a screen reader hears it after each change. Your app gets the rules as data, and can put saved ones back. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
++- **`doors`,** a few panels side by side: one is open, and the others stay in view as strips with their names. A press slides them. Where there is no room, as with five of them on a phone, they lie under each other by themselves. With less motion a door is open at once. All themes but `rstr` have it. How they slide is one value of your theme, `--doors-slide`.
++- **`compare`,** two states of one thing on each other, and a line that a person slides between them: by finger, by mouse, by key, or with a press on the picture or on a name. One comes nearer too. Two pictures of different size lie on each other, and one finger still scrolls your page. All themes but `rstr` have it. How a step of the zoom goes there is one value of your theme, `--compare-glide`.
++- **`text-editor`,** a field for a longer text with headings, lists, bold, italic and links, with its tools in a bar. What people paste is read as words and form and drawn anew: no script, no style and no picture of another page gets into yours. The value is clean HTML in a native textarea, so it goes with your form. Clean it on your server too. All themes but `rstr` have it.
++- **`qr-code`,** a link or a short text as a code that the camera of a phone reads, with the same link beside it. It is made in the page, so no service sees the text. It can say that the code is on its way, too old, or read, and it asks your app for a new one. All themes but `rstr` have it.
++- **`picture-row`,** pictures or cards beside each other, only whole ones in view. A person goes on by finger, by wheel, with two buttons or with the arrows, and a few words say which ones are in view. It never moves by itself, and with no script it scrolls as any list. All themes but `rstr` have it.
++- **`at-name`,** a field in which a person names somebody while they write. `@` opens a list of people, and a sign of your choice a list of things; the name stands in the text, and your form gets the values of those who are named. An app that sends with Enter does not hear the Enter that takes a name. All themes but `rstr` have it.
++- **`foot-bar`,** the three to five main places of an app at the foot of a phone, as native links. It tells the page how high it is, so the last row and what has the focus are not under it, also with larger letters. All themes but `rstr` have it.
++- **`month`,** the days of one month in the page, to pick one from. The arrows go through the days, the months and the years. A day that is not free is struck out, and nobody can pick it. The names of the months and days and the first day of the week come from your app, and the day goes out with a form. All themes but `rstr` have it.
++- **`date`,** one day that a person types, or picks from a month beside the field. A day that is not free, or out of your first and last day, stops the form. All themes but `rstr` have it.
++- **`any-colour`,** a field for any colour. A person types a code or a name, or picks by hand in a box with an area, the hue and your own colours; all of it goes by key. Your form gets `#rrggbb`, and what is no colour is held back. All themes but `rstr` have it.
++- **`stars`,** one to five stars to give, as native radio buttons with a way to take them back, or a score that others gave, full to a part of a star. All themes but `rstr` have it.
++- **`floating-button`,** the main action of a page, always in reach at the foot of the window. It is one button, or a button with a small menu. Its words can go while a person reads down, and come back on the way up; the keyboard reaches it before the page, and what has the focus is not under it. All themes but `rstr` have it.
++- **`two-lists`,** what is there on one side and what a person chose on the other. They tick some and move them over, take them back, and put them in order: by finger, by mouse and by key. Each list has a search, and what is chosen goes out with a form. All themes but `rstr` have it.
++- **`comments`,** what people said about a thing, with answers under it. A person can say something, answer, change their own words or take them away. What was typed stays in the field until your app has it, so nothing is lost when a write fails. All themes but `rstr` have it.
++- **`large-picture`,** a small picture that opens over the whole page. One comes nearer, moves over it, turns it and goes to the next one: by key, by mouse and by finger. All themes but `rstr` have it.
++- **`machine-mark`,** a mark on words or a value that a machine made. A press opens from what it was made, and how wrong it can be. All themes but `rstr` have it.
++- **`old-notes`,** what your app has told, to read again: a button with the number of the new ones, and a list. It can keep what a toast says. What a person has seen is new no more, and your app hears which ones. All themes but `rstr` have it.
++- **`table-in-levels`,** rows that hold other rows, with the same columns for all: a sum opens to what it is made of. It goes by finger, by mouse and by key, into the cells too. Your app can bring the rows when one is opened; the row says that they are on their way, or that they did not come. All themes but `rstr` have it.
++- **`filter-rules`,** a filter from rules with "and" and "or". The whole of it stands there as one sentence, and a screen reader hears it after each change. Your app gets the rules as data, and can put saved ones back. All themes but `rstr` have it.
+ 
+ ### Changed
+ 
++- **With no theme, or in `rstr`, some components stand in another way:** `progress` has its bar under its words, as wide as there is room, the button of `own-columns` stands at the end of its line, `waiting` is a row, and a table in a box with a height of its own scrolls in it. These rules have no weight, so a class of yours wins.
+ - **`thread` is quicker when its theme changes:** the browser works out the years in view in one go. Copy `thread.js` and `thread.css` together. A row has a new attribute, `data-view`, which is `in` or `out`.
+ - `toolbar` measures its row one time and not for each tool, and not again for a second sync in the same moment. What is in the row and what is in the menu is the same.
+ - **The check for a look of your own is faster:** `ui/front-check.mjs` finds the same faults in about half of the time.
+ 
+ ### Fixed
+ 
+-- **`chart`:** a change of theme or of the size of the letters takes less time: on a slow phone more than a quarter less. The picture is the same.
+ - **`thread`:** the list got a little shorter while a person scrolled, and the scroll bar moved. A year holds its real height before it is drawn.
+ - **`combobox`, `multiselect` and `tag-field` in `rcl`, dense:** the field stayed large while the others got small. And the list had a second line inside its box.
+ - **`history` in `rcl`:** a line that begins with a name had it at its end, as in "paid 240.00Mill Bakery". Copy the markup again.
+ - **`open-rows` in `rcl`:** the words below an open row stood in one line on a page of an app, and were cut on a phone. They take more lines now.
+ - **`own-columns` in `rcl`:** the word on the button "Columns" went away under the mouse while its box was open.
+ - **`side-panel` in `rcl`:** the panel stood on the left and the rows were as narrow as their words, for the markup had the panel before the page. Copy the markup again.
+-- **From right to left in Safari** an arrow key went the wrong way in `slider`, `range-slider`, `stars`, `radio` and `chart`. Now it goes to its own side in each browser.
++- **From right to left in Safari** an arrow key went the wrong way in `slider`, `range-slider` and `radio`. Now it goes to its own side in each browser.
+ - **A table straight in a `<dialog>` in Safari** had no height, so no row was seen: `work-table`, `pick-rows`, `open-rows`, `own-columns`, `cells-to-edit` and `huge-table`.
+-- **The place and the focus in Safari:** `table-in-levels` left a cell with the focus under the names, `side-panel` forgot how far it was scrolled when the window got wider, a table moved when a button in its head got the focus, `cut-words` did not open for a link with the focus, and `list-to-select` and `move-by-hand` lost the focus with its row.
+-- **`text-editor` in Safari:** Backspace takes the first line out of a heading or a list, and words that were copied in Safari bring plain spaces.
++- **The place and the focus in Safari:** `side-panel` forgot how far it was scrolled when the window got wider, a table moved when a button in its head got the focus, `cut-words` did not open for a link with the focus, and `list-to-select` and `move-by-hand` lost the focus with its row.
+ - **`number-field` in Safari:** one less in an empty field begins at the least, as in the other browsers.
+-- **`chart` and `button-group` in Safari** say no error in the console at a new size.
++- **`button-group` in Safari** says no error in the console at a new size.
+ - **The example of `tiles` goes to its panel when that is open.** It went there while the panel had no height yet, so on a phone the panel stayed under the edge of the screen. If you copied it, copy its script again.
+ - **On the site** an example that was ready before its page stayed cut off at its foot.
+-- **What comes right after a reset of a form stays.** When your script called `reset()` and wrote at once, `at-name` kept the old pick, `combobox` could lose the new words, `upload` had the old file back, and `text-editor` undid the reset. An error that came right after it went away. On a slow machine a person could meet it too.
++- **What comes right after a reset of a form stays.** When your script called `reset()` and wrote at once, `combobox` could lose the new words, `upload` had the old file back, and an error that came right after it went away. `multiselect` did not ask your app again, and a step of `form-steps` went back. On a slow machine a person could meet it too.
+ 
+ ## [0.5.0] - 2026-12-28
+ 
+diff --git a/ui/product/VERSION b/ui/product/VERSION
+index 8f0916f7..a918a2aa 100644
+--- a/ui/product/VERSION
++++ b/ui/product/VERSION
+@@ -1 +1 @@
+-0.5.0
++0.6.0
+diff --git a/ui/product/build.py b/ui/product/build.py
+index fb49005b..20803701 100644
+--- a/ui/product/build.py
++++ b/ui/product/build.py
+@@ -31,7 +31,7 @@ TEXTS = (  # ACCESS.md is made below
+ STAYS = (".git", ".github")                      # of the public repo: not written here
+ # what a stranger needs. Tests, the plans and the tools of the repo stay here
+ WANTED = re.compile(r"""LICENSE
+-    |ui/(take\.py|example/.+|lib/(?!README).+|concepts/.+|fronts/[^/]+/((components|extra|plain|reader|desk|theme|values)\.css|(front|random|letters)\.js|app\.toml|roles\.json|LICENSE.*|design/tokens\.(css|json)|(markup|instruments|fonts)/.+)|docs/data/[\w-]+\.json|front-check[\w-]*\.(mjs|js|py|md)|front-known\.json|gallery/(board[\w-]*\.(js|json|py|html|css|template)|(frame|page)\.css|front_tokens\.py))
++    |ui/(take\.py|(touched|each)\.mjs|each/.+|example/.+|lib/(?!README).+|concepts/.+|fronts/[^/]+/((components|extra|plain|reader|desk|theme|values)\.css|(front|random|letters)\.js|app\.toml|roles\.json|LICENSE.*|design/tokens\.(css|json)|(markup|instruments|fonts)/.+)|docs/data/[\w-]+\.json|front-check[\w-]*\.(mjs|js|py|md)|front-known\.json|gallery/(board[\w-]*\.(js|json|py|html|css|template)|(frame|page)\.css|front_tokens\.py))
+     |engines/(?P<engine>[^/]+)/(?P=engine)(-native)?\.(js|json)
+     |tokens/(build\.mjs|check\.mjs|(showcase|contrast|extract)\.py)""", re.X)
+ # what take.py brings of the look of an app. In the source these looks are not in the list of a version (ui/files.py)
+@@ -281,6 +281,9 @@ def build(out: Path, at: str = "HEAD", name: str | None = None) -> dict:
+         for file in (tree / "ui").glob("front-check*.md"):
+             file.write_text(file.read_text("utf-8").replace("`docs/pages/make-a-look.md`", "`docs/make-a-look.md`").replace("`ui/lib/README.md`", f"[ui/lib/README.md](https://github.com/{SOURCE}/blob/main/ui/lib/README.md)"), "utf-8")
+ 
++        app = tree / "ui/example/README.md"
++        app.write_text(app.read_text("utf-8").replace("../toolkit/ui/", f"../{name}/ui/"), "utf-8")
++
+         docs(src, tree / "docs", words, commit, date)
+         there = {p.relative_to(tree).as_posix() for p in tree.rglob("*") if p.is_file()}
+         places = there | {"/".join(n.split("/")[:i]) for n in there for i in range(1, n.count("/") + 1)}
+@@ -291,7 +294,7 @@ def build(out: Path, at: str = "HEAD", name: str | None = None) -> dict:
+         # the list for take.py, in the form of ui/files.py, over the files as they are here
+         files = module(src / "ui/files.py", "product_files")
+         listed = {n: hashlib.sha256((tree / n).read_bytes()).hexdigest() for n in sorted(there) if files.WANTED.fullmatch(n) or OF_APPS.fullmatch(n)}
+-        (tree / "ui/files.json").write_text(json.dumps({"form": 1, "repo": repo, "tag": words["tag"], "commit": commit, "files": listed}, indent=1) + "\n", "utf-8")
++        (tree / "ui/files.json").write_text(json.dumps({"form": 2, "repo": repo, "tag": words["tag"], "commit": commit, "files": listed}, indent=1) + "\n", "utf-8")
+ 
+         public = set(json.loads((src / "ui/guide-known.json").read_text("utf-8"))["repos"]) | {SOURCE.split("/")[1], name}
+         if bad := faults(tree, public):
+diff --git a/ui/take.py b/ui/take.py
+index 28e1a205..54e90b03 100644
+--- a/ui/take.py
++++ b/ui/take.py
+@@ -94,13 +94,16 @@ class Clone:
+         return git(self.folder, "show", f"{self.commit}:{name}")
+ 
+ 
++FORMS = (1, 2)       # of a list. 2: a version with the base, for which a take.py that knows 1 alone would take markup away and bring none
++
++
+ class Folder:
+     """A version that was unpacked: no git, no network. A file that is not the one of its list does not go on into an app."""
+     def __init__(self, folder: Path):
+         try:
+             told = json.loads((folder / LIST).read_text("utf-8"))
+             self.folder, self.files, self.commit, self.tag = folder, told["files"], told["commit"], told["tag"]
+-            whole = told["form"] == 1 and isinstance(self.files, dict) and re.fullmatch(TAG, self.tag) and re.fullmatch(r"[0-9a-f]{40}", self.commit) and all(SAFE.fullmatch(n) for n in self.files)
++            whole = told["form"] in FORMS and isinstance(self.files, dict) and re.fullmatch(TAG, self.tag) and re.fullmatch(r"[0-9a-f]{40}", self.commit) and all(SAFE.fullmatch(n) for n in self.files)
+         except (OSError, ValueError, KeyError, TypeError, AttributeError):
+             whole = False
+         if not whole:
+@@ -136,7 +139,7 @@ class Tag:
+             whole = told["tag"] == tag and re.fullmatch(r"[0-9a-f]{40}", self.commit) and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in self.files.values())
+         except (ValueError, KeyError, TypeError, AttributeError):
+             stop(f"{self.base}{LIST} is not a list of files. Nothing was written")
+-        if form != 1:
++        if form not in FORMS:
+             stop(f"the list of {tag} has another form: take the take.py of that tag, {self.base}ui/take.py")
+         if not whole:
+             stop(f"{self.base}{LIST} is not the list of {tag}. Nothing was written")
+diff --git a/ui/test_product.py b/ui/test_product.py
+index 899170c3..c4c1b11a 100644
+--- a/ui/test_product.py
++++ b/ui/test_product.py
+@@ -149,6 +149,9 @@ class Product(unittest.TestCase):
+             self.assertIn(line, install)
+         self.assertNotIn("taken.mjs", install)
+         self.assertIn(f"python3 ../{NAME}/ui/take.py tabs", page)
++        app = self.files["ui/example/README.md"].decode()                            # the app of 20 components: its two lines name this folder
++        self.assertEqual(app.count(f"python3 ../{NAME}/ui/take.py"), 2)
++        self.assertNotIn("toolkit", app)
+         for name in ("docs/changes.md", "docs/changes.html"):                       # a link that means the source goes there
+             self.assertIn(f"https://github.com/{build.SOURCE}", self.files[name].decode(), name)
+             self.assertNotRegex(self.files[name].decode(), rf"\[{build.SOURCE}\]\(https://github.com/apcanario/{NAME}|apcanario/{NAME}\">{build.SOURCE}<")
+@@ -161,6 +164,8 @@ class Product(unittest.TestCase):
+             lock = json.loads((lib / "lock.json").read_text())
+             self.assertEqual((lock["repo"], lock["tag"], lock["look"]), (f"apcanario/{NAME}", f"ui-v{VERSION}", look))
+         self.assertEqual((lib / "tabs.js").read_bytes(), self.files["ui/lib/tabs.js"])
++        # the take.py of 0.5.0 knows no base: it took 88 markups of rcl away and brought none. It stops at a list of another form, and says where the new one is
++        self.assertEqual(json.loads(self.files["ui/files.json"])["form"], 2)
+         self.assertEqual(self.take("sheet", "--into", lib).returncode, 0)            # one more, with no tag and no network
+         self.assertTrue((lib / "sheet.js").is_file())
+         self.assertEqual(self.take("--engines", "random", "--into", self.tmp / "page/engines").returncode, 0)
+@@ -171,6 +176,15 @@ class Product(unittest.TestCase):
+         done = subprocess.run([sys.executable, "-c", "import sys; from pathlib import Path; sys.path.insert(0, 'ui/gallery'); import board_build; markup, css = board_build.based(Path('ui/fronts/rcl')); print(len(markup), '[data-place]' in css)"], cwd=self.tree, capture_output=True, text=True)
+         self.assertRegex(done.stdout, r"^[1-9]\d* True", done.stderr[-400:])
+ 
++    def test_each_script_has_what_it_imports(self):
++        """The check of a look did not start in the folder: two of its files stayed here."""
++        asked = [(name, os.path.normpath(f"{Path(name).parent}/{to}")) for name, body in self.files.items() if name.endswith(".mjs") or name.startswith(("ui/lib/", "engines/")) and name.endswith(".js")      # the board and the example get theirs from take.py
++                 for to in re.findall(r"""^(?:import|(?:import|export)\b[^;\n'"]*\bfrom)\s*['"](\.[^'"\n]+)['"]""", body.decode(), flags=re.M)]
++        self.assertGreater(len(asked), 100)
++        self.assertEqual([f"{name}: {to}" for name, to in asked if to not in self.files], [])
++        for name in build.git("ls-tree", "--name-only", "HEAD", "ui/each/").decode().split():
++            self.assertIn(name, self.files)
++
+     def test_a_folder_that_was_changed_gives_nothing(self):
+         tree, lib = self.tmp / "changed", self.tmp / "none"
+         shutil.copytree(self.tree / "ui", tree / "ui")
+diff --git a/ui/test_take_tag.py b/ui/test_take_tag.py
+index e7a57272..09ba39f2 100644
+--- a/ui/test_take_tag.py
++++ b/ui/test_take_tag.py
+@@ -231,7 +231,7 @@ class Attacks(WithServer):
+         for more in ({"tag": ONE}, {"commit": "main"}, {"files": {"ui/lib/tabs.js": "x"}}):
+             self.list_with(**more)
+             self.update("is not the list of ui-v0.2.0")
+-        self.list_with(form=2)
++        self.list_with(form=3)
+         self.update("has another form: take the take.py of that tag")
+ 
+     def test_a_tag_that_moved(self):

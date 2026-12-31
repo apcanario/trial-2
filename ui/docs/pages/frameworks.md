@@ -14,17 +14,13 @@ import { mount } from './lib/core.js';
 mount(document);
 
 const tabs = document.querySelector('[data-part="tabs"]')!;
-tabs.addEventListener('partchange', e => console.log(e.detail.value));
+tabs.addEventListener('partchange', e => {
+  const { value } = (e as CustomEvent<{ value: string }>).detail;
+  console.log(value);
+});
 ```
 
-`tsconfig.json` needs `"types": ["vite/client"]` for the style sheet, and no `allowJs`. Each component has its types beside it, as `lib/tabs.d.ts`, made from its contract. They work with `"strict": true`, and a wrong name of a component, an event or a value is an error:
-
-- **The element** comes from a selector that ends with the component: `[data-part="tabs"]`, also after other words, as in `main [data-part="tabs"]`. A list of selectors, and one with brackets before the component or round it, as `:has()`, give a plain element. Only the components whose file you import are known, and those in a folder that `include` of your `tsconfig.json` names.
-- **`detail` has some forms** in many components. A name that one form does not have is `undefined` there: `if (e.detail.open === undefined)` leaves the others.
-- **One listener for all**, as on `document`, does not know which component speaks. Say it: `(e as PartChange<'tabs'>).detail`. With React the element of a `ref` is a plain one: say it there too.
-- **The names to import** are types of `lib/core.js`: `import type { PartChange, PartElement } from './lib/core.js';`.
-- **An event of your own** on a component must be known: add it to `HTMLElementEventMap`.
-- **A text in your HTML or JSX** is not read: a wrong word in `data-part="..."` there is no error of TypeScript.
+`tsconfig.json` needs `"allowJs": true`, and `"types": ["vite/client"]` for the style sheet. The library has no types of its own: a function takes nearly anything, and the type of `detail` you write yourself, from the table [What a component tells you](first-component.md#what-a-component-tells-you).
 
 ## React and Preact
 
@@ -46,7 +42,7 @@ mount(document);
 render(<Plan />, document.querySelector('#app'));
 ```
 
-The markup is the one of `lib/look/markup/tabs.html`, the same in each theme but `rstr`. So another theme is another `look.css`, and this file stays as it is:
+This is the drawing of the theme `minimal`. For another one take the elements, their order and their classes from its `lib/look/markup/tabs.html`:
 
 ```jsx
 // plan.jsx
@@ -62,20 +58,23 @@ export function Plan() {
     return () => el.removeEventListener('partchange', hear);
   }, []);
   return (
-    <>
-      <div ref={tabs} data-part="tabs" data-el="tabs" data-controlled="" role="tablist" aria-label="Plan">
-        {VIEWS.map(([id, name]) => (
-          <button key={id} type="button" data-el="tab" role="tab" id={`tab-${id}`} value={id}
-            aria-controls={`view-${id}`} aria-selected={at === id} tabIndex={at === id ? 0 : -1}>{name}</button>
+    <div data-cell="tabs">
+      <div className="page sections">
+        <div ref={tabs} data-part="tabs" data-controlled="" role="tablist" aria-label="Plan" className="tabs">
+          {VIEWS.map(([id, name]) => (
+            <button key={id} type="button" data-el="tab" role="tab" id={`tab-${id}`} value={id} className="tab"
+              aria-controls={`view-${id}`} aria-selected={at === id} tabIndex={at === id ? 0 : -1}>{name}</button>
+          ))}
+          <i className="over" />
+        </div>
+        {VIEWS.map(([id, name, words]) => (
+          <div key={id} data-el="panel" role="tabpanel" id={`view-${id}`} aria-labelledby={`tab-${id}`} hidden={at !== id} className="view">
+            <h3 data-el="title" className="title">{name}</h3>
+            <p data-el="text">{words}</p>
+          </div>
         ))}
       </div>
-      {VIEWS.map(([id, name, words]) => (
-        <div key={id} data-el="panel" role="tabpanel" id={`view-${id}`} aria-labelledby={`tab-${id}`} hidden={at !== id}>
-          <h3 data-el="title">{name}</h3>
-          <p data-el="text">{words}</p>
-        </div>
-      ))}
-    </>
+    </div>
   );
 }
 ```

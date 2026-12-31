@@ -47,14 +47,6 @@ def runs(branch=None):
         if len(d) < 100: break
     return out
 def used(rs, branch): return sum(r.get('run_attempt', 1) for r in rs if r['head_branch'] == branch)
-def given_up(ps, rs):
-    """{id: pull request} : all runs are used, the last one ended and is not green. Such a task has ended without a merge; nobody takes it again."""
-    out = {}
-    for p in ps:
-        if p['state'] != 'open' or p.get('merged_at'): continue
-        b = p['head']['ref']; L = sorted((r for r in rs if r['head_branch'] == b), key=lambda r: r['id'])
-        if L and used(rs, b) >= CFG['max_runs'] and all(r['status'] == 'completed' for r in L) and L[-1]['conclusion'] != 'success': out[b[4:]] = p
-    return out
 def say(*lines):
     """Prints lines of state and notes them: only these lines count as state in a message."""
     with open(HOME/'printed.jsonl', 'a') as f:

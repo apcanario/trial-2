@@ -1,0 +1,1296 @@
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/handles.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/handles.js
+index 0f5f8fd0..970b7fe6 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/handles.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/handles.js	
+@@ -60,7 +60,13 @@ const leastOf = box => Number(box.dataset.least) || LEAST, keeps = box => box.ha
+ function write(box, to) { for (const n of NAMES) set(box, `data-${n}`, tidy(to[n]) % 360 || n !== 'turn' ? tidy(to[n]) : 0); }
+ const same = (a, b) => !!b && NAMES.every(n => tidy(a[n]) === tidy(b[n]));
+ /** The app puts a box there, with one number or with all five. It stays in the work, and no event comes. While nobody sees it the numbers wait, and are made to fit when it is seen. */
+-export function put(box, to = {}) { write(box, { ...boxOf(box), ...to }); const at = lies.get(box); if (at) { at.size = ''; at.gave = null; lay(box); fill(rootOf(box)); } }
++export function put(box, to = {}) {
++  write(box, { ...boxOf(box), ...to });
++  const at = lies.get(box);
++  if (!at) return;
++  at.size = ''; at.gave = null; lay(box); fill(rootOf(box));
++  if (!at.size) requestAnimationFrame(() => { if (!at.size) lay(box); }); // hidden and shown again before a picture came: then no observer says that it is there
++}
+ 
+ /** On the work as it lies now. While it glides the box goes along, in each frame, whatever the way of the theme is. */
+ function lay(box) {
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja
+index 935b37fc..9dcbc461 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
+@@ -47,7 +47,7 @@
+     "gallery.js": "f2b02d2a881e04a5b68533eb8d87f85a673bd00c90a4410853a717fb44c66db6",
+     "grey-forms.js": "c653d1ec4b49b562bf16b2ca8ad69883241899129a54be9d56cce0fb6151e74a",
+     "grouped-list.js": "180887549995aefafa02172f496aa2e6a815a67582dc319a00ad88457ff56bd7",
+-    "handles.js": "9d01c796785ed20919ec2c5063c7b48eccc03949673e9c605b702f05458440c9",
++    "handles.js": "e46723fa822b6e4ce7dc0dbc4d59f19ce856daabadf721d34e7c33cce555100c",
+     "hang.js": "24ff3bc968a41b77152ef264a19b4aa01d86c11fb0d83ea25627a74bf2a06bdb",
+     "help-button.js": "a92a9ffee932464dc073cd8e717de1860913b0a3fac29fa3363fddd795642523",
+     "hidden-controls.js": "da9b2ad90558a61ecd879fa8794f2520ec7ebdd3dc879a0934405434de8b4f1b",
+@@ -135,7 +135,7 @@
+     "used-space.js": "fdb75ecfd68d1e72953152e33dde49b73fba08aa77db19be52c6b43d3ad17030",
+     "waiting.js": "47290722d73f7edff1f8d44d2beb8440aa01da036ec9d939909b72b86de6c847",
+     "wide.js": "8739c6a34f576ee6a0864e2c2e22b4030db4993dc6cceea00fc6b8dcdd79e398",
+-    "work-table.js": "17eb1939d9920f9b89a48d273b1a25cda8837fb7349e8fffcadf0c7addc00153",
++    "work-table.js": "3905e379a2096c3fe2ea40b73ba199acb01cb66e5c0a393cd7d4a1325e827999",
+     "zoom.js": "db6027a54ebc6d359495913600c531d6637fbe7fc5fe6a45fcd05c66548b283a",
+     "act-on-many.css": "7b0cf38cab6c3c66216bb832a6f5ad02ddef2d11c4a908fb5161a4ea3fadf5fc",
+     "any-colour.css": "05eee8ab4f4e71947b9f9c1a7411316b03cd90768e17dd80b808246c45dd4b5a",
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/work-table.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/work-table.js
+index d5ff99ca..7a77ade8 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/work-table.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/work-table.js	
+@@ -89,9 +89,13 @@ function watch(el) {
+     frame = requestAnimationFrame(() => { for (const one of waits) if (one?.isConnected) measure(one); waits.clear(); });
+   });
+   const heads = named(el, 'grid')?.tHead?.rows[0]?.cells ?? [];
+-  for (const one of [named(el, 'table'), heads[0], heads[1], heads[2], heads[heads.length - 1]]) if (one && !seen.has(one)) { seen.add(one); sizes.observe(one); }
++  const box = named(el, 'table');
++  if (SAFARI && box && !places.has(box)) { const note = () => { places.set(box, box.scrollLeft); }; note(); box.addEventListener('scroll', note, { passive: true }); box.addEventListener('keydown', note, true); }
++  for (const one of [box, heads[0], heads[1], heads[2], heads[heads.length - 1]]) if (one && !seen.has(one)) { seen.add(one); sizes.observe(one); }
+ }
+ 
++/** Safari alone scrolls to the side for what stays there. For it: how far a table is scrolled, as it was before something in it got the focus. A limit there: a place that an app sets in the same moment as the focus is taken for that scroll. */
++const SAFARI = navigator.vendor?.startsWith('Apple'), places = new WeakMap();
+ define(PART, {
+   // how much stays is measured with data-controlled too: that is no state
+   strokes(el) { watch(el); },
+@@ -103,7 +107,12 @@ define(PART, {
+       if (!el) return;
+       if (e.target.matches('thead :focus-visible')) holdTop(named(el, 'table'));
+       // a browser leaves what is in view in part where it is, half under a column that stays. Only by key: under a mouse that presses nothing moves
+-      if (e.target.closest('table') && e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++      if (e.target.closest('table') && e.target.matches(':focus-visible')) {
++        // a column that stays is in view, and Safari scrolls to the side for it all the same: before it says focusin, or in a moment, as it does for a head
++        const at = e.target, box = named(el, 'table'), { position, insetInlineStart, insetInlineEnd } = getComputedStyle(e.target.closest('th, td') ?? e.target), stays = SAFARI && position === 'sticky' && (insetInlineStart !== 'auto' || insetInlineEnd !== 'auto'), was = places.get(box) ?? box.scrollLeft;
++        e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++        if (stays) { const back = () => { if (at.matches(':focus') && box.scrollLeft !== was) box.scrollLeft = was; }; back(); setTimeout(() => setTimeout(back)); requestAnimationFrame(() => setTimeout(back)); }
++      }
+       // from the tick of a row Tab goes to the button of the same row
+       const w = worldOf(el), next = act ?? e.target.closest('[data-tick]')?.parentElement.querySelector(ACT);
+       if (next && !next.disabled && next !== w.stop && !isControlled(el)) { if (w.stop) set(w.stop, 'tabindex', -1); set(next, 'tabindex', 0); w.stop = next; w.at = actsOf(el).indexOf(next); }
+diff --git a/ui/docs/page.js b/ui/docs/page.js
+index 1b182f70..cfef36f3 100644
+--- a/ui/docs/page.js
++++ b/ui/docs/page.js
+@@ -104,9 +104,9 @@ if (own && !menu.hasAttribute('popover')) {
+   // where its group is closed, the name of that
+   const now = [...menu.querySelectorAll('[data-el="head"][aria-current]'), own].findLast(isSeen);
+   if (now) menu.scrollTop += now.getBoundingClientRect().top - menu.getBoundingClientRect().top - menu.clientHeight / 3;
+-  // no row lies half under the name of its group, which stays at the head: 4 px of the 32 at most, for then each piece of a row that is left has the 24 px of WCAG 2.5.8
++  // no row lies half under the name of its group, which stays at the head: 6 px of the 32, for then each piece of a row that is left, over the name too, has the 24 px of WCAG 2.5.8 with 2 px to spare for a browser that rounds
+   const name = menu.querySelector('h2'), foot = menu.getBoundingClientRect().top + name.offsetHeight + parseFloat(getComputedStyle(name).top), half = [...menu.querySelectorAll('a')].filter(isSeen).map(a => a.getBoundingClientRect()).find(r => r.top <= foot && r.bottom > foot);
+-  if (half && menu.scrollTop) menu.scrollTop += half.top - foot + 4;
++  if (half && menu.scrollTop) menu.scrollTop += half.top - foot + 6;
+ }
+ if (marks.length) {
+   const at = [...new Set(marks.map(a => a.hash.slice(1)))].map(id => document.getElementById(id));
+diff --git a/ui/gallery/board.js b/ui/gallery/board.js
+index 5f667f7a..4e34cf68 100644
+--- a/ui/gallery/board.js
++++ b/ui/gallery/board.js
+@@ -210,17 +210,20 @@ export const load = name => fronts[name].sheet ? Promise.resolve() : loads[name]
+ const near = name => { if (fronts[name]) load(name).then(() => warm([name]), () => {}); };
+ 
+ // ---- the cells
++// moveBefore keeps the focus, the state and the place of a list in a node that moves; Safari does not have it. There the place is known from the event: to ask for it would work out the styles for each tile
++const ATOMIC = 'moveBefore' in Element.prototype, places = new WeakMap(), rolled = ({ target }) => { if (target.dataset?.el) places.set(target, [target.scrollLeft, target.scrollTop]); };
++// the read is needed: what stands in a tile that `content-visibility` leaves out scrolls nowhere before it is laid out
++const roll = one => { for (const el of Object.values(one.live).flat()) { const at = places.get(el); if (at?.some(Boolean) && el.scrollWidth) el.scrollTo({ left: at[0], top: at[1], behavior: 'instant' }); } };
+ // the live elements of each cell, by name, in the order of the bare markup; and what a look put there
+ // what a look put there and that stands in nothing else that it put there: with it goes all that is in it
+ const outer = (root, places) => [root, ...places].flatMap(at => [...at.children]).filter(el => !el.dataset.el && !el.parentElement?.matches('select, table, [data-place] [data-el]') && !['own', 'line', 'field'].some(name => name in el.dataset)); // the options, the rows, a line for a column and a field for a column are the app's, and what says so (data-own): no look stamps them. In a part that the base draws ([data-place]) all of it is the app's, as the cells of a row
+-export const cellsOf = root => [...root.querySelectorAll('[data-cell]')].map(cell => {
++export const cellsOf = root => (ATOMIC || root.addEventListener('scroll', rolled, { capture: true, passive: true }), [...root.querySelectorAll('[data-cell]')].map(cell => {
+   const live = {};
+   for (const el of cell.querySelectorAll('[data-el]')) (live[el.dataset.el] ??= []).push(el);
+   return { cell, part: cell.dataset.cell, live, stamped: outer(cell, cell.querySelectorAll('[data-el]')) };
+-});
++}));
+ const cells = cellsOf(grid);
+-// moveBefore keeps the focus and the state of a node that moves; Safari does not have it
+-const move = 'moveBefore' in Element.prototype ? (to, el, before) => to.moveBefore(el, before) : (to, el, before) => to.insertBefore(el, before);
++const move = ATOMIC ? (to, el, before) => to.moveBefore(el, before) : (to, el, before) => to.insertBefore(el, before);
+ 
+ export function dress(one, name) {
+   const { cell, live, stamped } = one, stamp = fronts[name].markup[one.part].content.cloneNode(true), places = [...stamp.querySelectorAll('[data-el]')], used = {};
+@@ -235,6 +238,7 @@ export function dress(one, name) {
+     place.remove();
+   }
+   for (const old of stamped) old.remove();
++  if (!ATOMIC && !('boardSleeps' in cell.dataset)) roll(one);
+ }
+ /** `form`: with the sheet of the plain set (the group "Form"). */
+ export const plain = part => whole && !!grid.querySelector(`[data-board-plain] > [data-cell="${part}"]`);
+@@ -261,14 +265,38 @@ const scripts = new WeakMap(); // root -> what stops the script of the look in i
+ // The board with all parts in one root: a change of look dresses the tiles that a person sees. The others cost as much again, so they wait until no other change comes, or until they
+ // come near; till then the browser leaves out what is in them (as in board_instruments.js). Not a tile with the focus, or with something open: it is dressed at once
+ const far = new Set(), late = new Set(), OPEN = 'dialog[open], :popover-open';
++// WebKit works out the styles of what `content-visibility` leaves out too: 1.4 s for the board in a look of the base, at each change of a sheet, and 0.12 s when what is in the tiles out of view has no box (docs/plans/tk-50/README.md).
++// So there they sleep ([data-board-sleeps] in frame.css) while the sheets change, and wake a few in a frame when the board rests. The cell keeps its place. At rest none sleeps: find in page, Tab and a screen reader reach each
++const SLEEPS = whole && navigator.vendor.startsWith('Apple'), asleep = new Set();
++let began = false; // the parts have begun: till then what sleeps is dressed all the same, for the page has loaded with all of them
++const mayWait = (cell, focus = grid.activeElement) => far.has(cell.parentElement) && !(focus && cell.contains(focus)) && !cell.querySelector(OPEN);
++function sleep(one) { asleep.add(one); one.cell.style.contentVisibility = 'hidden'; one.cell.dataset.boardSleeps = ''; }
+ function overtake(list) {
+   if (!list.length) return;
+   partly.get(grid)?.(); // these are not in the drawings of the frame
+-  atOnce(grid);
+-  for (const one of list) { late.delete(one); dress(one, now.theme); one.cell.style.contentVisibility = ''; }
++  // what had no box begins with no transition, and the sheet of the cut would be two more rounds over all
++  if (!SLEEPS) atOnce(grid);
++  const undressed = list.filter(one => late.delete(one));
++  for (const one of undressed) dress(one, now.theme);
++  for (const one of list) { asleep.delete(one); one.cell.style.contentVisibility = ''; delete one.cell.dataset.boardSleeps; }
++  if (SLEEPS) for (const one of list) roll(one);
++  if (!undressed.length) return;
+   scripts.get(grid)?.();
+   scripts.set(grid, starts(grid, now.theme));
+ }
++const waiting = () => [...SLEEPS ? asleep : late];
++let waking = 0;
++/** All that sleeps wakes, four at a time and for 60 ms of a frame, so that a hand is answered in between. A new change takes its place. */
++function wake() {
++  const mine = ++waking, more = () => {
++    if (mine !== waking) return;
++    // while the colours of the host fade, as in esc with another mode, each frame asks all that is awake for its styles
++    const until = host.getAnimations().some(a => a instanceof CSSTransition) ? 0 : performance.now() + 60;
++    while (asleep.size && performance.now() < until) { overtake([...asleep].slice(0, 4)); host.offsetHeight; } // the read has the browser work them out now, so the time counts them
++    if (asleep.size) requestAnimationFrame(() => setTimeout(more));
++  };
++  more();
++}
+ /** Tells `meet` which of these a person sees, or nearly. What stands behind the bar at the foot of a phone is not seen: with it a change of look dressed one tile more. */
+ export function inSight(all, meet) {
+   const bar = document.getElementById('bar'), covered = () => bar && getComputedStyle(bar).position === 'fixed' ? `${16 - bar.offsetHeight}px` : '10%';
+@@ -277,28 +305,38 @@ export function inSight(all, meet) {
+   watch();
+   addEventListener('resize', watch);
+ }
++if (SLEEPS) {
++  // the page comes with all tiles, and each part that begins would ask for the styles of all of them: so they sleep from the first line on. Their places are read when none has a box
++  for (const one of cells) if (!one.cell.querySelector(OPEN)) sleep(one);
++  const near = cells.filter(({ cell }) => { const { top, bottom } = cell.parentElement.getBoundingClientRect(); return bottom > -innerHeight * .1 && top < innerHeight * 1.1; });
++  overtake(near);
++  // a key that goes on to the next field, or that opens the search or the print of the browser, finds all of them, also in the second in which they wake
++  addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'F3' || e.metaKey || e.ctrlKey) overtake(waiting()); }, { capture: true });
++  addEventListener('beforeprint', () => overtake(waiting()));
++}
+ if (whole) {
+   // a tile that the look of now does not draw has no box: it is not far, for the next look can put it in view
+   inSight(cells.map(one => one.cell.parentElement), list => {
+     for (const { target, isIntersecting, boundingClientRect } of list) if (isIntersecting || !boundingClientRect.height) far.delete(target); else far.add(target);
+-    overtake([...late].filter(one => !far.has(one.cell.parentElement)));
++    overtake(waiting().filter(one => !far.has(one.cell.parentElement)));
+   });
+ }
+ /** A root in another look. The live elements move to their new places; the focus and the caret stay. Nothing moves in the frame of the change: settled() ends that. */
+ export function wear(root, cells, name, form) {
+   form ||= cells.some(one => placed(name, one.part));
+   const focus = root.activeElement, caret = focus?.matches('input[type="text"], input[type="password"], input[type="search"], textarea') && [focus.selectionStart, focus.selectionEnd, focus.selectionDirection];
+-  const all = whole && root === grid, waits = ({ cell, part }) => all && draws(name, part) && far.has(cell.parentElement) && !(focus && cell.contains(focus)) && !cell.querySelector(OPEN), waiting = new Set(cells.filter(waits));
+-  root.adoptedStyleSheets = [...inFrame(root, name, form, cells.filter(one => !waiting.has(one) && draws(name, one.part)).map(one => one.cell)), CUT];
++  const all = whole && root === grid, hold = new Set(all ? cells.filter(one => draws(name, one.part) && mayWait(one.cell, focus)) : []);
++  if (all) waking++;
++  root.adoptedStyleSheets = [...inFrame(root, name, form, cells.filter(one => !hold.has(one) && draws(name, one.part)).map(one => one.cell)), CUT];
+   for (const el of [...root.children]) if (el.matches('style, link')) el.remove();
+   scripts.get(root)?.();
+-  if (all) late.clear();
++  if (all) { late.clear(); if (began) asleep.clear(); }
+   for (const one of cells) {
+-    const { cell, part } = one, has = draws(name, part), wait = waiting.has(one);
++    const { cell, part } = one, has = draws(name, part), wait = hold.has(one);
+     if (all) {
+       // a part that waits for its drawing in this look (ui/lib/undrawn.json) keeps its tile and says so; what a look leaves out for good stays away
+       const note = cell.parentElement.querySelector('[data-board-undrawn]');
+-      cell.parentElement.style.display = has || note ? '' : 'none'; cell.style.contentVisibility = wait ? 'hidden' : '';
++      cell.parentElement.style.display = has || note ? '' : 'none'; if (wait && SLEEPS) sleep(one); else if (!asleep.has(one)) { cell.style.contentVisibility = wait ? 'hidden' : ''; delete cell.dataset.boardSleeps; }
+       if (note) { cell.toggleAttribute('data-board-waits', !has); note.style.display = has ? 'none' : ''; }
+     }
+     if (wait) late.add(one); else if (has) dress(one, name);
+@@ -338,7 +376,7 @@ export function rested(then) {
+   };
+ }
+ const calm = rested(() => {
+-  overtake([...late]);
++  if (SLEEPS) wake(); else overtake([...late]);
+   const under = document.getElementById('under'), front = fronts[now.theme];
+   if (under && front.under && below !== now.theme) { under.innerHTML = front.under; below = now.theme; }
+ });
+@@ -348,8 +386,10 @@ function show(theme, mode = now.part ? now.mode : modeOf(theme)) {
+   // the first mode does not fade in
+   if (fresh && !swap && mode !== host.dataset.mode) atOnce(grid);
+   fresh = false;
++  const was = host.dataset.mode;
+   host.dataset.mode = page.dataset.mode = mode;
+   if (swap) wear(grid, cells, theme, whole);
++  else if (SLEEPS && mode !== was) { waking++; for (const one of cells) if (mayWait(one.cell)) sleep(one); }
+   Object.assign(now, { theme, mode });
+   for (const item of items) item.setAttribute('aria-checked', item.value === theme);
+   // the place of the plate, in the group that has the look
+@@ -413,6 +453,13 @@ want(first);
+ mount(grid);
+ mount(document);
+ lock(grid);
++// all parts have begun: the page has every tile before it says that it has loaded
++began = true;
++if (SLEEPS) {
++  host.offsetHeight; // what is in view has its styles: so the cut can end now, and not in a round over all of them
++  if (!still.isConnected) settled(grid, now.theme, whole); // the page can wear the sheet that it came with
++  overtake(waiting());
++}
+ 
+ bar.addEventListener('partchange', e => { e.preventDefault(); want(e.detail.value); });
+ // the look that is on sends no change: a tap on it takes back what was asked for before
+@@ -447,7 +494,7 @@ async function warm(list) {
+   away.ariaHidden = 'true';
+   away.style.cssText = `position:fixed;inset:0 auto auto 0;z-index:9;width:${host.clientWidth}px;height:100%;overflow:hidden;opacity:.001;pointer-events:none`;
+   root.append(grid.querySelector('[data-board], [data-grid]').cloneNode(true));
+-  const copies = cellsOf(root);
++  const copies = cellsOf(root).filter((one, i) => { const out = SLEEPS && far.has(cells[i].cell.parentElement); one.cell.toggleAttribute('data-board-sleeps', out); one.cell.style.contentVisibility = ''; return !out; });
+   document.body.append(away);
+   for (const name of list) {
+     away.dataset.mode = modeOf(name);
+diff --git a/ui/gallery/board_compare.js b/ui/gallery/board_compare.js
+index 43fdd271..59bbb42b 100644
+--- a/ui/gallery/board_compare.js
++++ b/ui/gallery/board_compare.js
+@@ -35,7 +35,7 @@ if (view) {
+       box.replaceChildren();
+       root.replaceChildren();
+       const played = isPlayed(part), copy = (played ? cellOf(part) : formOf(part) ?? host.shadowRoot.querySelector(`[data-cell="${part}"]`)).cloneNode(true);
+-      copy.style.contentVisibility = ''; // a tile that waits for its look is left out by the browser (board_instruments.js): its copy is seen
++      copy.style.contentVisibility = ''; delete copy.dataset.boardSleeps; // a tile that waits for its look is left out by the browser (board_instruments.js): its copy is seen
+       if (played ? !worn(look, part) : !draws(look, part)) {
+         if (!host.shadowRoot.querySelector(`[data-item="${part}"] > [data-board-undrawn]`)) return one.item.remove();
+         box.replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Not drawn yet.' })); root.append(document.createElement('slot')); return;
+diff --git a/ui/gallery/board_instruments.js b/ui/gallery/board_instruments.js
+index a6409128..5ca96dcf 100644
+--- a/ui/gallery/board_instruments.js
++++ b/ui/gallery/board_instruments.js
+@@ -57,7 +57,8 @@ const YEARS = new CSSStyleSheet();
+ YEARS.replaceSync('[data-part="thread"] [data-el="years"]:not(:focus-within):has(> [data-view="in"]) > [data-view="out"] { content-visibility: hidden !important; }');
+ /** The sheets of a look on a root, with no way there: esc holds its colours back for 0.7 s when they change, and one would see it in black and white. */
+ export function cut(root, sheets) {
+-  root.adoptedStyleSheets = [...sheets, ...root.querySelector('[data-part="thread"]') ? [YEARS] : [], AT_ONCE];
++  root.adoptedStyleSheets = [...sheets, ...root.querySelector('[data-part="thread"]') && !root.activeElement?.closest('[data-el="years"]') ? [YEARS] : [], AT_ONCE];
++  // (in Safari the row that has the focus loses it while it moves, and gets it back: one that is left out could not have it)
+   // one task later than the end of the cut in board.js: that one reads a colour of the page, and after a change of the sheets the read would work out these tiles too
+   requestAnimationFrame(() => setTimeout(() => setTimeout(() => { if (root.adoptedStyleSheets.includes(AT_ONCE)) root.adoptedStyleSheets = root.adoptedStyleSheets.filter(s => s !== AT_ONCE && s !== YEARS); })));
+ }
+diff --git a/ui/gallery/frame.css b/ui/gallery/frame.css
+index cf0b063a..cf824f73 100644
+--- a/ui/gallery/frame.css
++++ b/ui/gallery/frame.css
+@@ -29,7 +29,7 @@
+ /* the place of the name is there before the name: the page comes in from top to bottom, and the names stand after the tiles in it */
+ [data-board-name] { min-height: 82px; } [data-board-group="actions"] > [data-board-name] { min-height: 44px; }
+ /* a part that waits for its drawing in this look: the tile keeps its place, and the words stand in it */
+-[data-board-undrawn] { grid-area: 1 / 1; display: grid; place-content: center; } [data-board-undrawn] ~ [data-cell] { grid-area: 1 / 1; } [data-board-waits] > * { display: none !important; }
++[data-board-undrawn] { grid-area: 1 / 1; display: grid; place-content: center; } [data-board-undrawn] ~ [data-cell] { grid-area: 1 / 1; } /* and a tile out of view while the look changes, in WebKit (board.js): its cell keeps its place, and what is in it has no box */ :is([data-board-waits], [data-board-sleeps]) > * { display: none !important; }
+  [data-board-tiles] > [data-item="popover"], [data-board-tiles] > [data-item="menu"], [data-board-tiles] > [data-item="tooltip"], [data-board-tiles] > [data-item="toolbar"], [data-board-tiles] > [data-item="tag"], [data-board-tiles] > [data-item="top-bar"], [data-board-tiles] > [data-item="breadcrumbs"], [data-board-tiles] > [data-item="many-tabs"], [data-board-tiles] > [data-item="dialog"] { min-height: 172px; }
+ [data-board-tiles] { display: grid; gap: 8px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ [data-board-tiles] > [data-item] { grid-area: auto; min-height: 230px; }
+diff --git a/ui/lib/handles.js b/ui/lib/handles.js
+index 0f5f8fd0..970b7fe6 100644
+--- a/ui/lib/handles.js
++++ b/ui/lib/handles.js
+@@ -60,7 +60,13 @@ const leastOf = box => Number(box.dataset.least) || LEAST, keeps = box => box.ha
+ function write(box, to) { for (const n of NAMES) set(box, `data-${n}`, tidy(to[n]) % 360 || n !== 'turn' ? tidy(to[n]) : 0); }
+ const same = (a, b) => !!b && NAMES.every(n => tidy(a[n]) === tidy(b[n]));
+ /** The app puts a box there, with one number or with all five. It stays in the work, and no event comes. While nobody sees it the numbers wait, and are made to fit when it is seen. */
+-export function put(box, to = {}) { write(box, { ...boxOf(box), ...to }); const at = lies.get(box); if (at) { at.size = ''; at.gave = null; lay(box); fill(rootOf(box)); } }
++export function put(box, to = {}) {
++  write(box, { ...boxOf(box), ...to });
++  const at = lies.get(box);
++  if (!at) return;
++  at.size = ''; at.gave = null; lay(box); fill(rootOf(box));
++  if (!at.size) requestAnimationFrame(() => { if (!at.size) lay(box); }); // hidden and shown again before a picture came: then no observer says that it is there
++}
+ 
+ /** On the work as it lies now. While it glides the box goes along, in each frame, whatever the way of the theme is. */
+ function lay(box) {
+diff --git a/ui/lib/work-table.js b/ui/lib/work-table.js
+index d5ff99ca..7a77ade8 100644
+--- a/ui/lib/work-table.js
++++ b/ui/lib/work-table.js
+@@ -89,9 +89,13 @@ function watch(el) {
+     frame = requestAnimationFrame(() => { for (const one of waits) if (one?.isConnected) measure(one); waits.clear(); });
+   });
+   const heads = named(el, 'grid')?.tHead?.rows[0]?.cells ?? [];
+-  for (const one of [named(el, 'table'), heads[0], heads[1], heads[2], heads[heads.length - 1]]) if (one && !seen.has(one)) { seen.add(one); sizes.observe(one); }
++  const box = named(el, 'table');
++  if (SAFARI && box && !places.has(box)) { const note = () => { places.set(box, box.scrollLeft); }; note(); box.addEventListener('scroll', note, { passive: true }); box.addEventListener('keydown', note, true); }
++  for (const one of [box, heads[0], heads[1], heads[2], heads[heads.length - 1]]) if (one && !seen.has(one)) { seen.add(one); sizes.observe(one); }
+ }
+ 
++/** Safari alone scrolls to the side for what stays there. For it: how far a table is scrolled, as it was before something in it got the focus. A limit there: a place that an app sets in the same moment as the focus is taken for that scroll. */
++const SAFARI = navigator.vendor?.startsWith('Apple'), places = new WeakMap();
+ define(PART, {
+   // how much stays is measured with data-controlled too: that is no state
+   strokes(el) { watch(el); },
+@@ -103,7 +107,12 @@ define(PART, {
+       if (!el) return;
+       if (e.target.matches('thead :focus-visible')) holdTop(named(el, 'table'));
+       // a browser leaves what is in view in part where it is, half under a column that stays. Only by key: under a mouse that presses nothing moves
+-      if (e.target.closest('table') && e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++      if (e.target.closest('table') && e.target.matches(':focus-visible')) {
++        // a column that stays is in view, and Safari scrolls to the side for it all the same: before it says focusin, or in a moment, as it does for a head
++        const at = e.target, box = named(el, 'table'), { position, insetInlineStart, insetInlineEnd } = getComputedStyle(e.target.closest('th, td') ?? e.target), stays = SAFARI && position === 'sticky' && (insetInlineStart !== 'auto' || insetInlineEnd !== 'auto'), was = places.get(box) ?? box.scrollLeft;
++        e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++        if (stays) { const back = () => { if (at.matches(':focus') && box.scrollLeft !== was) box.scrollLeft = was; }; back(); setTimeout(() => setTimeout(back)); requestAnimationFrame(() => setTimeout(back)); }
++      }
+       // from the tick of a row Tab goes to the button of the same row
+       const w = worldOf(el), next = act ?? e.target.closest('[data-tick]')?.parentElement.querySelector(ACT);
+       if (next && !next.disabled && next !== w.stop && !isControlled(el)) { if (w.stop) set(w.stop, 'tabindex', -1); set(next, 'tabindex', 0); w.stop = next; w.at = actsOf(el).indexOf(next); }
+diff --git a/ui/playwright.config.ts b/ui/playwright.config.ts
+index 9cb2e6dd..f0027992 100644
+--- a/ui/playwright.config.ts
++++ b/ui/playwright.config.ts
+@@ -18,20 +18,23 @@ const parts = +(process.argv.join(' ').match(/--shard[ =]\d+\/(\d+)/)?.[1] ?? 0)
+ // Each part is cut by a job of its own. One that cannot read the base would cut another list than the other three, and some tests would be in no part: then it is red, and is run again
+ if (parts > 1 && answer().apart) throw new Error(`${answer().why}. This job is one of ${parts} parts, and the others may have the base: run it again`);
+ if (parts > 1 && !process.env.PWTEST_SHARD_WEIGHTS) {
+-  // in WebKit the board takes four times as long, and the first part has the tests with "CPU 6x" after its own (webkit-nightly.yml): about 150 s, of one worker and not of two
++  // in WebKit the board takes longer, and the first part has the tests with "CPU 6x" after its own (webkit-nightly.yml): about 300 s, of one worker and not of three
+   const webkit = !!process.env.UI_WEBKIT, times = JSON.parse(readFileSync(new URL(webkit ? 'tests/times-webkit.json' : 'tests/times.json', import.meta.url), 'utf8')), files = readdirSync(new URL('tests', import.meta.url)).filter(f => /^(lib|swap|board)[\w-]*\.spec\.ts$/.test(f) && !left.includes(f));
+   // the tests as they are now, asked of Playwright itself (8 seconds): the same command, with no part, that lists them
+   const [node, cli, ...args] = process.argv, list = execFileSync(node, [cli, ...args.filter((a, i) => !/^--shard/.test(a) && args[i - 1] !== '--shard'), '--list'], { encoding: 'utf8', maxBuffer: 1 << 28 }), now = counted(list);
+   // Playwright reads whole numbers: with three tests or fewer all four would be 0, and each part would be empty and green
+-  if (Object.keys(now).length) process.env.PWTEST_SHARD_WEIGHTS = weights(times, files.filter(f => now[f]), parts, webkit ? 300 : 0, now).map(n => Math.round(n * 1000)).join(':');
++  if (Object.keys(now).length) process.env.PWTEST_SHARD_WEIGHTS = weights(times, files.filter(f => now[f]), parts, webkit ? 900 : 0, now).map(n => Math.round(n * 1000)).join(':');
+ }
+ 
+ const exe = process.env.VERIFY_CHROMIUM;
+ export default defineConfig({
+-  globalSetup: './tests/reached.ts', testDir: 'tests', testMatch: /(kit|(front-check|lib|swap|board)[\w-]*)\.spec\.ts$/, testIgnore: left.map(f => `**/${f}`), fullyParallel: true, forbidOnly: !!process.env.CI, reporter: 'list',
++  globalSetup: './tests/reached.ts', testDir: 'tests',
++  // the night in WebKit has 20 minutes for a part, and on a slow runner two workers were not through by then (run 52603216308). A runner has four cores
++  ...process.env.UI_WEBKIT && process.env.CI ? { workers: 3 } : {},
++  testMatch: /(kit|(front-check|lib|swap|board)[\w-]*)\.spec\.ts$/, testIgnore: left.map(f => `**/${f}`), fullyParallel: true, forbidOnly: !!process.env.CI, reporter: 'list',
+   projects: [
+     { name: 'chromium', use: exe ? { launchOptions: { executablePath: exe } } : {} },
+-    // WebKit on a runner has no graphics card: the board of a hundred parts, that Chromium has in 1 s, takes it 8 to 17 s, and a change of look 1 to 2 s. So a test may wait longer there. No test asks for a time with this: those with a brake have their own limit
+-    ...process.env.UI_WEBKIT ? [{ name: 'webkit', testMatch: /(lib|swap|board)[\w-]*\.spec\.ts$/, timeout: 90_000, expect: { timeout: 15_000 }, use: { browserName: 'webkit' as const } }] : [],
++    // WebKit on a runner has no graphics card: tests that go through all looks take it 30 to 80 s (docs/plans/tk-50/README.md), so a test may take longer there. One question waits 10 s: a cold board on a busy runner has its look after more than 5
++    ...process.env.UI_WEBKIT ? [{ name: 'webkit', testMatch: /(lib|swap|board)[\w-]*\.spec\.ts$/, timeout: 90_000, expect: { timeout: 10_000 }, use: { browserName: 'webkit' as const } }] : [],
+   ],
+ });
+diff --git a/ui/tests/board-instruments.spec.ts b/ui/tests/board-instruments.spec.ts
+index 9af7778f..d3fa4cbd 100644
+--- a/ui/tests/board-instruments.spec.ts
++++ b/ui/tests/board-instruments.spec.ts
+@@ -10,8 +10,7 @@ import { FEW, LOOKS } from './looks';
+ import { openLook, serveBoard } from './board-site';
+ import { drawn, drawnAfter } from './drawn';
+ 
+-// in WebKit with no graphics card a change of look takes 1 to 2 s, and some of these go through all of them
+-test.describe.configure({ timeout: process.env.UI_WEBKIT ? 240_000 : 90_000 });
++test.describe.configure({ timeout: 90_000 });
+ serveBoard();
+ // the board with few tiles of a desktop app: no test here looks at one (looks.ts)
+ const OUT = new URL('.', FEW), FILE = FEW;
+@@ -374,7 +373,7 @@ test('in the frame of a change of look the browser works out the years in view a
+     const box = cell.querySelector('[data-el="years"]')!, high = box.scrollHeight;
+     for (let i = 0; i < 10; i++) { await new Promise(done => requestAnimationFrame(() => setTimeout(done))); if (box.scrollHeight !== high) return false; }
+     return cell.querySelectorAll('[data-view="in"]').length === 4 && !(cell.querySelector('[data-year]') as HTMLElement).matches('[data-view="in"]');
+-  })).toBe(true);
++  }), process.env.UI_WEBKIT ? { timeout: 15_000 } : {}).toBe(true); // ten frames that stand still, and more than once: in WebKit on GitHub that took longer than 5 s
+   const { now, before, during, after, later } = await change('minimal');
+   expect([...new Set(now)].sort()).toEqual(['in visible', 'out hidden']);
+   expect(now.filter(r => r === 'in visible')).toHaveLength(4);
+diff --git a/ui/tests/finger.ts b/ui/tests/finger.ts
+new file mode 100644
+index 00000000..10822f1a
+--- /dev/null
++++ b/ui/tests/finger.ts
+@@ -0,0 +1,33 @@
++import type { Page } from '@playwright/test';
++
++/** Fingers, by the words of Chromium: touch('touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', ...the places of those that are down). In Chromium real ones, through the browser's own input.
++    WebKit has no such door. There the page gets the events that fingers make, and what the browser does with them is done here by its rules: the first move decides. When the page lets it go (preventDefault) and `touch-action` has that way,
++    the finger is the browser's: the page hears pointercancel, and scrolls with it. Two fingers scroll nothing. So a part that takes a finger from the page, or gives none back, is red there too. */
++export async function fingers(page: Page) {
++  if (page.context().browser()!.browserType().name() === 'chromium') {
++    const cdp = await page.context().newCDPSession(page);
++    return async (type: string, ...points: number[][]) => { await cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }); };
++  }
++  return (type: string, ...points: number[][]) => page.evaluate(([type, points]) => {
++    type Finger = { target: Element; x: number; y: number };
++    const w = window as any, hand: { down: Map<number, Finger>; whose: '' | 'page' | 'browser' } = w.fingers ??= { down: new Map(), whose: '' }, { down } = hand;
++    const deep = (root: Document | ShadowRoot, x: number, y: number): Element => { const el = root.elementFromPoint(x, y)!; return el.shadowRoot && el.shadowRoot !== root ? deep(el.shadowRoot, x, y) : el; };
++    const pointer = (name: string, id: number, f: Finger) => f.target.dispatchEvent(new PointerEvent(name, { bubbles: true, composed: true, cancelable: name !== 'pointercancel', pointerId: 100 + id, pointerType: 'touch', isPrimary: !id, clientX: f.x, clientY: f.y, button: name === 'pointermove' ? -1 : 0, buttons: name === 'pointerup' || name === 'pointercancel' ? 0 : 1 }));
++    const touch = (name: string, id: number, f: Finger) => {
++      const e: any = new Event(name, { bubbles: true, composed: true, cancelable: name !== 'touchcancel' }), of = ([identifier, { target, x, y }]: [number, Finger]) => ({ identifier, target, clientX: x, clientY: y, pageX: x + scrollX, pageY: y + scrollY });
++      e.touches = [...down].map(of); e.targetTouches = [...down].filter(([, d]) => d.target === f.target).map(of); e.changedTouches = [of([id, f])];
++      return f.target.dispatchEvent(e);
++    };
++    /** May the browser scroll this way from here? The strictest touch-action of the element and all that it stands in. */
++    const pans = (el: Element | null, way: 'pan-x' | 'pan-y'): boolean => { for (let at: any = el; at; at = at.assignedSlot ?? at.parentElement ?? at.getRootNode().host) { const s = getComputedStyle(at).touchAction; if (!/auto|manipulation/.test(s) && !s.includes(way)) return false; } return true; };
++    const from = [...down.values()].map(f => ({ ...f }));
++    for (const [id, [x, y]] of points.entries()) if (!down.has(id)) { const f = { target: deep(document, x, y), x, y }; down.set(id, f); pointer('pointerdown', id, f); touch('touchstart', id, f); }
++    if (type === 'touchMove') {
++      for (const [id, [x, y]] of points.entries()) Object.assign(down.get(id)!, { x, y });
++      const f = down.get(0)!, dx = f.x - from[0].x, dy = f.y - from[0].y, free = [...down].map(([id, f]) => touch('touchmove', id, f)).every(Boolean);
++      if (!hand.whose) { hand.whose = free && down.size === 1 && pans(f.target, Math.abs(dx) > Math.abs(dy) ? 'pan-x' : 'pan-y') ? 'browser' : 'page'; if (hand.whose === 'browser') pointer('pointercancel', 0, f); }
++      if (hand.whose === 'browser') scrollBy({ left: -dx, top: -dy, behavior: 'instant' }); else for (const [id, f] of down) pointer('pointermove', id, f);
++    }
++    if (type === 'touchEnd' || type === 'touchCancel') { for (const [id, f] of [...down]) { down.delete(id); if (hand.whose !== 'browser') pointer(type === 'touchEnd' ? 'pointerup' : 'pointercancel', id, f); touch(type.toLowerCase(), id, f); } hand.whose = ''; }
++  }, [type, points] as const);
++}
+diff --git a/ui/tests/lib-base.spec.ts b/ui/tests/lib-base.spec.ts
+index 8faac122..46ad11a6 100644
+--- a/ui/tests/lib-base.spec.ts
++++ b/ui/tests/lib-base.spec.ts
+@@ -131,7 +131,7 @@ for (const theme of THEMES) test(`${theme}, tables: tick, open, edit, take a col
+     const row = '#pick-rows tbody tr:nth-child(2)', rest = await look(`${row} > th`), tick = await look(`${row} input`, '::before'); await page.locator(`${row} input`).check(); await page.mouse.move(0, 0);
+     expect(await look(`${row} > th`), at).not.toBe(rest); expect(await look(`${row} input`, '::before'), at).not.toBe(tick); await expect(page.locator('#pick-rows [data-el="acts"] > [data-el="said"]')).toHaveText('3 ticked');
+     // what is below a row opens, and its arrow turns. The part writes how wide its box is one frame after a change of it, so the test waits for that
+-    await page.locator('#open-rows [value="312"]').click(); await expect(page.getByText('The kiosk has no key')).toBeVisible(); await page.setViewportSize({ width: 390, height: 900 });
++    await page.locator('#open-rows [value="312"]').click(); await page.mouse.move(0, 0); /* or the arrow is asked for the contrast of words with the hand on it: in WebKit it stays there now and then */ await expect(page.getByText('The kiosk has no key')).toBeVisible(); await page.setViewportSize({ width: 390, height: 900 });
+     await expect.poll(() => page.locator('#open-rows [data-inner]').first().evaluate(e => { const p = e.querySelector('p')!; return [p.scrollWidth - p.clientWidth, p.getBoundingClientRect().height > 30]; }), `${at}: what is below a row takes a second line on a phone, and nothing of it is cut`).toEqual([0, true]); await page.setViewportSize({ width: 1024, height: 900 });
+     // two cells on, and Enter opens the field, which lies over the words of its cell with a ground of its own
+     await page.locator('#cells-to-edit [data-row="rye"] > th').focus(); for (const key of ['ArrowRight', 'ArrowRight', 'Enter']) await page.keyboard.press(key); const field = page.locator('#cells-to-edit tbody input'); await expect(field).toBeFocused();
+diff --git a/ui/tests/lib-cells-to-edit.spec.ts b/ui/tests/lib-cells-to-edit.spec.ts
+index 97701432..bafdb0bd 100644
+--- a/ui/tests/lib-cells-to-edit.spec.ts
++++ b/ui/tests/lib-cells-to-edit.spec.ts
+@@ -54,7 +54,7 @@ test('a wrong value is not taken: the cell stays open and says why, over the pag
+   // it hangs at the cell, and what scrolls does not cut it
+   const [hung, of] = [(await error(page).boundingBox())!, (await cell(page, 'rye', 'price').boundingBox())!]; expect(Math.round(hung.y - of.y - of.height)).toBe(4);
+   // leaving does not throw it away; another cell waits until this one is right
+-  await page.locator('#after').click(); await expect(field(page)).toHaveValue('cheap'); await cell(page, 'spelt', 'price').click(); expect(await at(page)).toBe('rye price open'); await press(page, ['Tab', 'rye price open']); await page.keyboard.press('Control+a'); await page.keyboard.type('5'); await expect(error(page)).toBeVisible(); await page.keyboard.type('.50'); await expect(error(page)).toBeHidden(); await expect(field(page)).not.toHaveAttribute('aria-invalid'); await press(page, ['Enter', 'spelt price']); expect(await values(page)).toEqual(['rye price: 5.40 > 5.50']);
++  await page.locator('#after').click(); await expect(field(page)).toHaveValue('cheap'); /* over the words, which hang 4 px down in this cell: in WebKit they lie on its middle */ await cell(page, 'spelt', 'price').click({ position: { x: 10, y: 2 } }); expect(await at(page)).toBe('rye price open'); await press(page, ['Tab', 'rye price open']); await page.keyboard.press('Control+a'); await page.keyboard.type('5'); await expect(error(page)).toBeVisible(); await page.keyboard.type('.50'); await expect(error(page)).toBeHidden(); await expect(field(page)).not.toHaveAttribute('aria-invalid'); await press(page, ['Enter', 'spelt price']); expect(await values(page)).toEqual(['rye price: 5.40 > 5.50']);
+ });
+ test('the app says no: with its own words, without words, and to opening', async ({ page }) => {
+   await open(page, PAGE, { css: CSS, app: 'root.addEventListener("partchange", e => { if (e.detail.value === "9.00") { e.preventDefault(); e.detail.cell.querySelector("input").setCustomValidity("Not more than 8.00"); } if (e.detail.value === "8.00" || e.detail.open && e.detail.row === "oat") e.preventDefault(); });' });
+diff --git a/ui/tests/lib-commands.spec.ts b/ui/tests/lib-commands.spec.ts
+index 745ef167..c1067c33 100644
+--- a/ui/tests/lib-commands.spec.ts
++++ b/ui/tests/lib-commands.spec.ts
+@@ -104,12 +104,13 @@ test('the app writes the commands again while it is open: the same one is marked
+ test('the opener is drawn again while it is open: the focus goes to the new one', async ({ page }) => {
+   await open(page, HTML.replace('data-opens="commands"', 'data-opens="commands" id="way"'), { css: CSS, app: "root.addEventListener('partchange', e => { if (e.detail.open === undefined) window.where = root.activeElement.id; });" }); await page.locator('#way').click(); await page.evaluate(() => { const old = (window as any).one('#way'); old.replaceWith(old.cloneNode(true)); }); await page.keyboard.press('Enter'); await expect(box(page)).toBeHidden(); expect(await at(page)).toBe('way'); expect(await page.evaluate(() => (window as any).where), 'before the command runs').toBe('way');
+ });
+-test('the place: high up and always there, never out of the window, and the list scrolls to what is marked with the name of its group', async ({ page }) => {
++test('the place: high up and always there, never out of the window, and the list scrolls to what is marked with the name of its group', async ({ page, browserName }) => {
++  const whole = browserName === 'webkit' ? .95 : .97; // at the end of a list WebKit stands at a whole px, and the list and what is in it are rounded each: 1.4 px of the 30 of a row
+   const many = Array.from({ length: 40 }, (_, i) => `<button type="button" data-el="option" value="${i}"><span data-el="word">Page ${i}</span></button>`).join('');
+   for (const [width, height] of [[1440, 900], [1024, 700], [390, 700], [320, 480], [700, 340]]) {
+     await page.setViewportSize({ width, height }); await open(page, HTML.replace('<a data-el="option"', `${many}<a data-el="option"`), { css: CSS }); await page.keyboard.press('Control+k'); const b = (await box(page).boundingBox())!;
+     expect(b.x).toBeGreaterThanOrEqual(8); expect(b.x + b.width).toBeLessThanOrEqual(width - 8); expect(b.y + b.height).toBeLessThanOrEqual(height - 8); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+-    if (height > 360) { await page.keyboard.press('ArrowUp'); await expect(now(page)).toBeInViewport({ ratio: .97 }); await expect(field(page)).toBeInViewport({ ratio: 1 }); await page.keyboard.press('ArrowDown'); expect(await page.locator('[data-el="list"]').evaluate(e => e.scrollTop)).toBe(0); }
++    if (height > 360) { await page.keyboard.press('ArrowUp'); await expect(now(page)).toBeInViewport({ ratio: whole }); await expect(field(page)).toBeInViewport({ ratio: 1 }); await page.keyboard.press('ArrowDown'); expect(await page.locator('[data-el="list"]').evaluate(e => e.scrollTop)).toBe(0); }
+     await page.keyboard.type('customers'); expect((await box(page).boundingBox())!.y, 'the field does not move').toBe(b.y);
+   }
+ });
+diff --git a/ui/tests/lib-compare.spec.ts b/ui/tests/lib-compare.spec.ts
+index 656155b4..85f3a67f 100644
+--- a/ui/tests/lib-compare.spec.ts
++++ b/ui/tests/lib-compare.spec.ts
+@@ -1,6 +1,8 @@
+ // Compare on the bare markup: two pictures of different size lie on each other, a line between them that goes by key, by press, by mouse and by finger, the names, and nearer (zoom.js).
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { tap } from './lib-bare';
++import { fingers } from './finger';
+ import { bare, open, told } from './desk-page';
+ 
+ const PART = bare('compare').replace('data-el="compare"', 'data-el="compare" id="part"'), CSS = '#host { width: 420px } button { min-width: 44px; min-height: 44px } [data-el="second"] { background: #fff }';
+@@ -60,12 +62,11 @@ test('nearer, the mouse moves the picture beside the line, and the line at the l
+   await page.mouse.move(...await spot(page, .5)); await page.mouse.down(); await page.mouse.move(...await spot(page, .3), { steps: 4 }); await page.mouse.up(); expect(+await value(page)).toBeCloseTo(30, -.5); expect((await boxes(page)).first.x).toBeCloseTo(now.first.x, 0);
+ });
+ test('by finger: to the side it is the line, up and down it is the page, and two fingers come nearer', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: `${CSS} body { height: 3000px }`, app: LISTEN }); const cdp = await context.newCDPSession(page), [x, y] = await spot(page, .5);
+-  const touch = (type: string, ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: `${CSS} body { height: 3000px }`, app: LISTEN }); const touch = await fingers(page), [x, y] = await spot(page, .5);
+   for (const near of [false, true]) {
+     if (near) await press(page, 'Larger'); await page.evaluate(() => { scrollTo(0, 0); }); await heard(page); const was = await value(page);
+     await touch('touchStart', [x + 60, y + 60]); for (let i = 1; i <= 8; i++) await touch('touchMove', [x + 60 + i, y + 60 - i * 12]); await touch('touchEnd'); await expect.poll(() => page.evaluate(() => scrollY), `the page scrolls, near: ${near}`).toBeGreaterThan(40); expect(await value(page)).toBe(was); expect(await heard(page)).toEqual([]);
+-    await page.waitForTimeout(400); /* the page runs on for a moment */ await page.evaluate(() => { scrollTo(0, 0); }); await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) await touch('touchMove', [x + i * 12, y + i]); await touch('touchEnd'); expect(+await value(page), 'to the side').toBeGreaterThan(65); expect(await page.evaluate(() => scrollY)).toBe(0); await page.touchscreen.tap(x, y); expect(+await value(page), 'a tap').toBeCloseTo(50, -.5);
++    await page.waitForTimeout(400); /* the page runs on for a moment */ await page.evaluate(() => { scrollTo(0, 0); }); await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) await touch('touchMove', [x + i * 12, y + i]); await touch('touchEnd'); expect(+await value(page), 'to the side').toBeGreaterThan(65); expect(await page.evaluate(() => scrollY)).toBe(0); await tap(page, { x, y }); expect(+await value(page), 'a tap').toBeCloseTo(50, -.5);
+   }
+   await page.keyboard.press('0'); await touch('touchStart', [x - 30, y], [x + 30, y]); for (let i = 1; i <= 6; i++) await touch('touchMove', [x - 30 - i * 5, y - i * 2], [x + 30 + i * 5, y - i * 2]); await touch('touchEnd'); expect(parseInt((await size(page))!)).toBeGreaterThan(190); expect(+await value(page), 'the line stays').toBeCloseTo(50, -.5); expect(await page.evaluate(() => scrollY)).toBe(0); await context.close();
+ });
+diff --git a/ui/tests/lib-docs.spec.ts b/ui/tests/lib-docs.spec.ts
+index 8f4dba6f..0e059c31 100644
+--- a/ui/tests/lib-docs.spec.ts
++++ b/ui/tests/lib-docs.spec.ts
+@@ -200,7 +200,7 @@ test('an example whose style sheet comes late gets its height, and no browser sa
+   await page.goto(`${SITE}parts/link.html`);
+   for (const frame of await page.locator('.example iframe').all()) {
+     await frame.scrollIntoViewIfNeeded();
+-    await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => { const html = f.contentDocument!.documentElement; return +f.height > 48 && f.contentDocument!.body.offsetHeight > 0 && html.scrollHeight <= html.clientHeight; })).toBe(true);
++    await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => { const html = f.contentDocument!.documentElement; return +f.height > 48 && f.contentDocument!.body?.offsetHeight > 0 && html.scrollHeight <= html.clientHeight; })).toBe(true);
+   }
+   // what the page and its frames said is read after each test
+ });
+@@ -652,7 +652,8 @@ const LOOSE = () => {
+     }
+   }
+   const NEAR = 3, whole: Line[] = [];
+-  for (const line of lines.sort((a, b) => a.from - b.from)) { const on = whole.find(w => w.up === line.up && Math.abs(w.at - line.at) <= 1.5 && line.from <= w.to + NEAR); if (on) on.to = Math.max(on.to, line.to); else whole.push({ ...line }); }
++  // two lines that lie over each other are one within 1.5 px. Two that only touch end to end are one at the same height alone: a line of the menu took the line of the tabs beside it, 1.2 px higher, and the tab under that had nothing to meet
++  for (const line of lines.sort((a, b) => a.from - b.from)) { const on = whole.find(w => w.up === line.up && Math.abs(w.at - line.at) <= (line.from < w.to ? 1.5 : 0.5) && line.from <= w.to + NEAR); if (on) on.to = Math.max(on.to, line.to); else whole.push({ ...line }); }
+   const meets = (line: Line, end: number) => end <= NEAR || end >= (line.up ? high : wide) - NEAR || line.up && Math.abs(end - bar) <= NEAR || [...whole, ...edges].some(w => w.up !== line.up && Math.abs(w.at - end) <= NEAR && w.from <= line.at + NEAR && w.to >= line.at - NEAR);
+   // a line on the last pixels of the window: what it meets is under them. The next window, 800 px further, has all of it
+   return { many: whole.length, loose: whole.filter(line => line.up || line.at < high - 1).flatMap(line => [line.from, line.to].filter(end => !meets(line, end)).map(end => `${line.up ? 'down' : 'across'} at ${Math.round(line.at)}, its end at ${Math.round(end)}: ${line.of}`)) };
+diff --git a/ui/tests/lib-doors.spec.ts b/ui/tests/lib-doors.spec.ts
+index 8635f392..b4f0db13 100644
+--- a/ui/tests/lib-doors.spec.ts
++++ b/ui/tests/lib-doors.spec.ts
+@@ -1,6 +1,7 @@
+ // Doors on the bare markup: one is open and the others keep their names in view, beside each other or under each other; the slide; the keys, what is heard, and an app that draws it.
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { fingers } from './finger';
+ import { bare, open, told } from './desk-page';
+ 
+ const NAMES = ['Mix', 'Rest', 'Shape', 'Bake', 'Sell'], SLIDE = '[data-part="doors"] > [data-el="door"] { transition: flex-grow .4s linear, grid-template-rows .4s linear }', CSS = 'body { font: 16px/1.2 sans-serif } button { min-height: 44px; border: 0; padding: 0 8px; font: inherit } [data-el="body"] { padding: 8px } p { margin: 0 }';
+@@ -106,8 +107,8 @@ test('one in another, and in a shadow root', async ({ page }) => {
+   await page.evaluate(() => (window as any).sync((window as any).one('#part'))); await expect(name(page, 'Mix')).toHaveAttribute('aria-expanded', 'true'); await expect(name(page, 'Water')).toHaveAttribute('aria-expanded', 'true'); await name(page, 'Rest').click(); await expect(name(page, 'Mix')).toHaveAttribute('aria-expanded', 'false'); await expect(page.locator('#in [aria-expanded="true"]')).toHaveText('Water');
+ });
+ test('a touch on it scrolls the page', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 700 } }), page = await context.newPage(); await open(page, HTML(3), at(358, 'body { height: 3000px }')); const cdp = await context.newCDPSession(page), { x, y } = (await name(page, 'Rest').boundingBox())!;
+-  const touch = (type: any, ...points: number[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.length ? [{ x: x + 20, y: points[0] }] : [] });
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 700 } }), page = await context.newPage(); await open(page, HTML(3), at(358, 'body { height: 3000px }')); const hand = await fingers(page), { x, y } = (await name(page, 'Rest').boundingBox())!;
++  const touch = (type: string, ...points: number[]) => hand(type, ...points.map(y => [x + 20, y]));
+   await touch('touchStart', y + 60); for (let i = 1; i <= 8; i++) await touch('touchMove', y + 60 - i * 12); await touch('touchEnd'); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40); expect(await opened(page)).toEqual([0]); await context.close();
+ });
+ test('with no script all is there to read; axe finds nothing: beside each other, and under each other', async ({ page, browser }) => {
+diff --git a/ui/tests/lib-example.spec.ts b/ui/tests/lib-example.spec.ts
+index d89c479e..d5b6dda0 100644
+--- a/ui/tests/lib-example.spec.ts
++++ b/ui/tests/lib-example.spec.ts
+@@ -98,7 +98,7 @@ for (const theme of THEMES) test(`${theme}: the app works and can be read, by da
+   }
+   // a form that is wrong is not sent; then it is right
+   await page.getByRole('button', { name: 'New invoice' }).click(); const dialog = page.locator('#new-invoice'); await dialog.getByRole('button', { name: 'Save' }).click();
+-  await expect(dialog.locator('[data-el="errors"]')).toBeFocused(); await expect(dialog.getByText('Write the name', { exact: true })).toBeVisible(); await look(page, theme, 'the form, wrong', 8);
++  await expect(dialog.locator('[data-el="errors"]')).toBeFocused(); await expect(dialog.getByText('Write the name', { exact: true })).toBeVisible(); await page.mouse.move(380, 830); /* the dialog grows: in WebKit the hand is still on the button then, and in Chromium beside it */ await look(page, theme, 'the form, wrong', 8);
+   await dialog.getByLabel('Customer', { exact: true }).fill('Night Shop'); await dialog.getByLabel('Price').fill('12.5'); await page.keyboard.press('Enter'); await expect(dialog).toBeHidden(); await expect(note('Invoice 1059 is saved')).toBeVisible(); await expect(count).toHaveText('17 of 17 invoices'); await expect(rows.first()).toContainText('Night Shop'); await expect(rows.first()).toContainText('12.50');
+   // at a desk: find, filter, and take the filter away
+   await page.setViewportSize({ width: 1440, height: 900 }); const find = page.getByRole('searchbox', { name: 'Find an invoice' });
+diff --git a/ui/tests/lib-find.spec.ts b/ui/tests/lib-find.spec.ts
+index 3510f1ff..8b93d8e0 100644
+--- a/ui/tests/lib-find.spec.ts
++++ b/ui/tests/lib-find.spec.ts
+@@ -45,7 +45,7 @@ for (const shadow of [false, true]) test.describe(shadow ? 'in a shadow root' :
+     const more = page.locator('[data-el="more"]'), list = page.locator('[data-el="list"]');
+     await expect(rows(page)).toHaveCount(30); await expect(more).toHaveText('30 more');
+     await run(page, "window.first = [...$el('groups').querySelectorAll('[data-el=row]')]");
+-    await more.focus(); const top = await list.evaluate(l => l.scrollTop); expect(top).toBeGreaterThan(500);
++    await more.focus(); await drawnAfter(page, 0); const top = await list.evaluate(l => l.scrollTop); expect(top).toBeGreaterThan(500);
+     await page.keyboard.press('Enter');
+     await expect(rows(page)).toHaveCount(60); await expect(more).toBeFocused();
+     expect(await list.evaluate(l => l.scrollTop)).toBe(top);
+@@ -190,7 +190,7 @@ test('30 more that do not come: the rows, the scroll and the focus stay, the sen
+   await open(page, 'find-all', { box: 'height: 420px', data: `(() => { const d = ${MANY}, find = d.find; d.find = (w, f, limit) => window.broken ? Promise.reject(new Error()) : find(w, f, limit); return d; })()` });
+   await type(page, 'x');
+   const more = page.locator('[data-el="more"]'), list = page.locator('[data-el="list"]');
+-  await run(page, 'window.broken = true'); await more.focus(); const top = await list.evaluate(l => l.scrollTop);
++  await run(page, 'window.broken = true'); await more.focus(); await drawnAfter(page, 0); const top = await list.evaluate(l => l.scrollTop);
+   await page.keyboard.press('Enter');
+   await expect(page.locator('[data-el="trouble"]')).toHaveText('It did not load. Try again.'); await expect(rows(page)).toHaveCount(30); await expect(more).toBeFocused(); expect(await list.evaluate(l => l.scrollTop)).toBe(top);
+   await run(page, 'window.broken = false'); await page.keyboard.press('Enter');
+diff --git a/ui/tests/lib-foot-bar.spec.ts b/ui/tests/lib-foot-bar.spec.ts
+index d8858606..df818a3e 100644
+--- a/ui/tests/lib-foot-bar.spec.ts
++++ b/ui/tests/lib-foot-bar.spec.ts
+@@ -2,6 +2,7 @@
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
+ import { bare, open } from './desk-page';
++import { drawn } from './drawn';
+ 
+ const PART = bare('foot-bar'), ROWS = Array.from({ length: 50 }, (_, i) => `<p><a href="#${i}">Order ${i}</a></p>`).join('');
+ const CSS = '[data-part="foot-bar"] { background: #fff; border-top: 1px solid } [data-el="link"] { min-height: 60px } main a { display: block; min-height: 30px; } svg { width: 24px; height: 24px }';
+@@ -34,8 +35,8 @@ test('the room for the line of a phone is under the places, and is not in --foot
+   await page.setViewportSize({ width: 390, height: 600 }); await home(page, '', `${CSS} [data-part="foot-bar"] { padding-bottom: 34px }`); expect(await foot(page)).toBe('61px'); expect((await bar(page).boundingBox())!.height).toBe(95);
+ });
+ test('the last row of the page is not under it, and neither is what has the focus', async ({ page }) => {
+-  await page.setViewportSize({ width: 390, height: 600 }); await home(page); await page.evaluate(() => scrollTo(0, 1e6)); const last = await page.locator('main a').last().boundingBox(), b = await bar(page).boundingBox(); expect(last!.y + last!.height).toBeLessThanOrEqual(b!.y);
+-  await page.evaluate(() => scrollTo(0, 0)); await page.locator('main a').first().focus(); for (let i = 0; i < 49; i++) { await page.keyboard.press('Tab'); const over = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom > document.querySelector('[data-part="foot-bar"]')!.getBoundingClientRect().top); expect(over, `row ${i + 1}`).toBe(false); }
++  await page.setViewportSize({ width: 390, height: 600 }); await home(page); await page.evaluate(() => scrollTo(0, 1e6)); await drawn(page); const last = await page.locator('main a').last().boundingBox(), b = await bar(page).boundingBox(); expect(last!.y + last!.height).toBeLessThanOrEqual(b!.y);
++  await page.evaluate(() => scrollTo(0, 0)); await page.locator('main a').first().focus(); for (let i = 0; i < 49; i++) { await page.keyboard.press('Tab'); /* WebKit scrolls a moment after the focus came */ await drawn(page); const over = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom > document.querySelector('[data-part="foot-bar"]')!.getBoundingClientRect().top); expect(over, `row ${i + 1}`).toBe(false); }
+ });
+ test('a floating button stands over it', async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 600 }); await open(page, `${PART}${bare('floating-button')}`, { css: CSS }); await expect.poll(() => foot(page)).toBe('61px'); const f = await page.locator('[data-part="floating-button"]').boundingBox(), b = await bar(page).boundingBox(); expect(Math.round(b!.y - f!.y - f!.height)).toBe(16);
+diff --git a/ui/tests/lib-front-seeds.spec.ts b/ui/tests/lib-front-seeds.spec.ts
+index da780d3d..60b22560 100644
+--- a/ui/tests/lib-front-seeds.spec.ts
++++ b/ui/tests/lib-front-seeds.spec.ts
+@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
+ import { drawnAfter, fontsHere } from './drawn';
+ import { FEW } from './looks';
+ 
+-test.describe.configure({ timeout: 90_000 });
++// 200 pictures of a page 6,200 px high: in WebKit on GitHub 30 to 80 s, and once more than 90
++test.describe.configure({ timeout: process.env.UI_WEBKIT ? 180_000 : 90_000 });
+ const FILE = FEW;
+ test.use({ viewport: { width: 390, height: 844 } });
+ test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); });
+diff --git a/ui/tests/lib-handles.spec.ts b/ui/tests/lib-handles.spec.ts
+index 7257067a..97817ef2 100644
+--- a/ui/tests/lib-handles.spec.ts
++++ b/ui/tests/lib-handles.spec.ts
+@@ -1,6 +1,7 @@
+ // A box with handles on the bare markup: moved, sized and turned by hand, by key, by number and by single presses; the numbers are right at each size of the work; a handle is as large to the finger at each of them; a crop frame.
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { fingers } from './finger';
+ import { bare, open } from './desk-page';
+ 
+ const PART = bare('handles').replace('data-el="handles"', 'data-el="handles" id="part"'), CSS = 'body { margin: 0 } #host { width: 420px } [data-part="stage"] { --stage-high: 420px } button { min-width: 44px; min-height: 44px } [data-el="view"] { background: #ddd } [data-el="grips"] > * { background: rgb(0 0 200 / .3) }', LONG = `${CSS} #host { padding: 60px 0 3000px }`;
+@@ -47,7 +48,7 @@ test('a side changes one number, and what is on the other side stays; also turne
+ test('turned by hand: the handle stays under it, round the middle; with Shift by 15', async ({ page }) => {
+   await open(page, box({ ...plain, high: 200 }), { css: CSS }); const [cx, cy] = await middle(page, '[data-el="box"]'), [x, y] = await middle(page, '[data-el="turn"]'), far = Math.hypot(x - cx, y - cy); expect(y, 'over it').toBeLessThan(cy); expect(Math.abs(x - cx)).toBeLessThan(1);
+   const to = async (deg: number) => { const a = (deg - 90) * Math.PI / 180; await page.mouse.move(cx + far * Math.cos(a), cy + far * Math.sin(a), { steps: 3 }); }; await page.mouse.move(x, y); await page.mouse.down(); await to(40); expect((await is(page)).turn).toBe(40); const h = await middle(page, '[data-el="turn"]'), a = -50 * Math.PI / 180; expect(h[0]).toBeCloseTo(cx + far * Math.cos(a), 0); expect(h[1]).toBeCloseTo(cy + far * Math.sin(a), 0);
+-  await to(350); expect((await is(page)).turn, 'never under 0').toBe(350); await page.keyboard.down('Shift'); await to(97); expect((await is(page)).turn).toBe(90); await page.keyboard.up('Shift'); await page.mouse.up(); const m = await middle(page, '[data-el="box"]'); expect(m[0]).toBeCloseTo(cx, 0); expect(m[1]).toBeCloseTo(cy, 0); expect((await heard(page)).length).toBe(1); await expect(number(page, 'Turn in degrees')).toHaveValue(String((await is(page)).turn));
++  await to(350); expect((await is(page)).turn, 'never under 0').toBe(350); await page.keyboard.down('Shift'); await to(96); /* not 97: WebKit gives the hand in whole px, and here one px is 0.6 of a degree */ expect((await is(page)).turn).toBe(90); await page.keyboard.up('Shift'); await page.mouse.up(); const m = await middle(page, '[data-el="box"]'); expect(m[0]).toBeCloseTo(cx, 0); expect(m[1]).toBeCloseTo(cy, 0); expect((await heard(page)).length).toBe(1); await expect(number(page, 'Turn in degrees')).toHaveValue(String((await is(page)).turn));
+   // at the right edge it has no room at that side: in the hand the handle stays the same one, and when it is let go it takes a side that has room
+   await put(page, { x: 400, y: 300, wide: 200, high: 200, turn: 0 }); await zoom(page, { zoom: 2, x: 1, y: .47 }); const [ax, ay] = await middle(page, '[data-el="box"]'), [bx, by] = await middle(page, '[data-el="turn"]'); await page.mouse.move(bx, by); await page.mouse.down(); await page.mouse.move(ax + (ay - by), ay, { steps: 4 }); expect((await is(page)).turn).toBe(90); await expect(grip(page, 'turn')).toHaveAttribute('data-side', 'top'); await page.mouse.up(); await expect(grip(page, 'turn')).not.toHaveAttribute('data-side', 'top');
+ });
+@@ -73,27 +74,28 @@ test('all by key: the arrows, with Shift the size, R turns it; the size of the w
+   expect((await heard(page)).length).toBe(11); expect(await page.evaluate(() => (window as any).free), 'no key is left to the page').toEqual([]); expect(await page.evaluate(() => scrollY)).toBe(0); await page.keyboard.press('+'); expect(await page.locator('[data-el="size"]').textContent()).toBe('150 %'); await zoom(page, { zoom: 3 }); const y = () => page.evaluate(() => { const w = window as any; return w.lib.stage.placeOf(w.one('[data-part="stage"]')).y; }), was = await y(); await page.keyboard.press('ArrowDown'); expect(await y(), 'the arrows are the box\'s').toBe(was); await page.keyboard.press('0'); expect(await page.locator('[data-el="size"]').textContent()).toBe('100 %');
+   await expect(page.locator('[data-el="told"]')).toHaveText(/^The note on the ticket: 200 from the left, 310 from the top, 200 by 160, turned 355 degrees$/); await expect(page.locator('[data-el="told"]')).toHaveAttribute('role', 'status');
+ });
+-test('Escape gives back what the hand did, and the app can say no', async ({ page }) => {
+-  await open(page, box(plain), { css: CSS }); const [x, y] = await middle(page, '[data-way="right"]'); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 30, y, { steps: 3 }); await expect(page.locator('[data-el="box"]')).toHaveAttribute('data-held', ''); expect((await is(page)).wide).toBeGreaterThan(200); await page.keyboard.press('Escape'); expect(await is(page)).toEqual(plain); await page.mouse.move(x + 50, y); await page.mouse.up(); expect(await is(page)).toEqual(plain); expect(await heard(page)).toEqual([]); await expect(page.locator('[data-el="box"]')).not.toHaveAttribute('data-held'); expect(await page.locator('[data-el="box"]').evaluate(e => [e.matches(':focus'), e.matches(':focus-visible')]), 'a hand gives the focus, and not its mark').toEqual([true, false]);
++test('Escape gives back what the hand did, and the app can say no', async ({ page, browserName }) => {
++  await open(page, box(plain), { css: CSS }); const [x, y] = await middle(page, '[data-way="right"]'); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 30, y, { steps: 3 }); await expect(page.locator('[data-el="box"]')).toHaveAttribute('data-held', ''); expect((await is(page)).wide).toBeGreaterThan(200); const mark = () => page.locator('[data-el="box"]').evaluate(e => [e.matches(':focus'), e.matches(':focus-visible')]); expect(await mark(), 'a hand gives the focus, and not its mark').toEqual([true, false]); await page.keyboard.press('Escape'); expect(await is(page)).toEqual(plain); await page.mouse.move(x + 50, y); await page.mouse.up(); expect(await is(page)).toEqual(plain); expect(await heard(page)).toEqual([]); await expect(page.locator('[data-el="box"]')).not.toHaveAttribute('data-held'); expect(await mark(), 'after a key WebKit shows the mark, whatever gave the focus').toEqual([true, browserName === 'webkit']);
+   await page.mouse.click(...await middle(page, '[data-el="grips"]')); await heard(page); expect(await is(page), 'a press alone moves nothing').toEqual(plain); await drag(page, '[data-el="grips"]', 2, 1); expect(await is(page), 'nor a hand that trembles').toEqual(plain);
+   await page.evaluate(() => (window as any).root.addEventListener('partchange', (e: any) => { if (e.detail.box) e.preventDefault(); })); await drag(page, '[data-way="right"]', 30, 0); expect(await is(page)).toEqual(plain); await number(page, 'Width').fill('90'); await number(page, 'Width').press('Tab'); expect(await is(page)).toEqual(plain); await expect(number(page, 'Width')).toHaveValue('200');
+ });
+-test('a handle is 44 px to the finger at each size of the work, round a large box, a small one and at each corner, straight and turned; no two lie on each other', async ({ page }) => {
+-  await open(page, box(plain), { css: CSS }); const ways = ['top left', 'top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left', 'turn'];
++test('a handle is 44 px to the finger at each size of the work, round a large box, a small one and at each corner, straight and turned; no two lie on each other', async ({ page, browserName }) => {
++  // where two handles meet WebKit gives up to 2 px of the one to the next, for it puts each edge on a whole px: half a px less on each side is asked there
++  const reach = browserName === 'webkit' ? 20 : 20.5; await open(page, box(plain), { css: CSS }); const ways = ['top left', 'top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left', 'turn'];
+   for (const [what, b] of [['all of the work', { x: 0, y: 0, wide: 600, high: 840, turn: 0 }], ['small, in a corner', { x: 0, y: 0, wide: 10, high: 10, turn: 0 }], ['small, in the other corner', { x: 580, y: 820, wide: 20, high: 20, turn: 0 }], ['in the middle', plain], ['turned', { x: 240, y: 380, wide: 120, high: 80, turn: 30 }]] as const) for (const z of [1, 2, 4, 8]) {
+     await put(page, b); for (const way of ways) {
+       const x = way === 'turn' ? b.x + b.wide / 2 : way.includes('left') ? b.x : way.includes('right') ? b.x + b.wide : b.x + b.wide / 2, y = way === 'turn' || way.includes('top') ? b.y : way.includes('bottom') ? b.y + b.high : b.y + b.high / 2; await zoom(page, { zoom: z, x: x / 600, y: y / 840 });
+-      const hit = await grip(page, way).evaluate((e: any) => { const w = window as any, r = e.getBoundingClientRect(), v = w.one('[data-el="view"]').getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, at = (x: number, y: number) => x > v.x && x < v.right && y > v.y && y < v.bottom && w.root.elementFromPoint(x, y)?.closest('[data-way], [data-el="turn"]') === e;
++      const hit = await grip(page, way).evaluate((e: any, reach) => { const w = window as any, r = e.getBoundingClientRect(), v = w.one('[data-el="view"]').getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, at = (x: number, y: number) => x > v.x && x < v.right && y > v.y && y < v.bottom && w.root.elementFromPoint(x, y)?.closest('[data-way], [data-el="turn"]') === e;
+         // 20.5 and not 22: the browser rounds the edge between two neighbours to a whole px. The size itself is asked at the end. A side is long: some point of it must have that round it. A corner and the turn: their middle
+         const places = Math.max(e.offsetWidth, e.offsetHeight) > 45 ? Array.from({ length: 41 }, (_, i) => { const t = (i / 40 - .5) * (Math.max(e.offsetWidth, e.offsetHeight) - 44), a = (+w.one('[data-el="box"]').dataset.turn + (e.offsetHeight > e.offsetWidth ? 90 : 0)) * Math.PI / 180; return [cx + t * Math.cos(a), cy + t * Math.sin(a)]; }) : [[cx, cy]];
+-        return places.some(([x, y]) => at(x, y) && Array.from({ length: 12 }, (_, i) => at(x + 20.5 * Math.cos(i * Math.PI / 6), y + 20.5 * Math.sin(i * Math.PI / 6))).every(Boolean)) && Math.min(e.offsetWidth, e.offsetHeight) >= 44; });
++        return places.some(([x, y]) => at(x, y) && Array.from({ length: 12 }, (_, i) => at(x + reach * Math.cos(i * Math.PI / 6), y + reach * Math.sin(i * Math.PI / 6))).every(Boolean)) && Math.min(e.offsetWidth, e.offsetHeight) >= 44; }, reach);
+       expect(hit, `${what}, ${z * 100} %, ${way}`).toBe(true);
+     }
+   }
+ });
+ test('by finger: one on the box moves it and not the page, one beside it scrolls the page, two are the stage\'s also when the first is on the box', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, box(plain), { css: LONG }); const cdp = await context.newCDPSession(page), top = () => page.evaluate(() => scrollY);
+-  const touch = (type: string, ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }), stroke = async ([x, y]: readonly number[], dx: number, dy: number) => { await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [x + dx * i / 8, y + dy * i / 8]); await page.waitForTimeout(8); } await touch('touchEnd'); }, s = await scale(page);
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, box(plain), { css: LONG }); const touch = await fingers(page), top = () => page.evaluate(() => scrollY);
++  const stroke = async ([x, y]: readonly number[], dx: number, dy: number) => { await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [x + dx * i / 8, y + dy * i / 8]); await page.waitForTimeout(8); } await touch('touchEnd'); }, s = await scale(page);
+   await stroke(await middle(page, '[data-el="grips"]'), 10, -60); expect(await is(page)).toEqual({ ...plain, x: 200 + Math.round(10 / s), y: 300 - Math.round(60 / s) }); expect(await top()).toBe(0); await stroke(await middle(page, '[data-way="bottom"]'), 0, 40); expect((await is(page)).high).toBe(160 + Math.round(40 / s)); expect(await top()).toBe(0);
+   await put(page, plain); await heard(page); const [x, y] = await middle(page, '[data-el="grips"]'); await touch('touchStart', [x, y]); await touch('touchMove', [x + 20, y]); await touch('touchStart', [x + 20, y], [x + 60, y]); for (let i = 1; i <= 6; i++) await touch('touchMove', [x + 20 - i * 5, y], [x + 60 + i * 5, y]); expect(await is(page), 'the box goes back at once').toEqual(plain); await touch('touchEnd'); expect(await is(page), 'the box is back').toEqual(plain); expect(await heard(page)).toEqual([]); await expect.poll(() => scale(page)).toBeGreaterThan(s * 1.5); await zoom(page);
+   await put(page, { x: 0, y: 0, wide: 600, high: 840 }); await stroke([200, 200], 0, -100); await expect.poll(top, 'a box with no way to go leaves the finger to the page').toBeGreaterThan(40); await context.close();
+@@ -126,6 +128,8 @@ test('hidden, the numbers stay, and the app can write them; a work that fails fo
+   await open(page, box({ ...plain, turn: 350 }), { css: CSS }); const show = (on: boolean) => page.evaluate(on => { (window as any).one('#part').style.display = on ? '' : 'none'; }, on), again = () => page.evaluate(() => { const w = window as any; w.lib.core?.sync?.(w.one('#part')); w.one('#part').querySelector('[data-number]').setAttribute('min', '1'); });
+   await show(false); await page.waitForTimeout(80); await again(); await page.waitForTimeout(80); expect(await is(page)).toEqual({ ...plain, turn: 350 }); await put(page, { x: 100 }); expect(await is(page)).toEqual({ ...plain, x: 100, turn: 350 }); await show(true); await page.waitForTimeout(80); expect(await is(page)).toEqual({ ...plain, x: 100, turn: 350 }); await expect(number(page, 'From the left')).toHaveValue('100');
+   await show(false); await put(page, { x: 5000, turn: 0 }); await show(true); await expect.poll(async () => (await is(page)).x, 'and fits when it is seen').toBe(400); await put(page, plain);
++  // hidden, written and shown again before a picture came: no observer of a size hears of that
++  await page.evaluate(() => { const w = window as any, part = w.one('#part'); part.style.display = 'none'; w.lib.handles.put(w.one('[data-el="box"]'), { x: 5000 }); part.style.display = ''; }); await expect.poll(async () => (await is(page)).x, 'and in one task').toBe(400); await put(page, plain);
+   const size = (wide: number, high: number) => page.evaluate(([w, h]) => { const i = (window as any).one('[data-el="work"] > *'); i.width = w; i.height = h; }, [wide, high]); await size(24, 24); await expect.poll(async () => (await is(page)).wide).toBeLessThan(25); await size(600, 840); await expect.poll(() => is(page)).toEqual(plain);
+ });
+ test('a box that comes later, goes, comes back or takes another place works, and one is always on', async ({ page }) => {
+diff --git a/ui/tests/lib-huge-table.spec.ts b/ui/tests/lib-huge-table.spec.ts
+index fa6eb727..1141beb2 100644
+--- a/ui/tests/lib-huge-table.spec.ts
++++ b/ui/tests/lib-huge-table.spec.ts
+@@ -60,7 +60,7 @@ test('a small step asks for nothing, and a row that is there stays the same', as
+ });
+ test('a screen reader gets the number of the list and of each row, with the head as row 1', async ({ page }) => {
+   await start(page); const is = () => page.evaluate(() => { const { one, root } = window as any; return { count: one('#grid').getAttribute('aria-rowcount'), head: one('thead tr').getAttribute('aria-rowindex'), wrong: [...root.querySelectorAll('#rows tr')].filter((e: any) => +e.getAttribute('aria-rowindex') !== 10002 - +e.querySelector('th').textContent.replace('Customer ', '')).length }; });
+-  expect(await is()).toEqual({ count: '10001', head: '1', wrong: 0 }); await tick(page, 9999).focus(); await to(page, 200000); expect(await is()).toEqual({ count: '10001', head: '1', wrong: 0 });
++  expect(await is()).toEqual({ count: '10001', head: '1', wrong: 0 }); await tick(page, 9999).focus(); /* WebKit scrolls to it a moment later, and would take the next line back */ await drawn(page); await to(page, 200000); expect(await is()).toEqual({ count: '10001', head: '1', wrong: 0 });
+   const cdp = await page.context().newCDPSession(page).catch(() => null);
+   if (cdp) { const { nodes } = await cdp.send('Accessibility.getFullAXTree'), rows = nodes.filter((n: any) => !n.ignored && n.role?.value === 'row'); expect(rows.length, 'the room that is kept is no row').toBe(await page.locator('tr').count()); }
+   await run(page, "window.list = window.list.slice(0, 40); window.showRows(one('#huge'), 40);"); expect((await is()).count).toBe('41'); expect((await seen(page)).last).toBe(9961);
+diff --git a/ui/tests/lib-number-field.spec.ts b/ui/tests/lib-number-field.spec.ts
+index 6a31ae8e..c8516509 100644
+--- a/ui/tests/lib-number-field.spec.ts
++++ b/ui/tests/lib-number-field.spec.ts
+@@ -2,6 +2,7 @@
+ // Read: www.w3.org/WAI/ARIA/apg/patterns/spinbutton/
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { tap } from './lib-bare';
+ import { bare, open, told } from './desk-page';
+ 
+ let errors: string[] = [];
+@@ -106,12 +107,12 @@ test('it is a field: a wrong number shows its error, nobody changes what was typ
+   await press(page, LESS).click(); await expect(boxes(page)).toHaveValue('12'); await expect(error).toBeHidden(); await expect(boxes(page)).toHaveAttribute('aria-invalid', 'false');
+ });
+ test('a wheel over the number that has the focus scrolls the page and leaves the number', async ({ page }) => {
+-  await open(page, `${bare('number-field')}<div style="height: 3000px"></div>`); await boxes(page).focus(); await boxes(page).hover(); await page.evaluate(() => { const w = window as any, seen = new Set<string>(); const look = () => { const c = new MessageChannel(); c.port1.onmessage = () => { seen.add(String(w.one('#boxes').readOnly)); w.drawn = [...seen]; }; c.port2.postMessage(0); requestAnimationFrame(look); }; requestAnimationFrame(look); }); for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 5);
++  await open(page, `${bare('number-field')}<div style="height: 3000px"></div>`); await boxes(page).focus(); await boxes(page).hover(); await page.evaluate(() => { const w = window as any, seen = new Set<string>(), probe = document.body.appendChild(document.createElement('i')); probe.style.cssText = 'position: fixed; height: 1px'; /* asked by an observer of a size: it is heard after all that a frame does and before it is drawn. A message after the frame can come behind the next wheel */ new ResizeObserver(() => { seen.add(String(w.one('#boxes').readOnly)); w.drawn = [...seen]; }).observe(probe); let n = 0; const look = () => { probe.style.width = `${1 + n++ % 2}px`; requestAnimationFrame(look); }; requestAnimationFrame(look); }); for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 5);
+   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20); await expect(boxes(page)).toHaveValue('3'); await expect(boxes(page)).toBeEditable(); expect(await page.evaluate(() => (window as any).drawn), 'no picture is drawn with it read only').toEqual(['false']); expect(await at(page)).toBe('boxes');
+ });
+ test('with a mouse the focus goes to the number; with a finger it stays where it was, so no keyboard comes up', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true }), page = await context.newPage(); await open(page, bare('number-field'));
+-  await press(page, MORE).tap(); await expect(boxes(page)).toHaveValue('4'); expect(await at(page)).toBe(''); await load(page).focus(); await press(page, MORE).tap(); await expect(boxes(page)).toHaveValue('5'); expect(await at(page)).toBe('load');
++  const context = await browser.newContext({ hasTouch: true }), page = await context.newPage(); await open(page, bare('number-field')); const more = (await press(page, MORE).boundingBox())!, finger = () => tap(page, { x: more.x + more.width / 2, y: more.y + more.height / 2 });
++  await finger(); await expect(boxes(page)).toHaveValue('4'); expect(await at(page)).toBe(''); await load(page).focus(); await finger(); await expect(boxes(page)).toHaveValue('5'); expect(await at(page)).toBe('load');
+   await press(page, MORE).click(); expect(await at(page)).toBe('boxes'); await page.keyboard.press('ArrowUp'); await expect(boxes(page)).toHaveValue('7'); await context.close();
+ });
+ test('the app says no; with data-controlled the library writes nothing; read only stays; a key with Ctrl or Shift is the browser\'s', async ({ page }) => {
+diff --git a/ui/tests/lib-page-strip.spec.ts b/ui/tests/lib-page-strip.spec.ts
+index 958e26b7..b66d5cf3 100644
+--- a/ui/tests/lib-page-strip.spec.ts
++++ b/ui/tests/lib-page-strip.spec.ts
+@@ -1,6 +1,8 @@
+ // Page strip on the bare markup: six pages, of which one is ticked. By single presses, by key, by mouse and by finger; what is said; what the app hears, and an app that says no, late or at once, or draws the pages again; the way back; 200 pages.
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { fingers } from './finger';
++import { tap } from './lib-bare';
+ import { bare, open, told } from './desk-page';
+ 
+ const PART = bare('page-strip').replace('data-el="page-strip"', 'data-el="page-strip" id="strip"'), CSS = 'body { margin: 0 } #host { width: 330px } button { min-width: 0; padding: 0 6px } [data-el="grip"] { width: 44px; height: 44px; background: #ddd }';
+@@ -60,9 +62,9 @@ test('near the edge of the window the page scrolls while one drags', async ({ pa
+   await page.setViewportSize({ width: 400, height: 330 }); await start(page, { css: `${CSS} #host { padding-bottom: 600px }`, app: `const list = one('[data-el="list"]'), first = list.children[1]; for (let i = 7; i <= 12; i++) { const page = first.cloneNode(true); page.dataset.value = String(i); list.append(page); }` }); const b = await box(page, 1); await page.mouse.move(b.x + 40, b.y + 40); await page.mouse.down(); await page.mouse.move(b.x + 60, 322, { steps: 4 }); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20); await expect.poll(async () => { const one = await box(page, 12); return one.y + one.height; }, 'all of the pages are in view').toBeLessThanOrEqual(331); await page.mouse.up(); expect((await order(page)).indexOf('a'), 'where the pointer is now, though it did not move').toBeGreaterThan(7);
+ });
+ test('by finger: a page is for the scroll, and its grip takes it', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 500 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await start(page, { css: `${CSS} #host { padding-bottom: 3000px }` }); const cdp = await context.newCDPSession(page), touch = (type: string, ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 500 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await start(page, { css: `${CSS} #host { padding-bottom: 3000px }` }); const touch = await fingers(page);
+   const stroke = async (x: number, y: number, dx: number, dy: number) => { await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [x + dx * i / 8, y + dy * i / 8]); await page.waitForTimeout(12); } await touch('touchEnd'); };
+-  const grip = (await page.locator('[data-el="grip"]').nth(3).boundingBox())!, to = await box(page, 1); await stroke(grip.x + 22, grip.y + 22, to.x + 10 - grip.x - 22, to.y + 60 - grip.y - 22); expect(await order(page)).toBe('dabcef'); expect(await page.evaluate(() => scrollY)).toBe(0); await page.waitForTimeout(100); await page.touchscreen.tap(to.x + 30, to.y + 30); expect(await ticks(page), 'the next tap is one').toBe('dc');
++  const grip = (await page.locator('[data-el="grip"]').nth(3).boundingBox())!, to = await box(page, 1); await stroke(grip.x + 22, grip.y + 22, to.x + 10 - grip.x - 22, to.y + 60 - grip.y - 22); expect(await order(page)).toBe('dabcef'); expect(await page.evaluate(() => scrollY)).toBe(0); await page.waitForTimeout(100); await tap(page, { x: to.x + 30, y: to.y + 30 }); expect(await ticks(page), 'the next tap is one').toBe('dc');
+   const b = await box(page, 5); await stroke(b.x + 30, b.y + 40, 0, -120); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50); expect(await order(page)).toBe('dabcef'); expect(await said(page), 'nobody took it').toBe('2 of 6 ticked'); await context.close();
+ });
+ test('a turn goes on in its way, and does not spin back', async ({ page }) => {
+diff --git a/ui/tests/lib-picked-card.spec.ts b/ui/tests/lib-picked-card.spec.ts
+index 51b91bb2..b6a1471a 100644
+--- a/ui/tests/lib-picked-card.spec.ts
++++ b/ui/tests/lib-picked-card.spec.ts
+@@ -36,7 +36,7 @@ for (const shadow of [false, true]) test.describe(shadow ? 'in a shadow root' :
+   test('a choice gives the focus to the card, with its name and its words, and the page does not move; the way back closes it and gives the focus to where it came from', async ({ page }) => {
+     await open(page, { shadow });
+     await page.setViewportSize({ width: 400, height: 160 }); // the card is below the window
+-    await page.locator('#oak').focus();
++    await page.locator('#oak').focus(); await drawnAfter(page, 0); // WebKit scrolls to it a moment later
+     const top = await run(page, 'scrollY');
+     await page.keyboard.press('Enter');
+     expect(await focused(page)).toBe('card');
+diff --git a/ui/tests/lib-signature.spec.ts b/ui/tests/lib-signature.spec.ts
+index da9653d4..c4b4cf68 100644
+--- a/ui/tests/lib-signature.spec.ts
++++ b/ui/tests/lib-signature.spec.ts
+@@ -1,13 +1,16 @@
+ // Signature on the bare markup: drawn by mouse and by finger, typed with no drawing, cleared; the picture that the app gets; and that the library keeps and sends nothing.
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { tap } from './lib-bare';
++import { fingers } from './finger';
+ import { readFileSync } from 'node:fs';
+ import { bare, open, told } from './desk-page';
+ 
+ const PART = bare('signature').replace('data-el="signature"', 'data-el="signature" id="sign"'), CSS = 'body { margin: 0 } #host { width: 360px } [data-el="paper"] { background: #eee } [data-el="line"] { stroke-width: 4 } [data-el="words"] { font: italic 400 92px serif } [data-el="ways"] label { height: 44px }';
+ const way = (page: Page, name: string) => page.getByRole('radio', { name }), name = (page: Page) => page.getByRole('textbox', { name: 'Your name' }), clear = (page: Page) => page.getByRole('button', { name: 'Clear' });
+ const is = (page: Page) => page.evaluate(() => (window as any).lib.signature.signatureOf((window as any).one('#sign'))), heard = (page: Page) => page.locator('[data-el="told"]').textContent();
+-const draw = async (page: Page, from = [.2, .5], to = [.7, .4]) => { const b = (await page.locator('[data-el="paper"]').boundingBox())!, at = ([x, y]: number[]) => [b.x + b.width * x, b.y + b.height * y] as const; await page.mouse.move(...at(from)); await page.mouse.down(); await page.mouse.move(...at(to), { steps: 12 }); await page.mouse.up(); };
++/** A stroke, from and to a whole px, for WebKit gives the hand in those. Gives back where that is in the drawing, 600 by 300. */
++const draw = async (page: Page, from = [.2, .5], to = [.7, .4]) => { const b = (await page.locator('[data-el="paper"]').boundingBox())!, at = ([x, y]: number[]) => [Math.round(b.x + b.width * x), Math.round(b.y + b.height * y)] as const; await page.mouse.move(...at(from)); await page.mouse.down(); await page.mouse.move(...at(to), { steps: 12 }); await page.mouse.up(); return [from, to].flatMap(p => { const [x, y] = at(p); return [(x - b.x) * 600 / b.width, (y - b.y) * 300 / b.height]; }); };
+ /** The picture: its size, its type, and the colours of its corner and of its ink; where the ink ends, as shares. */
+ const picture = (page: Page, options = {}) => page.evaluate(async options => {
+   const blob = await (window as any).lib.signature.picture((window as any).one('#sign'), options); if (!blob) return null;
+@@ -21,7 +24,7 @@ test.beforeEach(({ page }) => { errors = []; page.on('pageerror', e => errors.pu
+ test.afterEach(() => { expect(errors).toEqual([]); });
+ 
+ test('drawn: each stroke stays, the app hears the end of each, and it is said one time', async ({ page }) => {
+-  await open(page, PART, { css: CSS }); expect(await is(page)).toEqual({ is: 'empty', words: '', path: '' }); await expect(clear(page)).toHaveAttribute('aria-disabled', 'true'); await draw(page); const one = await is(page); expect(one.is).toBe('drawn'); const n = one.path.match(/[\d.]+/g).map(Number); expect(n[0]).toBeCloseTo(120, 0); expect(n[1]).toBeCloseTo(150, 0); expect(n.at(-2)).toBeCloseTo(420, 0); expect(n.at(-1)).toBeCloseTo(120, 0); expect(one.path).toMatch(/^M[^M]*Q[^M]*L[^M]*$/);
++  await open(page, PART, { css: CSS }); expect(await is(page)).toEqual({ is: 'empty', words: '', path: '' }); await expect(clear(page)).toHaveAttribute('aria-disabled', 'true'); const [x0, y0, x1, y1] = await draw(page), one = await is(page); expect(one.is).toBe('drawn'); const n = one.path.match(/[\d.]+/g).map(Number); expect(n[0]).toBeCloseTo(x0, 0); expect(n[1]).toBeCloseTo(y0, 0); expect(n.at(-2)).toBeCloseTo(x1, 0); expect(n.at(-1)).toBeCloseTo(y1, 0); expect(one.path).toMatch(/^M[^M]*Q[^M]*L[^M]*$/);
+   expect(await told(page)).toEqual([{ of: 'sign', is: 'drawn', words: '' }]); expect(await heard(page)).toBe('A signature is drawn'); await expect(page.locator('[data-el="paper"]')).toHaveAccessibleName('A signature is drawn'); await draw(page, [.3, .3], [.3, .3]); const two = await is(page); expect(two.path.startsWith(one.path)).toBe(true); expect(two.path.match(/M/g)).toHaveLength(2); expect(await told(page)).toHaveLength(1); await page.setViewportSize({ width: 300, height: 500 }); expect((await is(page)).path, 'another width changes nothing').toBe(two.path);
+ });
+ test('typed, with the keyboard alone and no drawing: the words stand on the paper, and long ones get smaller', async ({ page }) => {
+@@ -40,9 +43,9 @@ test('the picture of typed words has all of them', async ({ page }) => {
+   await open(page, PART, { css: CSS }); await way(page, 'Type').click(); await name(page).fill('Jaguar'); const p = (await picture(page))!; expect(p.many).toBeGreaterThan(3000); for (const side of [p.left, p.right, p.top]) { expect(side).toBeGreaterThan(18); expect(side).toBeLessThan(34); } await name(page).fill('J'); expect((await picture(page))!.wide).toBeLessThan(p.wide / 2);
+ });
+ test('by finger: it draws and the page stays; when one types, a finger on the paper scrolls; one that the browser takes away leaves nothing', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 500 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: `${CSS} #host { padding-bottom: 3000px }` }); const cdp = await context.newCDPSession(page), b = (await page.locator('[data-el="paper"]').boundingBox())!, touch = (type: string, ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 500 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: `${CSS} #host { padding-bottom: 3000px }` }); const touch = await fingers(page), b = (await page.locator('[data-el="paper"]').boundingBox())!;
+   const stroke = async (last: string) => { await touch('touchStart', [b.x + 100, b.y + 150]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [b.x + 100 + i * 5, b.y + 150 - i * 14]); await page.waitForTimeout(12); } await touch(last); await page.waitForTimeout(50); };
+-  await stroke('touchEnd'); const { path } = await is(page); expect(path).toMatch(/Q/); expect(await page.evaluate(() => scrollY)).toBe(0); await stroke('touchCancel'); expect((await is(page)).path).toBe(path); await way(page, 'Type').tap(); await stroke('touchEnd'); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40); expect((await is(page)).path).toBe(path); await context.close();
++  await stroke('touchEnd'); const { path } = await is(page); expect(path).toMatch(/Q/); expect(await page.evaluate(() => scrollY)).toBe(0); await stroke('touchCancel'); expect((await is(page)).path).toBe(path); const type = (await way(page, 'Type').boundingBox())!; await tap(page, { x: type.x + type.width / 2, y: type.y + type.height / 2 }); await expect(way(page, 'Type')).toBeChecked(); await stroke('touchEnd'); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(40); expect((await is(page)).path).toBe(path); await context.close();
+ });
+ test('put() brings one back with no event, a reset empties it, and one that is off takes nothing', async ({ page }) => {
+   await open(page, `<form id="form">${PART}</form>`, { css: CSS }); await draw(page); const was = await is(page); await told(page); const put = (what?: object) => page.evaluate(what => (window as any).lib.signature.put((window as any).one('#sign'), what), what); await put({ is: 'empty' }); expect((await is(page)).is).toBe('empty'); await put(was); expect(await is(page)).toEqual(was); await put({ is: 'typed', words: 'Pedro' }); await expect(way(page, 'Type')).toBeChecked(); expect((await is(page)).is).toBe('typed'); await put(was); expect(await told(page)).toEqual([]);
+diff --git a/ui/tests/lib-stage.spec.ts b/ui/tests/lib-stage.spec.ts
+index 723ade47..539f90aa 100644
+--- a/ui/tests/lib-stage.spec.ts
++++ b/ui/tests/lib-stage.spec.ts
+@@ -1,6 +1,8 @@
+ // Stage on the bare markup: a poster that lies whole in its place, and comes nearer and moves by button, by key, by mouse, by wheel and by finger; one finger gives the page its scroll back; what the app hears; and how little a step of a hand changes in a page of many words.
+ import AxeBuilder from '@axe-core/playwright';
+ import { expect, test, type Page } from '@playwright/test';
++import { tap } from './lib-bare';
++import { fingers } from './finger';
+ import { readFileSync, readdirSync } from 'node:fs';
+ import { bare, open, told } from './desk-page';
+ 
+@@ -57,14 +59,14 @@ test('the wheel alone moves the work while there is more of it, and one that beg
+   await put(page, { zoom: 3 }); await top(); await page.mouse.move(5, 40); await page.mouse.wheel(0, 40); await expect.poll(() => scrolled(page)).toBe(40); await page.evaluate(() => { (window as any).one('#part > [data-el="view"]').dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true })); }); expect((await is(page)).y, 'the page is on its way').toBeCloseTo(.5, 3);
+ });
+ test('by finger: the page scrolls over a whole work and from the edge of a near one; in between one finger moves it, two come nearer, two taps too', async ({ browser }) => {
+-  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: LONG }); const cdp = await context.newCDPSession(page), [x, y] = await middle(page);
+-  const touch = (type: string, ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }), top = async () => { await page.waitForTimeout(400); await page.evaluate(() => { scrollTo(0, 0); }); await page.waitForTimeout(50); };
++  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 440, height: 700 } }), page = await context.newPage(); page.on('pageerror', e => errors.push(String(e))); await open(page, PART, { css: LONG }); const touch = await fingers(page), [x, y] = await middle(page);
++  const top = async () => { await page.waitForTimeout(400); await page.evaluate(() => { scrollTo(0, 0); }); await page.waitForTimeout(50); };
+   const stroke = async (dx: number, dy: number) => { await touch('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [x + dx * i / 8, y + dy * i / 8]); await page.waitForTimeout(8); } await touch('touchEnd'); };
+   await stroke(0, -100); await expect.poll(() => scrolled(page), 'over all of it').toBeGreaterThan(40); await top();
+   await put(page, { zoom: 3 }); const a = await boxes(page); await stroke(-20, -100); const b = await boxes(page); expect(b.work.y - a.work.y).toBeLessThan(-50); expect(b.work.x).toBeLessThan(a.work.x); expect(await scrolled(page), 'the page stays').toBe(0);
+   await put(page, { zoom: 3, y: 1 }); await stroke(0, -100); await expect.poll(() => scrolled(page), 'the way out: the foot of the work').toBeGreaterThan(40); await top(); expect((await boxes(page)).work.bottom).toBeCloseTo((await boxes(page)).view.bottom, 0); await stroke(0, 60); expect(await scrolled(page)).toBe(0); expect((await is(page)).y, 'and back over it').toBeLessThan(.82);
+   await put(page); await touch('touchStart', [x - 30, y], [x + 30, y]); for (let i = 1; i <= 6; i++) await touch('touchMove', [x - 30 - i * 5, y - i], [x + 30 + i * 5, y - i]); await touch('touchEnd'); expect((await is(page)).zoom).toBeGreaterThan(1.9); expect(await scrolled(page)).toBe(0); await expect.poll(() => size(page)).not.toBe('100 %');
+-  await put(page); await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); await expect.poll(() => size(page)).toBe('250 %'); await page.waitForTimeout(400); await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); await expect.poll(() => size(page)).toBe('100 %'); await context.close();
++  await put(page); await tap(page, { x, y }); await tap(page, { x, y }); await expect.poll(() => size(page)).toBe('250 %'); await page.waitForTimeout(400); await tap(page, { x, y }); await tap(page, { x, y }); await expect.poll(() => size(page)).toBe('100 %'); await context.close();
+ });
+ test('the app hears where it came to rest, puts it back, and brings another work', async ({ page }) => {
+   await open(page, PART, { css: CSS }); await page.waitForTimeout(250); expect(await told(page), 'nothing at the start').toEqual([]); await press(page, 'Larger'); await press(page, 'Larger'); await press(page, 'Down'); await expect.poll(() => page.evaluate(() => (window as any).told.length)).toBe(1); const [{ of, ...said }] = await told(page); expect(of).toBe('part'); expect(said).toEqual(await is(page)); expect(said.zoom).toBe(2); expect(said.scale).toBeCloseTo(300 / 840 * 2, 2); expect(said.y).toBeGreaterThan(.5);
+diff --git a/ui/tests/lib-waiting.spec.ts b/ui/tests/lib-waiting.spec.ts
+index 1492ee42..c68b4859 100644
+--- a/ui/tests/lib-waiting.spec.ts
++++ b/ui/tests/lib-waiting.spec.ts
+@@ -32,7 +32,7 @@ for (const shadow of [false, true]) test.describe(shadow ? 'in a shadow root' :
+     await is(page, 'done'); await expect(line(page, 'done')).toBeVisible(); await expect(line(page, 'start')).toBeHidden(); expect(await heard(page)).toEqual(['Job begins', 'Job is there']);
+   });
+   test('waiting: after a second the sign and the words; the end is heard and not seen; what loads is busy from the first moment', async ({ page }) => {
+-    await open(page, `${WAIT(' data-region="list"')}<ul id="list" aria-label="List"></ul>`, { shadow, app: EAR }); await page.waitForTimeout(150); await page.clock.install();
++    await open(page, `${WAIT(' data-region="list"')}<ul id="list" aria-label="List"></ul>`, { shadow, app: EAR }); await page.waitForTimeout(150); await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000); // or the clock of the machine goes on beside it, and on a busy one the 900 ms are a second
+     const list = page.locator('#list'), sign = line(page, 'sign');
+     await is(page, 'work'); await expect(list).toHaveAttribute('aria-busy', 'true'); await page.clock.runFor(900); await expect(sign).toBeHidden(); await expect(line(page, 'start')).toBeHidden();
+     // what an app writes in the time of the wait does not begin it anew
+diff --git a/ui/tests/lib-work-table.spec.ts b/ui/tests/lib-work-table.spec.ts
+index fa42a121..4ed02e37 100644
+--- a/ui/tests/lib-work-table.spec.ts
++++ b/ui/tests/lib-work-table.spec.ts
+@@ -105,6 +105,15 @@ test('long words are cut, and one button shows all of them whole; a name and a n
+   expect(await cut()).toEqual([true, true, true]); await expect(whole).toHaveAttribute('aria-pressed', 'false'); await whole.click(); await drawn(page); await expect(whole).toHaveAttribute('aria-pressed', 'true'); expect(await cut()).toEqual([]);
+   expect(await told(page)).toEqual([{ of: 'work', whole: true }]); await page.evaluate(() => { (window as any).no = (d: any) => 'whole' in d; }); await whole.click(); await drawn(page); expect(await cut()).toEqual([]);
+ });
++for (const dir of ['', 'rtl']) test(`a place to the side that the app sets just before or just after a focus stays${dir && ', from right to left'}`, async ({ page, browserName }) => {
++  test.skip(browserName === 'webkit', 'a limit in Safari, that lib/work-table.js names: it cannot be told from the scroll of the browser itself');
++  await open(page, table(lines(40, 14), { more: ' data-fixed="2"', columns: 14 }), { css: CSS, dir });
++  for (const order of ['before', 'after']) {
++    await page.evaluate(() => { const w = window as any; w.one('#box').scrollLeft = 0; document.querySelector<HTMLElement>('body')!.focus(); (document.activeElement as HTMLElement)?.blur(); }); await drawnAfter(page, 60);
++    await page.evaluate(([order, x]) => { const w = window as any, go = () => { w.one('#box').scrollLeft = x; }; if (order === 'before') go(); w.one('thead button').focus(); if (order === 'after') go(); }, [order, dir ? -200 : 200] as const); await drawnAfter(page, 100);
++    expect(await page.locator('#box').evaluate(e => Math.abs(e.scrollLeft)), order).toBe(200);
++  }
++});
+ for (const dir of ['', 'rtl']) test(`two columns stay, and the buttons at the end; nothing with the focus lies under them${dir && ', from right to left'}`, async ({ page }) => {
+   await open(page, table(lines(40, 14), { more: ' data-fixed="2"', columns: 14 }), { css: CSS, dir }); await drawn(page);
+   /** From the side where a line begins: where a cell of the third row starts and ends, in the box. */
+@@ -117,7 +126,7 @@ for (const dir of ['', 'rtl']) test(`two columns stay, and the buttons at the en
+   // up the rows: the button is under the head at no time
+   await page.locator('[value="40"]').focus(); for (let i = 39; i > 25; i--) { await key(page, 'ArrowUp', `Actions for ${i}`); expect(await page.evaluate(() => document.activeElement!.getBoundingClientRect().top - (window as any).one('thead th').getBoundingClientRect().bottom)).toBeGreaterThan(-1); } for (let i = 0; i < 2; i++) await page.keyboard.press('PageUp'); await key(page, 'PageDown', 'Actions for 16'); await page.locator('[value="10"]').focus();
+   // what stays is in view: with the focus on it the rows do not go to the side
+-  const side = () => page.locator('#box').evaluate(e => Math.abs(e.scrollLeft)); await roll(200); await key(page, 'ArrowDown', 'Actions for 11'); expect(await side()).toBe(200); await page.getByRole('button', { name: 'Name' }).focus(); expect(await side()).toBe(200);
++  const side = () => page.locator('#box').evaluate(e => Math.abs(e.scrollLeft)); /* the focus before this one is at rest first */ await drawn(page); await roll(200); await drawn(page); await key(page, 'ArrowDown', 'Actions for 11'); await drawn(page); expect(await side()).toBe(200); await page.getByRole('button', { name: 'Name' }).focus(); /* WebKit scrolls a moment later, and the part takes it back */ await drawn(page); expect(await side()).toBe(200);
+   // on a phone the second one goes with the others, and comes back
+   await page.setViewportSize({ width: 320, height: 700 }); await drawnAfter(page, 60); await expect(page.locator('#work')).not.toHaveAttribute('data-two'); await roll(200); expect((await place(1))[0]).toBe(0); expect((await place(2))[1]).toBeLessThan((await place(1))[1]);
+   await page.setViewportSize({ width: 900, height: 700 }); await drawnAfter(page, 60); await expect(page.locator('#work')).toHaveAttribute('data-two', '');
+diff --git a/ui/tests/swap-layout.spec.ts b/ui/tests/swap-layout.spec.ts
+index fd08af3b..795e034e 100644
+--- a/ui/tests/swap-layout.spec.ts
++++ b/ui/tests/swap-layout.spec.ts
+@@ -35,12 +35,14 @@ const measure = (page: Page) => page.locator('#grid').evaluate(host => {
+   const says = (c: HTMLElement) => c.hasAttribute('data-board-waits') ? c.parentElement!.querySelector<HTMLElement>('[data-board-undrawn]') : null;
+   // only what stands in a flex container shrinks. To ask the others too makes the browser lay out the page two times for each button
+   const shrinks = (e: Element) => { let up = e.parentElement; while (up && getComputedStyle(up).display === 'contents') up = up.parentElement; return getComputedStyle(e).flexShrink !== '0' && (!up || /flex/.test(getComputedStyle(up).display)); };
++  // WebKit gives each line a whole px: in portfolio the five lines of `page-head` are 3 px higher than their room at 1280 px, and in Chromium 1. A line of words more is 14 px at least
++  const high = navigator.vendor.startsWith('Apple') ? 3 : 1;
+   return {
+     page: document.documentElement.scrollWidth,
+     cells: Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-cell]')].map(c => [c.dataset.cell, box(c)])),
+     // the front end's ground fills its tile
+     grounds: Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-cell]')].map(c => [c.dataset.cell, box(says(c) ?? c.querySelector(':scope > :not(dialog, [popover], [data-part="toast"])')!)])),
+-    over: [...root.querySelectorAll<HTMLElement>('[data-cell] > :not(dialog), [data-cell] button, [data-cell] li')].filter(c => !c.closest('[data-cell="table"]')).filter(c => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1).map(c => `${c.closest('[data-cell]')!.getAttribute('data-cell')}: ${c.localName}.${c.className} is ${c.scrollWidth - c.clientWidth} px too wide, ${c.scrollHeight - c.clientHeight} px too high`),
++    over: [...root.querySelectorAll<HTMLElement>('[data-cell] > :not(dialog), [data-cell] button, [data-cell] li')].filter(c => !c.closest('[data-cell="table"]')).filter(c => c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + high).map(c => `${c.closest('[data-cell]')!.getAttribute('data-cell')}: ${c.localName}.${c.className} is ${c.scrollWidth - c.clientWidth} px too wide, ${c.scrollHeight - c.clientHeight} px too high`),
+     // a flex column makes a control smaller than its look says, and no engine calls that an overflow
+     squeezed: [...root.querySelectorAll<HTMLElement>('[data-cell] button')].filter(e => e.checkVisibility() && shrinks(e)).map(e => { const was = e.offsetHeight, own = e.style.flexShrink; e.style.flexShrink = '0'; const is = e.offsetHeight; e.style.flexShrink = own; return is - was > 1 ? `${e.closest('[data-cell]')!.getAttribute('data-cell')}: ${e.className} loses ${is - was} px` : ''; }).filter(Boolean),
+     // the value of a pick in levels is an input that nobody sees and no key reaches; its button is measured
+diff --git a/ui/tests/swap.spec.ts b/ui/tests/swap.spec.ts
+index 5b6bbebb..c2cc3115 100644
+--- a/ui/tests/swap.spec.ts
++++ b/ui/tests/swap.spec.ts
+@@ -460,17 +460,88 @@ test('the tile of the toast answers when its note opens, in each look', async ({
+   }
+ });
+ 
+-test('reduced motion: no slide, no spring, no fade of the palette', async ({ page }) => {
++// a test for each look: each opens its own page all the same, and fifteen of them in one took longer in WebKit than a test has
++for (const look of LOOKS) test(`reduced motion, ${look}: no slide, no spring, no fade of the palette`, async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: 'reduce' });
+-  for (const look of LOOKS) {
+-    await page.goto(`${WHOLE}?theme=${look}&mode=light`);
+-    // what is in a closed box (the items of a menu), in a tile that waits for its drawing, away for want of room (a tab, whose item is in the menu), or off (also a label whose input is off, and an item with aria-disabled) cannot be clicked; the motion of a box is judged by ui/front-check.mjs
+-    for (const el of await page.locator('#grid [data-board-tiles] :is([data-el="item"], [data-el="switch"], [data-el="tab"], summary, [data-toasts]):not([disabled], [data-el="item"][aria-disabled="true"], :has(> :disabled), [popover] *, [data-board-waits] *, [data-away])').all()) await el.click();
+-    await page.locator('[data-opens="sheet"]').click();
+-    const moving = await page.locator('#grid').evaluate(host => host.shadowRoot!.getAnimations().map(a => (a as CSSTransition).transitionProperty).filter(p => !['opacity', 'display', 'overlay'].includes(p)));
+-    expect(moving, look).toEqual([]);
+-    await page.keyboard.press('Escape');
+-    await page.getByRole('button', { name: 'Dark' }).click();
+-    expect(await page.evaluate(() => document.getAnimations().map(a => (a as CSSTransition).transitionProperty).filter(p => !['opacity', 'display', 'overlay'].includes(p))), look).toEqual([]);
++  await page.goto(`${WHOLE}?theme=${look}&mode=light`);
++  // what is in a closed box (the items of a menu), in a tile that waits for its drawing, away for want of room (a tab, whose item is in the menu), or off (also a label whose input is off, and an item with aria-disabled) cannot be clicked; the motion of a box is judged by ui/front-check.mjs
++  for (const el of await page.locator('#grid [data-board-tiles] :is([data-el="item"], [data-el="switch"], [data-el="tab"], summary, [data-toasts]):not([disabled], [data-el="item"][aria-disabled="true"], :has(> :disabled), [popover] *, [data-board-waits] *, [data-away])').all()) await el.click();
++  await page.locator('[data-opens="sheet"]').click();
++  const moving = await page.locator('#grid').evaluate(host => host.shadowRoot!.getAnimations().map(a => (a as CSSTransition).transitionProperty).filter(p => !['opacity', 'display', 'overlay'].includes(p)));
++  expect(moving, look).toEqual([]);
++  await page.keyboard.press('Escape');
++  await page.getByRole('button', { name: 'Dark' }).click();
++  expect(await page.evaluate(() => document.getAnimations().map(a => (a as CSSTransition).transitionProperty).filter(p => !['opacity', 'display', 'overlay'].includes(p))), look).toEqual([]);
++});
++
++/** The tiles with no box, and those that a person sees or nearly sees: [name, in view]. Not one that the look leaves out. */
++const boxes = (page: Page, press: string) => page.evaluate(async press => {
++  const cells = [...document.getElementById('grid')!.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]')].filter(c => c.parentElement!.style.display !== 'none'), none = () => cells.filter(c => [...c.children].every(e => getComputedStyle(e).display === 'none'));
++  const foot = document.getElementById('bar')!.getBoundingClientRect().top; // on a phone the bar stands over the foot of the page
++  const seen = (c: HTMLElement) => { const b = c.parentElement!.getBoundingClientRect(); return b.bottom > 0 && b.top < foot; }, high = () => document.documentElement.scrollHeight;
++  const before = [none().length, high()];
++  document.querySelector<HTMLElement>(press)!.click();
++  return { before, now: none().length, seen: none().filter(seen).map(c => c.dataset.cell), of: cells.filter(c => c.parentElement!.style.display !== 'none').length, high: high() };
++}, press);
++const REST = (page: Page) => expect.poll(() => page.evaluate(() => [...document.getElementById('grid')!.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]')].filter(c => 'boardSleeps' in c.dataset || c.style.contentVisibility === 'hidden').length), 'at rest each tile is there').toBe(0);
++
++// WebKit works out the styles of a tile that content-visibility leaves out: 1.4 s for all of them, and twenty tests of the nightly run out of time (docs/plans/tk-50/README.md)
++test('Safari: while the look or the mode changes the tiles that nobody sees have no box, and at rest each has it again; another browser takes none away', async ({ page, browserName }) => {
++  await page.goto(`${FILE}?theme=esc&mode=light`);
++  await REST(page);
++  for (const press of ['#themes [value="rcl"]', '#mode']) {
++    const { before, now, seen, of, high } = await boxes(page, press);
++    expect(before[0], press).toBe(0);
++    if (browserName === 'webkit') expect(now, `${press}: of ${of}`).toBeGreaterThan(of * .8); else expect(now, press).toBe(0);
++    expect(seen, `${press}: what a person sees stays`).toEqual([]);
++    expect(high, `${press}: the page keeps its height`).toBe(before[1]);
++    await REST(page);
+   }
+ });
++
++test('a key that goes on, or opens the search of the browser, finds each tile right after a change of look', async ({ page }) => {
++  await page.goto(`${FILE}?theme=esc&mode=light`);
++  await REST(page);
++  for (const key of ['Tab', 'Control+f']) {
++    for (const press of ['#themes [value="rcl"]', '#mode', '#themes [value="esc"]']) {
++      const at = page.locator('#grid').evaluate((host, press) => new Promise<number>(done => {
++        document.querySelector<HTMLElement>(press)!.click();
++        (window as any).ready = true;
++        // after the listeners of the page, and before the browser does what the key says
++        addEventListener('keydown', e => { if (e.key !== 'Control') done([...host.shadowRoot!.querySelectorAll<HTMLElement>('[data-cell]')].filter(c => 'boardSleeps' in c.dataset).length); });
++      }), press);
++      await page.waitForFunction(() => (window as any).ready);
++      await page.keyboard.press(key);
++      expect(await at, `${key} after ${press}`).toBe(0);
++      await page.evaluate(() => { (window as any).ready = false; });
++      await REST(page);
++    }
++  }
++});
++
++test('a tile far down keeps its words, its place in a list and its focus order over a change of look and of mode', async ({ page, browserName }) => {
++  await page.goto(`${FILE}?theme=esc&mode=light`);
++  await REST(page);
++  // how many pages have room under a table is measured when it comes near, so those are not counted
++  // what a search, a screen reader and Tab go by: the words that are shown, the names and roles, and the controls that can have the focus
++  const reach = () => page.locator('#grid').evaluate(host => { const root = host.shadowRoot!, shown = (e: Element) => (e as any).checkVisibility({ visibilityProperty: true }); return { found: window.find('Used space', false, false, true), tiles: [...root.querySelectorAll('[data-cell]')].filter(c => [...c.children].some(shown)).length, stops: [...root.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, a[href], [tabindex="0"]')].filter(e => shown(e) && !e.matches(':disabled, [data-part="pagination"] *')).length }; });
++  // each table that scrolls, down and to the side: it is scrolled while a person sees it
++  const place = await page.locator('#grid').evaluateHandle(async host => {
++    const all: HTMLElement[] = [], frames = async () => { for (let i = 0; i < 3; i++) await new Promise(done => requestAnimationFrame(() => setTimeout(done))); };
++    for (const name of ['table', 'work-table', 'pick-rows', 'own-columns', 'cells-to-edit', 'huge-table']) {
++      const cell = host.shadowRoot!.querySelector(`[data-cell="${name}"]`); if (!cell) continue;
++      cell.scrollIntoView({ block: 'center' }); await frames();
++      const e = [...cell.querySelectorAll<HTMLElement>('*')].find(e => (e.scrollHeight > e.clientHeight + 20 || e.scrollWidth > e.clientWidth + 20) && /auto|scroll/.test(getComputedStyle(e).overflow)); if (e) { e.scrollTo(12, 12); all.push(e); }
++    }
++    await frames(); scrollTo(0, 0); await frames(); return all;
++  }), places = () => place.evaluate(all => all.map(e => [e.closest<HTMLElement>('[data-cell]')!.dataset.cell, Math.round(e.scrollLeft), Math.round(e.scrollTop)].join(' ')));
++  const was = await reach(), stood = await places(); expect(stood.filter(p => !/ 0 0$/.test(p)).length, 'tables that are scrolled').toBeGreaterThan(REACHED ? 0 : 3);
++  expect(was.tiles).toBeGreaterThan(80); expect(was.stops).toBeGreaterThan(300);
++  await page.locator('#mode').evaluate((e: HTMLElement) => e.click()); await REST(page);
++  expect(await places(), 'the place in each table, in the other mode').toEqual(stood);
++  expect(await reach(), 'the other mode').toEqual(was);
++  await swapTo(page, 'rcl'); await REST(page); await swapTo(page, 'esc'); await REST(page);
++  // in rcl some of them have room for all, and Chromium takes the place away there itself
++  if (browserName === 'webkit') expect(await places(), 'the place in each table, there and back').toEqual(stood);
++  expect(await reach(), 'there and back').toEqual(was);
++});
+diff --git a/ui/tests/times-webkit.json b/ui/tests/times-webkit.json
+index 2296cea0..c008c82d 100644
+--- a/ui/tests/times-webkit.json
++++ b/ui/tests/times-webkit.json
+@@ -1,129 +1,143 @@
+ {
+-  "board-eightbit.spec.ts": [8,97.3],
+-  "board-form.spec.ts": [14,316.8],
+-  "board-instruments.spec.ts": [64,1696.5],
+-  "board-rcl.spec.ts": [20,90.5],
+-  "board-rstr.spec.ts": [7,84.1],
+-  "board-text.spec.ts": [17,391.9],
+-  "board-tiles.spec.ts": [13,143.1],
+-  "board.spec.ts": [53,1017.0],
+-  "lib-any-colour.spec.ts": [19,8.9],
+-  "lib-app-message.spec.ts": [16,11.3],
+-  "lib-apps.spec.ts": [14,3.4],
+-  "lib-at-name.spec.ts": [25,13.3],
+-  "lib-base.spec.ts": [37,100.5],
+-  "lib-beside.spec.ts": [42,36.5],
+-  "lib-book-hard.spec.ts": [97,33.5],
+-  "lib-book.spec.ts": [30,152.3],
+-  "lib-breadcrumbs.spec.ts": [12,10.3],
+-  "lib-button-group.spec.ts": [18,7.1],
+-  "lib-cells-to-edit.spec.ts": [27,13.5],
+-  "lib-choice-form.spec.ts": [13,5.1],
+-  "lib-cited.spec.ts": [15,3.9],
+-  "lib-combobox.spec.ts": [24,14.1],
+-  "lib-commands.spec.ts": [22,18.5],
+-  "lib-comments.spec.ts": [29,22.7],
+-  "lib-count.spec.ts": [8,5.9],
+-  "lib-cut-words.spec.ts": [16,15.4],
+-  "lib-date-range.spec.ts": [31,25.8],
+-  "lib-date.spec.ts": [28,22.1],
+-  "lib-dial.spec.ts": [34,113.3],
+-  "lib-dialog.spec.ts": [20,30.0],
+-  "lib-docs.spec.ts": [406,659.4],
+-  "lib-edit-in-place.spec.ts": [30,39.2],
+-  "lib-error-page.spec.ts": [14,13.8],
+-  "lib-facets.spec.ts": [23,15.9],
+-  "lib-field-extras.spec.ts": [11,9.3],
+-  "lib-film.spec.ts": [10,6.1],
+-  "lib-filter-rail.spec.ts": [20,12.0],
+-  "lib-filter-rules.spec.ts": [19,18.1],
+-  "lib-find.spec.ts": [26,27.0],
+-  "lib-floating-button.spec.ts": [11,9.8],
+-  "lib-foot-bar.spec.ts": [16,13.6],
+-  "lib-form-steps.spec.ts": [23,25.5],
+-  "lib-form.spec.ts": [17,9.6],
+-  "lib-front-seeds.spec.ts": [14,219.8],
+-  "lib-glossary.spec.ts": [20,7.4],
+-  "lib-grey-forms.spec.ts": [12,4.6],
+-  "lib-guides.spec.ts": [309,25.1],
+-  "lib-handbook.spec.ts": [16,95.4],
+-  "lib-handpan.spec.ts": [55,173.5],
+-  "lib-hang.spec.ts": [55,47.5],
+-  "lib-help-button.spec.ts": [14,13.9],
+-  "lib-history.spec.ts": [14,12.4],
+-  "lib-huge-table.spec.ts": [28,29.6],
+-  "lib-install.spec.ts": [15,96.3],
+-  "lib-ladder.spec.ts": [16,9.2],
+-  "lib-language.spec.ts": [16,7.2],
+-  "lib-large-number.spec.ts": [9,6.8],
+-  "lib-large-picture.spec.ts": [21,17.1],
+-  "lib-learn.spec.ts": [78,67.2],
+-  "lib-line.spec.ts": [13,6.0],
+-  "lib-list-to-select.spec.ts": [11,10.8],
+-  "lib-long-form.spec.ts": [16,11.0],
+-  "lib-machine-mark.spec.ts": [8,6.4],
+-  "lib-make.spec.ts": [25,107.1],
+-  "lib-many-tabs.spec.ts": [12,15.8],
+-  "lib-message-to-close.spec.ts": [21,9.5],
+-  "lib-month.spec.ts": [21,11.6],
+-  "lib-move-by-hand.spec.ts": [21,19.7],
+-  "lib-multiselect.spec.ts": [23,15.4],
+-  "lib-number-field.spec.ts": [24,12.6],
+-  "lib-old-notes.spec.ts": [25,13.2],
+-  "lib-open-rows.spec.ts": [20,14.3],
+-  "lib-outside.spec.ts": [3,0.0],
+-  "lib-own-columns.spec.ts": [17,13.5],
+-  "lib-pads.spec.ts": [63,161.0],
+-  "lib-page-head.spec.ts": [16,14.9],
+-  "lib-pagination.spec.ts": [14,12.6],
+-  "lib-parts.spec.ts": [144,55.3],
+-  "lib-person.spec.ts": [10,6.0],
+-  "lib-pick-in-levels.spec.ts": [34,22.3],
+-  "lib-pick-rows.spec.ts": [20,26.9],
+-  "lib-picked-card.spec.ts": [20,10.9],
+-  "lib-picture-row.spec.ts": [23,41.2],
+-  "lib-pictures.spec.ts": [15,8.5],
+-  "lib-product-menu.spec.ts": [14,9.6],
+-  "lib-qr-code.spec.ts": [15,16.9],
+-  "lib-radar.spec.ts": [43,72.1],
+-  "lib-range-slider.spec.ts": [17,15.9],
+-  "lib-reading.spec.ts": [18,292.3],
+-  "lib-right-click.spec.ts": [20,11.8],
+-  "lib-several-notes.spec.ts": [22,15.8],
+-  "lib-shop.spec.ts": [23,61.1],
+-  "lib-side-nav.spec.ts": [21,22.1],
+-  "lib-side-panel.spec.ts": [19,16.1],
+-  "lib-small-question.spec.ts": [23,19.4],
+-  "lib-sphere-arcs.spec.ts": [23,47.9],
+-  "lib-sphere-swap.spec.ts": [25,81.1],
+-  "lib-sphere.spec.ts": [42,241.2],
+-  "lib-split-button.spec.ts": [9,7.2],
+-  "lib-stars.spec.ts": [11,11.6],
+-  "lib-state.spec.ts": [4,2.0],
+-  "lib-steps.spec.ts": [80,131.6],
+-  "lib-switch-field.spec.ts": [10,7.0],
+-  "lib-table-bar.spec.ts": [16,15.4],
+-  "lib-table-in-levels.spec.ts": [23,16.1],
+-  "lib-tag-field.spec.ts": [24,19.9],
+-  "lib-tag.spec.ts": [6,3.8],
+-  "lib-tasks.spec.ts": [23,12.1],
+-  "lib-text-editor.spec.ts": [32,20.8],
+-  "lib-thread.spec.ts": [21,42.9],
+-  "lib-time-field.spec.ts": [34,17.3],
+-  "lib-toolbar.spec.ts": [17,9.8],
+-  "lib-top-bar.spec.ts": [13,10.1],
+-  "lib-tour.spec.ts": [23,31.1],
+-  "lib-trail.spec.ts": [19,7.3],
+-  "lib-tree.spec.ts": [17,14.2],
+-  "lib-two-lists.spec.ts": [21,11.9],
+-  "lib-two-panes.spec.ts": [24,16.8],
+-  "lib-upload.spec.ts": [26,16.6],
+-  "lib-used-space.spec.ts": [13,7.5],
+-  "lib-waiting.spec.ts": [15,12.8],
+-  "lib-work-table.spec.ts": [16,16.6],
+-  "lib-worksteps.spec.ts": [10,2.3],
+-  "lib-world2.spec.ts": [9,177.3],
+-  "lib.spec.ts": [10,2.4],
+-  "swap-layout.spec.ts": [39,1470.0],
+-  "swap.spec.ts": [18,584.1]
++  "board-eightbit.spec.ts": [8,80.5,[17.9,17.3,10.8,10,10.3,9.7,2.4,2.1]],
++  "board-form.spec.ts": [10,95.9,[10,4.9,15.7,5.8,34,7.3,6.5,11.6]],
++  "board-instruments.spec.ts": [67,1058.3,[205.9,55.7,233.9,107.8,63.2,56.8,145.4,189.6]],
++  "board-rcl.spec.ts": [20,81.7,[70.9,1.6,1.4,1.6,1.7,1.8,1.5,1.3]],
++  "board-rstr.spec.ts": [7,47.2],
++  "board-text.spec.ts": [2,52.9],
++  "board-tiles.spec.ts": [13,94.8,[8.2,9,14.3,16,14.9,9.8,2.6,19.9]],
++  "board.spec.ts": [54,574.1,[17.6,142,82.5,76.1,44.1,99.8,34.9,77]],
++  "lib-any-colour.spec.ts": [19,11.8],
++  "lib-app-message.spec.ts": [16,13.4],
++  "lib-apps.spec.ts": [14,5.4],
++  "lib-at-name.spec.ts": [25,18.1],
++  "lib-base.spec.ts": [47,345.3,[89.9,90.2,27.7,51.2,18.8,5.4,51.9,10.2]],
++  "lib-beside.spec.ts": [42,39],
++  "lib-book-hard.spec.ts": [97,60.9,[7.2,4.2,3.8,4.8,27.1,4.8,4.2,4.7]],
++  "lib-book.spec.ts": [30,420.1,[16.3,18.1,18.8,42.8,63.4,79.6,101.7,79.5]],
++  "lib-breadcrumbs.spec.ts": [12,12.2],
++  "lib-button-group.spec.ts": [19,9.1],
++  "lib-cells-to-edit.spec.ts": [27,17.6],
++  "lib-chart.spec.ts": [43,30.1],
++  "lib-choice-form.spec.ts": [13,7.4],
++  "lib-cited.spec.ts": [15,6.1],
++  "lib-combobox.spec.ts": [24,18.6],
++  "lib-commands.spec.ts": [22,16.2],
++  "lib-comments.spec.ts": [29,18.8],
++  "lib-compare.spec.ts": [14,10],
++  "lib-count.spec.ts": [8,5.3],
++  "lib-cut-words.spec.ts": [17,11.2],
++  "lib-date-range.spec.ts": [31,21.8],
++  "lib-date.spec.ts": [28,17.6],
++  "lib-dial.spec.ts": [34,87.6,[1.4,5.2,2.8,2,1.5,7.9,4.6,62.2]],
++  "lib-dialog.spec.ts": [20,27.3],
++  "lib-docs.spec.ts": [425,809.2,[112.7,146.7,37.5,61.6,47.4,51.6,147,204.7]],
++  "lib-doors.spec.ts": [17,18.3],
++  "lib-edit-in-place.spec.ts": [30,31.5],
++  "lib-error-page.spec.ts": [14,13.9],
++  "lib-example.spec.ts": [18,152.6,[13.4,25.2,24.8,18.4,18.3,18.7,19.1,14.8]],
++  "lib-facets.spec.ts": [24,21.9],
++  "lib-field-extras.spec.ts": [11,9.8],
++  "lib-file-preview.spec.ts": [11,8.7],
++  "lib-film.spec.ts": [10,6.2],
++  "lib-filter-rail.spec.ts": [20,13.4],
++  "lib-filter-rules.spec.ts": [19,19.8],
++  "lib-find.spec.ts": [26,27.8],
++  "lib-floating-button.spec.ts": [11,11.5],
++  "lib-foot-bar.spec.ts": [16,14.5],
++  "lib-form-steps.spec.ts": [23,26.8],
++  "lib-form.spec.ts": [17,10.4],
++  "lib-front-seeds.spec.ts": [14,783.7,[95.5,94.1,94.4,111.2,93.8,90.5,95,109.4]],
++  "lib-glossary.spec.ts": [21,17.7],
++  "lib-grey-forms.spec.ts": [12,11.8],
++  "lib-guides.spec.ts": [335,118.9,[14.5,14,15,14.9,14.7,14.5,15,16.3]],
++  "lib-handbook.spec.ts": [16,530.5,[19.1,32.9,36.1,56.5,67.5,104,138,76.4]],
++  "lib-handles.spec.ts": [19,26.1],
++  "lib-handpan.spec.ts": [55,276.3,[6.2,2.8,18.1,93.7,44.7,36.4,37.2,37.2]],
++  "lib-hang.spec.ts": [55,51.4],
++  "lib-help-button.spec.ts": [14,16.7],
++  "lib-history.spec.ts": [14,15.6],
++  "lib-huge-table.spec.ts": [29,36.3],
++  "lib-install.spec.ts": [15,126.6,[26.5,23,19.7,21.8,22.1,8.8,1.9,2.8]],
++  "lib-ladder.spec.ts": [16,10.5],
++  "lib-language.spec.ts": [16,8.4],
++  "lib-large-number.spec.ts": [9,9.4],
++  "lib-large-picture.spec.ts": [21,21.4],
++  "lib-learn.spec.ts": [78,81.9,[6.2,5.2,6.2,5.5,5.2,5.3,4.8,43.5]],
++  "lib-line.spec.ts": [13,6.9],
++  "lib-list-to-select.spec.ts": [11,13.3],
++  "lib-long-form.spec.ts": [16,13.4],
++  "lib-machine-mark.spec.ts": [8,7.9],
++  "lib-make.spec.ts": [25,146,[16.6,35.8,15.2,3.1,9.7,48.5,13.8,3.3]],
++  "lib-many-tabs.spec.ts": [12,21.2],
++  "lib-message-to-close.spec.ts": [21,17.3],
++  "lib-month.spec.ts": [21,20.4],
++  "lib-move-by-hand.spec.ts": [21,22.9],
++  "lib-multiselect.spec.ts": [23,25.5],
++  "lib-number-field.spec.ts": [24,21.8],
++  "lib-old-notes.spec.ts": [25,22],
++  "lib-open-rows.spec.ts": [20,22.4],
++  "lib-outside.spec.ts": [3,37.7],
++  "lib-own-columns.spec.ts": [17,19.8],
++  "lib-pads.spec.ts": [63,273.4,[3.6,3.6,5,41.6,60.3,48.8,56.4,54]],
++  "lib-page-head.spec.ts": [16,22.8],
++  "lib-page-strip.spec.ts": [20,26.7],
++  "lib-pagination.spec.ts": [14,16.5],
++  "lib-parts.spec.ts": [146,76.8,[10.3,10.2,9.3,9.4,10.5,12.1,9.9,5.2]],
++  "lib-person.spec.ts": [10,9.1],
++  "lib-pick-in-levels.spec.ts": [34,33.9],
++  "lib-pick-rows.spec.ts": [20,25.1],
++  "lib-picked-card.spec.ts": [20,13],
++  "lib-picture-row.spec.ts": [23,47.9],
++  "lib-pictures.spec.ts": [15,11.6],
++  "lib-plan.spec.ts": [44,40.5],
++  "lib-planted.spec.ts": [115,0],
++  "lib-product-menu.spec.ts": [14,14.1],
++  "lib-qr-code.spec.ts": [15,28.5],
++  "lib-radar.spec.ts": [43,86.5,[2.2,3.3,3.9,2,0.8,1.4,52.2,20.8]],
++  "lib-range-slider.spec.ts": [17,14.7],
++  "lib-reading.spec.ts": [18,344.1,[14.2,20.7,24.8,35,70.8,78.8,84.9,15]],
++  "lib-reset.spec.ts": [10,8.4],
++  "lib-right-click.spec.ts": [20,14],
++  "lib-several-notes.spec.ts": [22,18.1],
++  "lib-shop.spec.ts": [23,69.1,[1.6,2.1,1.6,1.9,3,1.1,16.3,41.6]],
++  "lib-side-nav.spec.ts": [21,25.4],
++  "lib-side-panel.spec.ts": [19,20],
++  "lib-signature.spec.ts": [12,10.3],
++  "lib-small-question.spec.ts": [23,23.8],
++  "lib-sphere-arcs.spec.ts": [23,52.8],
++  "lib-sphere-swap.spec.ts": [25,86.2,[8.6,10.2,11,7.5,13.1,23.9,9.6,2.3]],
++  "lib-sphere.spec.ts": [42,281.9,[16.2,2.5,2.3,20.9,9.6,32.6,68.8,129.1]],
++  "lib-split-button.spec.ts": [9,7.1],
++  "lib-stage.spec.ts": [16,18.1],
++  "lib-stars.spec.ts": [11,8.2],
++  "lib-state.spec.ts": [4,2.9],
++  "lib-steady.spec.ts": [2,0],
++  "lib-steps.spec.ts": [80,131.4,[4,6.9,120.5,0,0,0,0,0]],
++  "lib-switch-field.spec.ts": [10,7.3],
++  "lib-table-bar.spec.ts": [16,15.6],
++  "lib-table-in-levels.spec.ts": [23,16.7],
++  "lib-tag-field.spec.ts": [24,20.5],
++  "lib-tag.spec.ts": [6,4.1],
++  "lib-tasks.spec.ts": [23,12],
++  "lib-text-editor.spec.ts": [32,31.5],
++  "lib-thread.spec.ts": [23,85.5,[1.5,1.6,1.2,1.6,3.7,0.9,3,72]],
++  "lib-time-field.spec.ts": [34,23.2],
++  "lib-toolbar.spec.ts": [21,17.2],
++  "lib-top-bar.spec.ts": [13,14.3],
++  "lib-tour.spec.ts": [23,37],
++  "lib-trail.spec.ts": [19,8.2],
++  "lib-tree.spec.ts": [17,17.4],
++  "lib-two-lists.spec.ts": [21,18],
++  "lib-two-panes.spec.ts": [24,27.9],
++  "lib-undo.spec.ts": [17,16.2],
++  "lib-upload.spec.ts": [42,31],
++  "lib-used-space.spec.ts": [13,7.4],
++  "lib-waiting.spec.ts": [16,15],
++  "lib-work-table.spec.ts": [16,19.5],
++  "lib-worksteps.spec.ts": [10,4],
++  "lib-world2.spec.ts": [9,175,[20.5,10.7,7.6,22.7,43.5,44.6,16.8,8.6]],
++  "lib.spec.ts": [10,6.1],
++  "swap-layout.spec.ts": [43,776.2,[217.3,187.5,26.1,26.5,27.5,84.8,109,97.5]],
++  "swap.spec.ts": [46,658.1,[224.1,93.3,71,102.2,33.6,37.5,51.7,44.5]]
+ }

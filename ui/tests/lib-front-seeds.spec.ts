@@ -4,8 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { drawnAfter, fontsHere } from './drawn';
 import { FEW } from './looks';
 
-// 200 pictures of a page 6,200 px high: in WebKit on GitHub 30 to 80 s, and once more than 90
-test.describe.configure({ timeout: process.env.UI_WEBKIT ? 180_000 : 90_000 });
+test.describe.configure({ timeout: 90_000 });
 const FILE = FEW;
 test.use({ viewport: { width: 390, height: 844 } });
 test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); });

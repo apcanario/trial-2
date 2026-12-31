@@ -24,7 +24,6 @@
   "takes": {
     "data-text on the part": "what a screen reader hears of the line, with {first}, {second}, {n} and {m}: \"{first} {n} %, {second} {m} %\" with none",
     "--compare-high": "how high the stage can be. With none 80 % of the window",
-    "--compare-glide": "how a step of the zoom or of the four ways goes there, as a transition of scale and translate: of the look. With none the time and the curve that the look has for all",
     "--compare-line, --compare-grip": "how wide the line and the grip on it are: of the look"
   },
   "layout": "compare.css: the names over the picture, each at its side, and the buttons under it. From right to left the first state is at the right. With no script the two stand under each other",
@@ -48,7 +47,6 @@
     "change": "native, on the line, when the finger leaves or a second one comes, and after a press",
     "partchange": "{on}, at a name with data-part=\"button\": the component button says that it was pressed. It stops nothing: to hold the line, disable the range"
   },
-  "types": { "of": ["button"], "calls": { "place": "(el: Element, value: number) => void" } },
   "calls": {
     "place(el, value)": "puts the line there in code, and sends nothing",
     "sync(el)": "of core.js, after the app wrote the value of the range itself"

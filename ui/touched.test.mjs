@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { TOGETHER, choose, components, entries, guideRuns, leftOut, namesIn, pageRuns, runs, staysIn, users } from './touched.mjs';
 import { each, takes, undrawn } from './each.mjs';
-import { byFile, counted, middle, slices, tests, weights } from './times.mjs';
-import { APART, contract } from './front-check.mjs';
+import { byFile, counted, inTheirFile, slices, tests, weights } from './times.mjs';
+import { APART, contract, pieces } from './front-check.mjs';
 
 const LIB = fileURLToPath(new URL('lib/', import.meta.url)), M = (...paths) => choose(paths.map(p => ['M', p])), all = components();
 
@@ -17,7 +17,7 @@ test('what is shared, new, gone, renamed or unknown starts all', () => {
   for (const path of [
     'ui/lib/draw/button.css', 'ui/lib/draw/names.css', 'ui/lib/core.js', 'ui/lib/hang.js', 'ui/lib/hang.css', 'ui/lib/lib.css', 'ui/lib/calendar.js', 'ui/lib/groups.json', 'ui/lib/undrawn.json', // shared in the library
     'ui/tokens/standard.tokens.json', 'ui/fronts/esc/design/tokens.json', 'ui/fronts/esc/theme.css', 'ui/fronts/rcl/components.css', 'ui/concepts/tube/front.js', 'ui/fronts/esc/app.toml', 'tokens/build.mjs', // a token, a look
-    'ui/front-check.mjs', 'ui/front-check-page.js', 'ui/front-known.json', 'ui/touched.mjs', 'ui/times.mjs', 'ui/playwright.config.ts', 'ui/planted.config.ts', 'ui/tests/planted.spec.ts', 'gate/test_looks.py', 'ui/guide-check.mjs', // the check
+    'ui/front-check.mjs', 'ui/front-check-page.js', 'ui/front-known.json', 'ui/touched.mjs', 'ui/times.mjs', 'ui/playwright.config.ts', 'ui/guide-check.mjs', // the check
     'ui/tests/desk-page.ts', 'ui/tests/drawn.ts', 'ui/tests/front-check/side-by-side.ts', 'ui/tests/front-check/tidy/components.css', 'ui/tests/front-check.spec.ts', 'ui/tests/swap-judge.ts', 'ui/tests/times.json', // the tests
     'ui/gallery/board.js', 'ui/gallery/board.json', 'ui/take.py', 'package.json', 'package-lock.json', '.github/workflows/ci.yml', 'docs/plans/ar-18/faults-42.mjs', 'docs/plans/lib-r/parts.html', 'docs/plans/i7/world.html', 'docs/plans/i9/handbook.html',
     'ui/lib/parts/nobody-knows.html', 'ui/nobody-knows.txt', 'nobody-knows',
@@ -167,20 +167,13 @@ test('only the tests of a component that nothing reaches are left out', () => {
   assert.deepEqual(leftOut({ all: true }), []);
 });
 
-let first;
 /** A repository as GitHub makes it for a pull request: main, a branch, and the two together as the commit that is tested, with no history. */
 function pull(change, { event = {}, on = 'pull_request', shallow = true, alone = false, lost = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'touched-')), far = join(dir, 'far'), here = join(dir, 'here'), git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', '-c', 'protocol.file.allow=always', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
-    // the first commit is the same for all of them, so it is made one time and each has a copy of it
-    if (!first) {
-      first = mkdtempSync(join(tmpdir(), 'touched-first-')); process.on('exit', () => rmSync(first, { recursive: true, force: true }));
-      mkdirSync(join(first, 'ui'));
-      for (const f of ['lib', 'each', 'front-check.mjs', 'touched.mjs', 'each.mjs', 'tests'].filter(f => existsSync(new URL(f, import.meta.url)))) cpSync(new URL(f, import.meta.url), join(first, 'ui', f), { recursive: true });
-      git(first, 'init', '-q', '-b', 'main'); git(first, 'add', '.'); git(first, 'commit', '-qm', 'one'); git(first, 'gc', '-q');
-    }
-    cpSync(first, far, { recursive: true, preserveTimestamps: true });
-    git(far, 'checkout', '-qb', 'work');
+    mkdirSync(join(far, 'ui'), { recursive: true });
+    for (const f of ['lib', 'each', 'front-check.mjs', 'touched.mjs', 'each.mjs', 'tests'].filter(f => existsSync(new URL(f, import.meta.url)))) cpSync(new URL(f, import.meta.url), join(far, 'ui', f), { recursive: true });
+    git(far, 'init', '-q', '-b', 'main'); git(far, 'add', '.'); git(far, 'commit', '-qm', 'one'); git(far, 'checkout', '-qb', 'work');
     change(join(far, 'ui')); git(far, 'add', '.'); git(far, 'commit', '-qm', 'two');
     const head = git(far, 'rev-parse', 'HEAD'); git(far, 'checkout', '-q', 'main');
     // main goes on, in a file that would start all: it is not of the pull request
@@ -227,37 +220,26 @@ test('the parts of the board are cut by their time, and a file that nobody measu
   // eight tests, the last one long: the cut stands before it, and by the mean of the file it would stand in the middle
   assert.deepEqual(slices([1, 1, 1, 1, 1, 1, 1, 70]), [1, 1, 1, 1, 1, 1, 1, 70]); assert.deepEqual(slices(Array(16).fill(10)), Array(8).fill(20)); assert.equal(slices([70]), null);
   assert.ok(weights({ a: [8, 77, [1, 1, 1, 1, 1, 1, 1, 70]] }, ['a'], 2)[0] > 7);
-  assert.deepEqual(counted('Listing tests:\n  [chromium] › lib-a.spec.ts:1:3 › words\n  lib-a.spec.ts:9:1 › more\nTotal: 2 tests in 1 file\n'), { 'lib-a.spec.ts': 2 });
+  assert.deepEqual(counted('Listing tests:\n  [chromium] › lib-a.spec.ts:1:3 › words\n  [chromium] › front-check/side-by-side.ts:44:46 › planted: a fault\n  lib-a.spec.ts:9:1 › more\nTotal: 3 tests in 2 files\n'), { 'lib-a.spec.ts': 2, 'lib-planted.spec.ts': 1 });
   const log = '2026-12-29T06:32:19.2Z   ✓  808 [chromium] › tests/lib-a.spec.ts:1:3 › words (with these) (1.5s)\n  -  809 [chromium] › tests/lib-a.spec.ts:2:3 › left out\n  ✓   1 tests/b.spec.ts:1:1 › c (500ms)\n';
-  // a test of sideBySide() is told at the place where it is made, so the parts could not be cut by its file
-  for (const file of readdirSync(new URL('tests', import.meta.url)).filter(f => /^(?:lib|swap|board).*\.spec\.ts$/.test(f))) assert.doesNotMatch(readFileSync(new URL(`tests/${file}`, import.meta.url), 'utf8'), /\bsideBySide\(/, file);
-  // of three runs the middle one for each file, so one slow machine moves no cut; a file that the newest run does not have is gone
-  assert.deepEqual(middle([{ a: [9, 30], b: [2, 5] }, { a: [8, 90], c: [1, 1] }, { a: [8, 40], b: [2, 7] }]), { a: [8, 40], b: [2, 7] });
+  const made = tests('  ✓  1 [chromium] › tests/front-check/side-by-side.ts:44:46 › planted: a fault (2.0s)\n');
+  assert.deepEqual([byFile(inTheirFile('board (chromium 1/4)', made)), byFile(inTheirFile('ui', made))], [{ 'lib-planted.spec.ts': [1, 2] }, { 'side-by-side.ts': [1, 2] }]);
+  for (const [, file] of readdirSync(new URL('tests', import.meta.url)).filter(f => /^(?:lib|swap|board).*\.spec\.ts$/.test(f)).map(f => [0, f])) if (/\bsideBySide\(/.test(readFileSync(new URL(`tests/${file}`, import.meta.url), 'utf8'))) assert.equal(file, 'lib-planted.spec.ts', 'the one file of the jobs board that makes tests there');
   assert.deepEqual(byFile(tests(log)), { 'b.spec.ts': [1, .5], 'lib-a.spec.ts': [2, 1.5] });
 });
 
-test('the planted faults stand in two jobs: one half of those of the desktop parts in ui, the other half and all others in units (ui drift release)', () => {
-  const calls = ['ui/tests', 'verify/tests'].flatMap(dir => readdirSync(new URL(`../${dir}`, import.meta.url)).filter(f => f.endsWith('.spec.ts')).flatMap(f => [...readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8').matchAll(/^(?:plantDesk\(\d\)|sideBySide\((?:PLANTED, name => `planted: \$\{name\}`, async|Object\.values\(EACH\)))/gm)].map(m => `${dir}/${f} ${m[0].slice(0, 24)}`)));
-  assert.deepEqual(calls.sort(), ['ui/tests/front-check.spec.ts plantDesk(0)', 'ui/tests/planted.spec.ts plantDesk(1)', 'ui/tests/planted.spec.ts sideBySide(Object.values', 'ui/tests/planted.spec.ts sideBySide(PLANTED, name']);
-  assert.match(readFileSync(new URL('tests/front-check/desk.ts', import.meta.url), 'utf8'), /DESK\.filter\(\(_, i\) => i % 2 === n\)/);
-  // the job runs each test_*.py of ui/, that one starts the config, and the config has this file and no other
-  const jobs = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.match(jobs, /folders: \[[^\]]*[,[] ?ui drift release[,\]]/); assert.match(jobs, /discover -s "\$dir" -p 'test_\*\.py'/);
-  assert.match(readFileSync(new URL('test_planted.py', import.meta.url), 'utf8'), /\["npx", "playwright", "test", "-c", "planted\.config\.ts"\]/);
-  assert.ok(readFileSync(new URL('planted.config.ts', import.meta.url), 'utf8').includes('testMatch: /\\/planted\\.spec\\.ts$/'));
-});
-test('each look has its check in the job front or in units (gate ...), and a pull request asks for the parts that it reaches', () => {
+test('each look has its check in the job front or in the jobs board, and a pull request asks for the parts that it reaches', () => {
   const looks = ['fronts', 'concepts'].flatMap(f => readdirSync(new URL(f, import.meta.url)).map(n => fileURLToPath(new URL(`${f}/${n}`, import.meta.url)))), apart = APART.looks();
   assert.ok(apart.length && apart.length < looks.length && apart.every(f => looks.includes(f)));
-  // front takes what is not in this list, and --apart what is in it
-  const tool = readFileSync(new URL('front-check.mjs', import.meta.url), 'utf8'), jobs = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.match(tool, /apart \? await reached\(APART\.looks\(\), /);
-  assert.match(tool, /folders\.filter\(f => !APART\.looks\(\)\.some\(l => realpathSync\(l\) === realpathSync\(f\)\)\)/);
-  // the job runs each test_*.py of gate/, and this one starts --apart
-  assert.equal(APART.test, fileURLToPath(new URL('../gate/test_looks.py', import.meta.url)));
-  assert.match(readFileSync(APART.test, 'utf8'), /\["node", "ui\/front-check\.mjs", "--apart", "--known", "ui\/front-known\.json"\]/);
-  assert.match(jobs, /folders: \[gate /); assert.match(jobs, /discover -s "\$dir" -p 'test_\*\.py'/);
-  assert.match(jobs, /playwright test swap board lib /, 'the jobs board run the files that begin with lib');
+  // front takes what is not in this list, and the tests are made from the same list; the pieces of a look are all of its parts, each one time
+  assert.match(readFileSync(APART.test, 'utf8'), /const LOOKS = APART\.looks\(\)[^]*for \(const \[i, look\] of LOOKS\.entries\(\)\) for \(const \[n, piece\] of \(pieces\(look\)[^\n]*\) if \(n !== APART\.front\[basename\(look\)[^\n]*\]\) test\(/);
+  // the piece that front takes is there, and front takes it from the same place
+  for (const [name, n] of Object.entries(APART.front)) assert.ok(pieces(apart.find(l => l.endsWith(`/${name}`)))[n]?.length, name);
+  assert.match(readFileSync(new URL('front-check.mjs', import.meta.url), 'utf8'), /piece: pieces\(look\)\[APART\.front\[basename\(look\)\]\]/);
+  const every = [...contract().parts, 'text-field', 'typed-fields', 'fixed-fields', 'form-buttons'].sort();
+  for (const look of apart) assert.deepEqual(pieces(look).flat().sort(), every, look);
+  assert.ok(Math.max(...apart.map(look => pieces(look).length)) > 1);
+  assert.match(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'), /playwright test swap board lib /, 'the jobs board run the files that begin with lib');
   // each component is a part that the front check knows, or an instrument, whose own tests are in lib-<name>.spec.ts
   const parts = contract().parts;
   assert.deepEqual(all.filter(p => !parts.includes(p) && !readdirSync(join(LIB, 'instruments')).includes(`${p}.json`)), []);

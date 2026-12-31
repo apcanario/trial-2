@@ -68,16 +68,16 @@ const tilesOf = part => part in GROUP ? FORM_TILES.map(([screen, w]) => [screen,
 const HANDLED = {
   button: 'rest hover focus pressed disabled busy on dense', choice: 'rest hover focus pressed chosen disabled dense', switch: 'off on hover focus pressed disabled dense',
   slider: 'rest focus dragging disabled minimum maximum dense|held', 'slider-ticks': 'rest focus held disabled minimum maximum dense|dragging', tabs: 'rest hover focus pressed chosen disabled dense|panel off', disclosure: 'closed open hover focus pressed dense',
-  pager: 'rest hover focus pressed dense|at an end', field: 'rest hover focus empty disabled dense|not valid|read only', row: 'rest current dense|when it holds an a or a button',
-  'tick-row': 'done hover focus pressed disabled dense|to do', 'edit-list': 'rest first last focus pressed disabled dense', 'grouped-list': 'focus pressed dense|short|closed|open|row out of view', 'long-press': 'rest focus pressed disabled dense',
+  pager: 'rest hover focus pressed dense|at an end', field: 'rest hover focus empty disabled dense|not valid|read only', row: 'rest current|when it holds an a or a button',
+  'tick-row': 'done hover focus pressed disabled|to do', 'edit-list': 'rest first last focus pressed disabled', 'grouped-list': 'focus pressed|short|closed|open|row out of view', 'long-press': 'rest focus pressed disabled',
   tiles: 'dense open hover focus pressed disabled|closed', gallery: 'dense rest hover focus pressed chosen disabled|changing',
-  fit: 'dense|fits|smaller|cut', 'hidden-controls': 'hidden dense|off|shown', bands: 'rest hit down focus off', 'breath-ring': 'rest runs focus pressed|halo: phase', halo: 'rest phase|runs|focus|pressed|halo: phase',
+  fit: '|fits|smaller|cut', 'hidden-controls': 'hidden|off|shown', bands: 'rest hit down focus off', 'breath-ring': 'rest runs focus pressed|halo: phase', halo: 'rest phase|runs|focus|pressed|halo: phase',
   card: 'rest|when it is an a or a button', sheet: 'closed open opening closing backdrop dense', toast: 'closed open opening closing dense',
   select: 'rest hover focus disabled dense|nothing chosen|not valid|nothing chosen, not valid', checkbox: 'rest on hover focus pressed disabled dense|some of them', radio: 'rest chosen hover focus pressed disabled dense',
-  link: 'rest hover focus pressed visited dense|leaves the site', danger: 'rest dense|of keep and act', search: 'rest hover focus empty disabled dense|with nothing to clear', alert: 'information success warning fault dense',
+  link: 'rest hover focus pressed visited dense|leaves the site', danger: 'rest dense|of keep and act', search: 'rest hover focus empty disabled dense|with nothing to clear', alert: 'information success warning fault',
   table: 'rest hover focus pressed dense|sorted up|sorted down|focus of the box',
-  drawer: 'closed open hover focus pressed folded dense|side|unfolded|current', reader: 'hover focus pressed on dense|one step|whole|at the end|list open', contents: 'rest current hover focus pressed dense', continue: 'hover focus pressed dense|a place|no place yet',
-  wide: 'focus|more at the right|more at the left|more on both sides|all in view', copy: 'rest hover focus pressed copied refused dense', theme: 'dark light hover focus pressed dense', questions: 'hover focus pressed dense|to be answered|answered',
+  drawer: 'closed open hover focus pressed folded|side|unfolded|current', reader: 'hover focus pressed on|one step|whole|at the end|list open', contents: 'rest current hover focus pressed', continue: 'hover focus pressed|a place|no place yet',
+  wide: 'focus|more at the right|more at the left|more on both sides|all in view', copy: 'rest hover focus pressed copied refused', theme: 'dark light hover focus pressed', questions: 'hover focus pressed|to be answered|answered',
   menu: 'closed open opening closing rest hover focus pressed off on dense|level below open', popover: 'closed open opening closing dense', tooltip: 'closed open opening closing dense',
   toolbar: 'rest hover focus pressed disabled off on busy dense|menu open|all fits|not all fits', form: 'rest hover focus pressed dense|sent wrong|repaired|one column|two columns',
   tag: 'rest hover focus pressed disabled dense|only words|can go', combobox: 'closed open rest hover focus empty disabled pressed marked chosen off dense|not valid|waits|none found',
@@ -1411,12 +1411,9 @@ function merge(faults) {
   return [...lines.values()].map(({ modes, widths, at, ...f }) => ({ ...f, mode: modes.size ? [...modes].sort().reverse().join('+') : undefined, state: widths.length ? `${at ? `${at}, ` : ''}at ${widths.sort((a, b) => a - b).join(', ')} px` : f.state }));
 }
 
-/** The test runner writes a step and reads the stack for each call to the browser, and so does Playwright alone: a run makes hundreds for each part. In here they are one call, as those that Playwright makes inside of its own.
-    The browser gets the same calls. A Playwright without this name runs them as before, only slower. */
-export const asOneStep = (browser, run) => browser._wrapApiCall ? browser._wrapApiCall(run, { internal: true }) : run();
 /** `all`: what a look from outside needs that no test of this repo holds: the instruments, WebKit, the looks of this repo beside it. `siblings`: compare with the looks beside it, or only with those of a list. `beside`: compare with these folders, and with no other. `page`: each fault gets its picture. `chrome: false`: WebKit alone, for a machine that has no other. `scenes`: for the tests, the scenes whose controls are walked through, by name, or all but some: ['not', 'rail']. `undrawn`: the list of what these looks do not draw yet, in the place of theirs in ui/lib/undrawn.json. `jobs`: a tab waits most of its time for the next frame of the screen, 60 in a second, and two for each picture: so three of them share a processor. */
 export async function check(folders, { parts: only, jobs = Math.min(12, Math.max(2, 3 * cpus().length)), siblings = true, beside: near, modes = MODES, browser: given, all = false, page = false, webkit: safari = all, chrome = true, undrawn, scenes } = {}) {
-  const began = Date.now(), { parts: own, faults } = contract(), standard = [...own, ...Object.keys(FORM).filter(p => only?.includes(p) || folders.some(f => existsSync(join(f, 'theme.css')) || existsSync(join(f, 'markup', `${p}.html`))))], known = [...standard, ...INSTRUMENTS], notes = [], wanted = only ?? (all ? known : standard);
+  const began = Date.now(), { parts: own, faults } = contract(), standard = [...own, ...Object.keys(FORM).filter(p => only?.includes(p) || folders.some(f => existsSync(join(f, 'markup', `${p}.html`))))], known = [...standard, ...INSTRUMENTS], notes = [], wanted = only ?? (all ? known : standard);
   if (only?.some(p => !known.includes(p))) throw new Error(`no such part: ${only.filter(p => !known.includes(p)).join(', ')}`);
   const parts = standard.filter(p => wanted.includes(p)), played = INSTRUMENTS.filter(p => wanted.includes(p));
   for (const f of folders) if (!existsSync(f)) throw new Error(`no such folder: ${f}`);
@@ -1428,7 +1425,7 @@ export async function check(folders, { parts: only, jobs = Math.min(12, Math.max
   const beside = new Set(fronts.map(f => dirname(f.folder)));
   if (all) for (const d of ['fronts', 'concepts']) if (existsSync(join(UI, d))) beside.add(join(UI, d));
   const others = (near ?? (siblings && only === undefined ? [...beside].flatMap(lookFolders).filter(d => !names.has(d) && (siblings === true || siblings.includes(basename(d)))) : [])).map(f => readFront(resolve(f), parts));
-  const tmp = mkdtempSync(join(tmpdir(), 'front-check-')), results = new Map(), launch = () => chromium.launch(process.env.VERIFY_CHROMIUM ? { executablePath: process.env.VERIFY_CHROMIUM } : {}).catch(e => { throw new Error(/Executable doesn't exist/.test(e.message) ? 'there is no Chromium here. `npx playwright install chromium` in the folder of the toolkit brings it. Is there one already? Then: export VERIFY_CHROMIUM=<its path>' : `a browser did not start: ${e.message}`); });
+  const tmp = mkdtempSync(join(tmpdir(), 'front-check-')), results = new Map(), launch = () => chromium.launch(process.env.VERIFY_CHROMIUM ? { executablePath: process.env.VERIFY_CHROMIUM } : {}).catch(e => { throw new Error(/Executable doesn't exist/.test(e.message) ? 'there is no Chromium here. `npx playwright install chromium` in the folder of the toolkit brings it. Is there one already? Then: export VERIFY_CHROMIUM=<its path>' : e.message); });
   let shares = [];
   try {
     await Promise.all([...fronts, ...others].map(f => readTokens(f, tmp)));
@@ -1449,31 +1446,25 @@ export async function check(folders, { parts: only, jobs = Math.min(12, Math.max
     const weight = p => INSTRUMENTS.includes(p) ? 0 : ['button', 'edit-list', 'reader', 'drawer', 'choice', 'toast', 'sheet', 'field', 'tabs', 'slider', 'disclosure'].indexOf(p) + 1 || 20;
     list.sort((a, b) => weight(a.part) - weight(b.part));
     const inOrder = [...list, ...second];
-    const work = (list, browser) => asOneStep(browser, async () => {
-      let tab = await Tab.open(browser);
-      for (let job = list.shift(); job; job = list.shift()) {
-        const { look: name } = job.front;
-        // one that hangs costs its own time and not that of all
-        let late; const limit = new Promise((_, no) => { late = setTimeout(no, 90_000, new Error('it was not ready after 90 s')); });
-        try { const r = await Promise.race([(job.does ?? look)(tab, job), limit]); job.faults = r.faults; if (!job.engine) results.set(`${job.front.folder} ${job.part} ${job.mode}`, r); }
-        catch (e) { job.faults = [{ look: name, part: job.part, mode: job.mode, rule: 'script', reason: `the part could not be checked: ${String(e.message).split('\n')[0]}` }]; if (/90 s/.test(e.message)) { await tab.page.context().close().catch(() => {}); tab = await Tab.open(browser); } else { tab.touch(); await tab.page.goto('about:blank').catch(() => {}); } }
-        clearTimeout(late);
-        // a look that is only here to be compared has no faults in this run
-        if (job.stylesOnly && job.faults.length) { notes.push(`${name}, ${job.part}: not compared, for it does not start`); job.faults = []; }
-      }
-      await tab.page.context().close();
-    });
+    const work = async (list, browser, close) => {
+      try {
+        let tab = await Tab.open(browser);
+        for (let job = list.shift(); job; job = list.shift()) {
+          const { look: name } = job.front;
+          // one that hangs costs its own time and not that of all
+          let late; const limit = new Promise((_, no) => { late = setTimeout(no, 90_000, new Error('it was not ready after 90 s')); });
+          try { const r = await Promise.race([(job.does ?? look)(tab, job), limit]); job.faults = r.faults; if (!job.engine) results.set(`${job.front.folder} ${job.part} ${job.mode}`, r); }
+          catch (e) { job.faults = [{ look: name, part: job.part, mode: job.mode, rule: 'script', reason: `the part could not be checked: ${String(e.message).split('\n')[0]}` }]; if (/90 s/.test(e.message)) { await tab.page.context().close().catch(() => {}); tab = await Tab.open(browser); } else { tab.touch(); await tab.page.goto('about:blank').catch(() => {}); } }
+          clearTimeout(late);
+          // a look that is only here to be compared has no faults in this run
+          if (job.stylesOnly && job.faults.length) { notes.push(`${name}, ${job.part}: not compared, for it does not start`); job.faults = []; }
+        }
+        await tab.page.context().close();
+      } finally { if (close) await browser.close(); }
+    };
     const own = safari === true ? await webkit.launch().catch(() => null) : safari || null;
     if (safari && !own) { second.length = 0; notes.push('not looked at in WebKit, the browser of an iPhone: it is not on this machine. `npx playwright install webkit` in the folder of the toolkit brings it, then run this again'); }
-    // one browser for each processor, and its tabs share it: one for each tab costs about a tenth more time, for the same pictures
-    const tabs = Math.min(jobs, list.length), mine = [];
-    try {
-      // one that does not start ends the run, and those that did start are closed: an open browser keeps the process alive
-      const started = given ? [] : await Promise.allSettled(Array.from({ length: Math.min(tabs, cpus().length) }, async () => mine.push(await launch()))), failed = started.find(s => s.reason);
-      if (failed) throw failed.reason;
-      const browsers = given ? [given] : mine;
-      await Promise.all([...Array.from({ length: tabs }, (_, n) => work(list, browsers[n % browsers.length])), ...own ? [work(second, own)] : []]);
-    } finally { await Promise.all([...mine, ...safari === true && own ? [own] : []].map(b => b.close())); }
+    await Promise.all([...Array.from({ length: Math.min(jobs, list.length) }, async () => work(list, given ?? await launch(), !given)), ...own ? [work(second, own, safari === true)] : []]);
     // in the order of the list, not of the clock: two runs say the same
     const said = new Set(), at = f => [f.look, f.part, f.element, f.rule].join('|');
     for (const job of inOrder) for (const f of job.faults ?? []) if (!job.engine) { faults.push(f); said.add(at(f)); } else if (!said.has(at(f))) faults.push({ ...f, reason: `in WebKit: ${f.reason}` });
@@ -1562,13 +1553,21 @@ export function sift(faults, known, looks, parts) {
 }
 
 const everyLook = () => ['fronts', 'concepts'].flatMap(f => lookFolders(join(UI, f)));
-/** The looks that the job `front` leaves to another machine, `units (gate ...)` (gate/test_looks.py, `--apart`): those that the base does not draw (no theme.css), and one of the four that it draws. A person who runs the command has all in one run. */
-export const APART = { looks: () => everyLook().filter(f => !existsSync(join(f, 'theme.css')) || basename(f) === 'esc'), test: join(UI, '..', 'gate/test_looks.py') };
-/** All parts of these looks, or in a pull request those that it reaches (touched.mjs). What the files say with no browser is asked each time. */
-export async function reached(folders, more = {}, now = answer()) {
-  if (now.all) return check(folders, more);
+/** The looks that have their check in the jobs `board`, on four machines, for `front` is one: those that the base does not draw (no theme.css), the smaller ones, for they wait with most parts, and one of the four that it draws. A person who runs the command has all in one run. */
+export const APART = { looks: () => everyLook().filter(f => !existsSync(join(f, 'theme.css')) || basename(f) === 'esc'), test: join(UI, 'tests/lib-looks.spec.ts'), front: { esc: 1 } }; // front: the job `front` has room for this one piece of pieces(), counted from 0, and the tests leave it to that job
+/** The parts of a look in pieces, so that no test is longer than the time of one: a piece has PIECE parts that this look draws. What is counted over a whole look (how many pictures say nothing) is counted over the parts that are not in BESIDE: they stay together, in the first piece. */
+const PIECE = 45;
+export function pieces(folder) {
+  const waits = new Set(UNDRAWN[basename(folder)] ?? []), every = [...contract().parts, ...Object.keys(FORM)], out = [every.filter(p => !(p in BESIDE))];
+  let drawn = out[0].length;
+  for (const p of every.filter(p => p in BESIDE)) { if (drawn >= PIECE) { out.push([]); drawn = 0; } out.at(-1).push(p); if (!waits.has(p)) drawn++; }
+  return out;
+}
+/** All parts of these looks, or in a pull request those that it reaches (touched.mjs). What the files say with no browser is asked each time. `piece`: of these parts alone, one of pieces(). */
+export async function reached(folders, { piece, ...more } = {}, now = answer()) {
+  if (now.all) return check(folders, { ...more, parts: piece });
   // a tile of the group "Form" is reached by the parts that stand in it
-  const every = [...contract().parts, ...Object.keys(FORM)], met = every.filter(p => (p in FORM ? [...bareOf(p).matchAll(/data-part="([\w-]+)"/g)].map(m => m[1]) : [p, partOf(p)]).some(n => now.parts.includes(n)));
+  const every = piece ?? [...contract().parts, ...Object.keys(FORM)], met = every.filter(p => (p in FORM ? [...bareOf(p).matchAll(/data-part="([\w-]+)"/g)].map(m => m[1]) : [p, partOf(p)]).some(n => now.parts.includes(n)));
   // how many pictures of a look say nothing is counted over all parts that are not in BESIDE (drawings()): with one of these come the others. A new component is in BESIDE
   const counts = p => !(p in BESIDE), parts = met.some(counts) ? every.filter(p => counts(p) || met.includes(p)) : met;
   return check(folders, { ...more, parts });
@@ -1577,16 +1576,20 @@ const sameFolders = (a, b) => { const [one, two] = [a, b].map(l => l.map(f => re
 
 async function main(args) {
   const value = name => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; }, flag = name => { const i = args.indexOf(name); return i >= 0 && !!args.splice(i, 1); };
-  const json = flag('--json'), all = flag('--all'), apart = flag('--apart'), list = value('--known'), only = value('--part')?.split(','), jobs = value('--jobs'), to = value('--page'); SEED.now = value('--seed') ?? SEED.now;
-  if (!args.length === !apart || apart && (all || only || to) || args.some(a => a.startsWith('--')) || jobs !== undefined && !(+jobs >= 1)) { console.error('usage: node ui/front-check.mjs <folder of a look>... [--all] [--part button,row] [--page <file>.html] [--json] [--known <file>] [--jobs n] [--seed 0C4F-2A19]\n   or: node ui/front-check.mjs --apart [--known <file>] [--jobs n]     the looks of this repo that the job `front` leaves to another machine\n  --all: a look from outside this repo. The instruments, WebKit and the looks of this repo beside it, and a page with a picture of each fault'); return 2; }
-  const folders = args.map(a => a.replace(/\/$/, '')), page = to ?? (all && !json ? `${basename(resolve(folders[0]))}-check${only ? '-part' : ''}.html` : null), whole = !apart && !only && !all && !page && sameFolders(folders, everyLook()), here = whole && process.env.GITHUB_ACTIONS && existsSync(APART.test) ? folders.filter(f => !APART.looks().some(l => realpathSync(l) === realpathSync(f))) : folders, more = { all, page: !!page, ...jobs && { jobs: +jobs } };
+  const json = flag('--json'), all = flag('--all'), list = value('--known'), only = value('--part')?.split(','), jobs = value('--jobs'), to = value('--page'); SEED.now = value('--seed') ?? SEED.now;
+  if (!args.length || args.some(a => a.startsWith('--')) || jobs !== undefined && !(+jobs >= 1)) { console.error('usage: node ui/front-check.mjs <folder of a look>... [--all] [--part button,row] [--page <file>.html] [--json] [--known <file>] [--jobs n] [--seed 0C4F-2A19]\n  --all: a look from outside this repo. The instruments, WebKit and the looks of this repo beside it, and a page with a picture of each fault'); return 2; }
+  const folders = args.map(a => a.replace(/\/$/, '')), page = to ?? (all && !json ? `${basename(resolve(folders[0]))}-check${only ? '-part' : ''}.html` : null), whole = !only && !all && !page && sameFolders(folders, everyLook()), here = whole && process.env.GITHUB_ACTIONS && existsSync(APART.test) ? folders.filter(f => !APART.looks().some(l => realpathSync(l) === realpathSync(f))) : folders, more = { all, page: !!page, ...jobs && { jobs: +jobs } };
   // the run of all looks, as GitHub makes it
-  if (whole || apart) console.error(told(answer()));
-  if (here.length < folders.length) console.error(`  ${folders.length - here.length} looks have their check in the job units (gate ...) (${relative(process.cwd(), APART.test)}), each part and state of it: ${folders.filter(f => !here.includes(f)).map(f => basename(f)).join(', ')}. Here they are compared with the others`);
-  // `--apart` opens each of its looks one time and compares each two of them; the job `front` compares its own with these
-  const result = apart ? await reached(APART.looks(), { ...more, beside: [] }) : await (whole ? reached(here, { ...more, beside: folders.filter(f => !here.includes(f)) }) : check(folders, { ...more, parts: only }));
+  if (whole) console.error(told(answer()));
+  if (here.length < folders.length) console.error(`  ${folders.length - here.length} looks have their check in the jobs board (${relative(process.cwd(), APART.test)}), each part and state of it: ${folders.filter(f => !here.includes(f)).map(f => basename(f)).join(', ')}. Here they are compared with the others`);
+  const result = await (whole ? reached(here, { ...more, beside: folders.filter(f => !here.includes(f)) }) : check(folders, { ...more, parts: only }));
   let known = 0;
-  if (list) { const s = sift(result.faults, JSON.parse(readFileSync(list, 'utf8')).faults, result.looks, result.parts); result.faults = s.fresh; result.known = known = s.known; }
+  const file = list && JSON.parse(readFileSync(list, 'utf8')), sifted = r => { if (file) { const s = sift(r.faults, file.faults, r.looks, r.parts); r.faults = s.fresh; known += s.known; result.known = known; } };
+  sifted(result);
+  if (here.length < folders.length) for (const [i, look] of APART.looks().entries()) if (basename(look) in APART.front) {
+    const own = await reached([look], { ...more, piece: pieces(look)[APART.front[basename(look)]], beside: APART.looks().slice(i + 1) }); sifted(own);
+    result.faults.push(...own.faults); result.notes.push(...own.notes, `${basename(look)}: ${own.parts.length} of its parts are checked here, the others in the jobs board`); result.looks.push(...own.looks); result.seconds += own.seconds;
+  }
   if (page) writeFileSync(page, report(result));
   if (json) console.log(JSON.stringify(result, (key, v) => ['picture', 'portraits', 'states', 'folders', 'full', 'box', 'beside', 'face'].includes(key) ? undefined : v, 2));
   else {

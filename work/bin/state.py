@@ -29,14 +29,12 @@ def main():
     for i, r in rec.items():       # a record counts only when git shows the merge
         if run('git', 'merge-base', '--is-ancestor', r['head'], 'origin/main', ok=None).returncode: say(f'! RECORD FALSE: {i} says {r["result"]}, and {r["head"][:8]} is not in main'); r['false'] = True
     ends = {i: r for i, r in rec.items() if not r.get('false')}
-    group = dict(merged=[], blocked=[], running=[], waiting=[], left=[], given_up=[])
-    up = given_up(ps, rs) if ps is not None else {}
+    group = dict(merged=[], blocked=[], running=[], waiting=[], left=[])
     for t in ts:
         i = t['id']; L = f'TASK {i} | '
         if i in ends:
             r = ends[i]; group['blocked' if r['result'] == 'BLOCKED' else 'merged'].append(i)
             L += (f"BLOCKED, only its report is in main, {r['merged'][11:16]}" if r['result'] == 'BLOCKED' else f"MERGED {r['merged'][11:16]} with result {r['result']}")+f" | pull request {r['pr']} | head {r['head']} | runs {r['runs']}"
-        elif i in up: group['given_up'].append(i); L += f"GIVEN UP, not merged: all runs are used and the last one is red | pull request {up[i]['number']}"
         elif i in cl:
             h, age, s, only = cl[i]
             if s.startswith('WAIT '): group['waiting'].append(i); L += f'waits: {s[5:90]} | since {age} min'

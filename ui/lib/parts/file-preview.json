@@ -15,9 +15,7 @@
   },
   "takes": {
     "data-letters": "on the part: other letters than the end of the name, five at the most",
-    "data-broken": "on the part: the app knows that the file itself is broken. After mount(): then call sync(part)",
-    "--preview-come": "how the picture comes, as a transition of opacity and scale: of the look. With none it is there at once",
-    "--preview-from-ink, --preview-from-size": "from which opacity and which scale the picture comes, for --preview-come: of the look. With none it is whole from the beginning"
+    "data-broken": "on the part: the app knows that the file itself is broken. After mount(): then call sync(part)"
   },
   "layout": "file-preview.css: the picture stands whole in the middle of a place of one shape, 6 to 5. --preview-air: what is free round it",
   "states": {
@@ -34,7 +32,6 @@
     "name, size": "as one reads"
   },
   "events": {},
-  "types": { "calls": { "show": "(part: Element, file?: File | null, picture?: string | Blob | null) => void", "sizeOf": "(part: Element, bytes: number) => string" } },
   "calls": {
     "show(part, file, picture)": "puts a File in the tile: its name, its size and its picture. A file that is a picture is its own; for another one picture is the address of its first page, or a Blob. With no file the tile is empty",
     "sizeOf(part, bytes)": "\"2.4 MB\", in the language of the page",

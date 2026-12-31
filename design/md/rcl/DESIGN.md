@@ -57,9 +57,13 @@ typography:
     fontSize: "16px"
     fontWeight: 400
   t-read:
+    fontFamily: "\"Archivo\", system-ui, sans-serif"
     fontSize: "16px"
+    fontWeight: 400
   t-row:
+    fontFamily: "\"Archivo\", system-ui, sans-serif"
     fontSize: "17px"
+    fontWeight: 400
   t-head:
     fontFamily: "\"Archivo\", system-ui, sans-serif"
     fontSize: "26px"
@@ -76,6 +80,9 @@ motion:
     timingFunction: "cubic-bezier(.22, .61, .36, 1)"
 components:
   button:
+    backgroundColor: "{colors.light.fg}"
+    textColor: "{colors.light.bg}"
+    height: "44px"
     typography: "{typography.t-mono}"
   card-meta:
     textColor: "{colors.light.mut}"
@@ -83,9 +90,7 @@ components:
   card-text:
     textColor: "{colors.light.mut}"
   choice-item:
-    typography: "{typography.t-mono}"
-  disclosure:
-    textColor: "{colors.light.fg}"
+    textColor: "{colors.light.mut}"
   disclosure-summary:
     typography: "{typography.t-mono}"
   field:
@@ -104,27 +109,56 @@ components:
   pager-output:
     textColor: "{colors.light.fg}"
     typography: "{typography.t-mono}"
-  row:
-    textColor: "{colors.light.fg}"
   row-meta:
     textColor: "{colors.light.mut}"
+    typography: "{typography.t-mono}"
+  sheet-opener:
+    height: "44px"
     typography: "{typography.t-mono}"
   sheet:
     backgroundColor: "{colors.light.bg}"
     textColor: "{colors.light.fg}"
+    typography: "{typography.t-text}"
+  sheet-close:
+    height: "44px"
+    typography: "{typography.t-mono}"
   sheet-label:
     textColor: "{colors.light.mut}"
+    typography: "{typography.t-mono}"
+  sheet-field:
+    textColor: "{colors.light.fg}"
+  sheet-next:
+    backgroundColor: "{colors.light.fg}"
+    textColor: "{colors.light.bg}"
+    height: "44px"
     typography: "{typography.t-mono}"
   slider-label:
     textColor: "{colors.light.mut}"
     typography: "{typography.t-mono}"
-  tabs:
-    textColor: "{colors.light.fg}"
+  tabs-text:
+    textColor: "{colors.light.mut}"
   tabs-tab:
+    textColor: "{colors.light.mut}"
+    typography: "{typography.t-mono}"
+  tabs-tab-chosen:
+    textColor: "{colors.light.fg}"
+    typography: "{typography.t-mono}"
+  toast-opener:
+    backgroundColor: "{colors.light.fg}"
+    textColor: "{colors.light.bg}"
+    height: "44px"
     typography: "{typography.t-mono}"
   toast-note:
     backgroundColor: "{colors.light.bg}"
     textColor: "{colors.light.fg}"
+    typography: "{typography.t-text}"
+  toast-text:
+    typography: "{typography.t-mono}"
+  toast-action:
+    height: "44px"
+    typography: "{typography.t-mono}"
+  toast-close:
+    height: "44px"
 ---
 
 # rcl
@@ -156,8 +190,8 @@ Contrast of the pairs that the look names:
 
 ## Typography
 
-- `sans`: "Archivo", system-ui, sans-serif. Set most often in the parts as `w-text t-text/1.4`, `300 t-head/1.1`, `200 54px/.9`.
-- `mono`: "Space Mono", ui-monospace, monospace. Set most often in the parts as `400 t-mono/1.3`, `400 t-mono/1.2`.
+- `sans`: "Archivo", system-ui, sans-serif. Set most often in the parts as `w-text t-text/1.45`, `400 16px/1.4`, `w-text t-row/1.3`.
+- `mono`: "Space Mono", ui-monospace, monospace. Set most often in the parts as `400 t-mono/1`, `400 t-mono/1.3`, `400 t-mono/1.6`.
 
 Weights:
 
@@ -226,8 +260,6 @@ The tokens under `components` are only what the CSS of a part takes from a token
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/markup
 
-- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
-- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **act-on-many**: One line that says how many are ticked, and has what can be done with all of them at once.
 - **alert**: A short message that stays in the page: good to know, done, be careful, or it failed.
 - **any-colour**: A field for any colour: one types its code or its name, or picks it by hand in a box beside it.
@@ -284,7 +316,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/markup
 - **long-press**: Hold a thing for half a second to get what else can be done with it; a key does the same.
 - **machine-mark**: A mark on words or a value that a machine made. A press opens how it came to them, and how wrong they can be.
 - **many-tabs**: Tabs that are more than the row has room for: the rest is in a menu at its end, and the chosen one is always seen.
-- **menu-bar**: A row of names with a menu behind each: all that a program can do, in one place.
 - **menu**: A few actions for one thing, behind one button.
 - **message-to-close**: A message in the page, near the thing it is about, that a person reads, acts on and closes.
 - **month**: The days of one month in the page, to pick one from.
@@ -293,7 +324,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/markup
 - **nothing-here**: Words in the place where a thing would be: what is not here, why, and the one step that a person can do now.
 - **number-field**: A field for a number that a person types, or changes a little with minus and plus.
 - **old-notes**: What the app has told, to read again: a box at a button, the newest on top, with those that are new marked.
-- **one-time-code**: A field for the short code that comes in a message or from an app.
 - **open-rows**: Rows of a table that show more below them: an arrow before the name opens the row, and one stays in the table.
 - **own-columns**: The columns of a table as one person wants them: wider or narrower, in another order, and some of them away.
 - **page-head**: The top of one page: its name, how the thing on it stands, and what one can do with it.
@@ -323,7 +353,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/markup
 - **side-nav**: The main menu of an app at its side: in full, as a rail of pictures, or over the page on a phone.
 - **side-panel**: More about one thing at the side, while the page beside it stays in use.
 - **signature**: A person writes their name by hand, or types it, and the app gets a picture of it.
-- **skip-link**: The first link of a page: by keyboard it leads past the navigation to the content.
 - **slider**: One amount between a least and a most, which a person sets on a line, in a list of settings.
 - **small-question**: A small box beside the button that was pressed: it asks one time if a person means it.
 - **split-button**: One main action, and an arrow beside it with the other ways to do the same thing.
@@ -362,7 +391,9 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/markup
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/rcl/instruments
 
+- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
 - **bloom**: Lines that move through stages of time, past a playhead in the middle; a tap picks a stage, and a line when one is near.
+- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **cited-answer**: A text with small numbers after its facts: a tap on one opens the source that the fact comes from, over the text.
 - **dial**: One amount that a finger drags up and down while something sounds or moves: a knob, a number that one can type too, or a fader.
 - **facets**: A filter over a list: several groups at once, with how many things are left at each choice before one taps it.

@@ -14,7 +14,6 @@ import sys
 import tempfile
 import threading
 import unittest
-from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -49,23 +48,6 @@ class Server(http.server.BaseHTTPRequestHandler):
         pass
 
 
-@lru_cache(None)
-def mirror() -> Path:
-    """The files of the tag ONE, as `files.py --mirror` writes them: some 1,800 runs of git, so they are made one time, and each class has a copy that it can change."""
-    tmp = tempfile.TemporaryDirectory()
-    unittest.addModuleCleanup(tmp.cleanup)
-    with contextlib.redirect_stdout(io.StringIO()):
-        files.main(["--tag", ONE, "--mirror", tmp.name])
-    return Path(tmp.name)
-
-
-def clone() -> take.Clone:
-    """The commit, for the tests that ask for the same files for each look: each file is a run of git, and here one run."""
-    source = take.Clone(take.CLONE, "HEAD")
-    source.read = lru_cache(None)(source.read)
-    return source
-
-
 class WithServer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -74,7 +56,8 @@ class WithServer(unittest.TestCase):
         cls.tmp = Path(tmp.name)
         cls.cert = cls.tmp / "cert.pem"
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-keyout", str(cls.tmp / "key.pem"), "-out", str(cls.cert)], check=True, capture_output=True)
-        shutil.copytree(mirror(), cls.tmp / "made")
+        with contextlib.redirect_stdout(io.StringIO()):
+            files.main(["--tag", ONE, "--mirror", str(cls.tmp / "made")])
         shutil.copytree(cls.tmp / "made" / ONE, cls.tmp / "made" / TWO)
         cls.change(TWO, "ui/lib/tabs.js", lambda b: b + b"// two\n", commit="2" * 40)
         Server.folder = cls.tmp / "made"
@@ -132,11 +115,11 @@ class Good(WithServer):
     def test_two_parts_then_one_more_then_an_update_then_one_less(self):
         self.ok("tabs", "slider", "--tag", ONE, "--into", "lib")
         lock = json.loads((self.app / "lib/lock.json").read_text())
-        names = ["core.js", "slider.js", "tabs.js", "core.d.ts", "slider.d.ts", "tabs.d.ts", "lib.css", *(n for n in ("slider.json", "slider.guide.json", "tabs.json", "tabs.guide.json") if (HERE / "lib/parts" / n).exists()), "LICENSE"]
+        names = ["core.js", "slider.js", "tabs.js", "lib.css", *(n for n in ("slider.json", "slider.guide.json", "tabs.json", "tabs.guide.json") if (HERE / "lib/parts" / n).exists()), "LICENSE"]
         self.assertEqual(sorted(lock["files"]), sorted(names))
         self.assertEqual((lock["tag"], lock["repo"], lock["path"]), (ONE, "apcanario/toolkit", "ui/lib"))
         self.assertRegex(lock["commit"], r"^[0-9a-f]{40}$")
-        self.assertEqual(sorted({p.split("/", 2)[2] for p in Server.asked}), sorted(["ui/files.json", "LICENSE", *(f"ui/lib/{n}" for n in names[:7]), *(f"ui/lib/parts/{n}" for n in names[7:-1])]), "it asks for the list and for these files, and for nothing else")
+        self.assertEqual(sorted({p.split("/", 2)[2] for p in Server.asked}), sorted(["ui/files.json", "LICENSE", *(f"ui/lib/{n}" for n in names[:4]), *(f"ui/lib/parts/{n}" for n in names[4:-1])]), "it asks for the list and for these files, and for nothing else")
         self.assertIn(ONE, self.ok("sheet", "--into", "lib"), "the tag of the lock")
         self.assertTrue((self.app / "lib/tabs.js").exists() and (self.app / "lib/sheet.js").exists())
         self.ok("--tag", TWO, "--into", "lib")
@@ -149,14 +132,14 @@ class Good(WithServer):
         self.assertEqual(Server.asked, [], "--check asks nobody")
 
     def test_a_look_comes_for_the_parts_goes_with_them_and_changes(self):
-        self.ok("pager", "--look", "minimal", "--tag", ONE, "--into", "lib")
+        self.ok("tabs", "--look", "minimal", "--tag", ONE, "--into", "lib")
         look = self.app / "lib/look"
-        self.assertEqual(sorted(p.relative_to(look).as_posix() for p in look.rglob("*") if p.is_file()), ["fonts/OFL-InterTight.txt", "fonts/inter-tight-latin-500-normal.woff2", "look.css", "markup/pager.html"])
+        self.assertEqual(sorted(p.relative_to(look).as_posix() for p in look.rglob("*") if p.is_file()), ["fonts/OFL-InterTight.txt", "fonts/inter-tight-latin-500-normal.woff2", "look.css", "markup/tabs.html"])
         self.ok("handpan", "--into", "lib")
-        self.assertEqual(sorted(p.name for p in (look / "markup").iterdir()), ["handpan.html", "pager.html"])
+        self.assertEqual(sorted(p.name for p in (look / "markup").iterdir()), ["handpan.html", "tabs.html"])
         self.assertTrue((look / "handpan.js").is_file())
         self.assertNotIn("another markup now", self.ok("--into", "lib"))
-        self.assertRegex(self.ok("--look", "scifi", "--into", "lib"), r"another markup now, .*look/markup/handpan\.html, look/markup/pager\.html")
+        self.assertRegex(self.ok("--look", "scifi", "--into", "lib"), r"another markup now, .*look/markup/handpan\.html, look/markup/tabs\.html")
         self.assertEqual([p.name for p in (look / "fonts").iterdir() if "tight" in p.name], [], "the files of the other look are gone")
         self.ok("--look", "none", "--into", "lib")
         self.assertEqual([p for p in look.rglob("*") if p.is_file()], [])
@@ -248,7 +231,7 @@ class Attacks(WithServer):
         for more in ({"tag": ONE}, {"commit": "main"}, {"files": {"ui/lib/tabs.js": "x"}}):
             self.list_with(**more)
             self.update("is not the list of ui-v0.2.0")
-        self.list_with(form=3)
+        self.list_with(form=2)
         self.update("has another form: take the take.py of that tag")
 
     def test_a_tag_that_moved(self):
@@ -311,7 +294,7 @@ class Look(unittest.TestCase):
                 self.assertTrue(plain(take.begun(css, "div:where([data-cell])", set(re.findall(r"[\w-]+", css)))) == plain(css), sheet)
 
     def test_a_part_beside_the_switchboard_brings_its_own_sheet_and_no_other_part_does(self):
-        source = clone()
+        source = take.Clone(take.CLONE, "HEAD")
         for look in LOOKS:
             sheet = lambda *parts: take.look_of(look.name, list(parts), source)
             self.assertIn(".x-tick", sheet("tick-row")["look/look.css"].decode(), look.name)

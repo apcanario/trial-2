@@ -162,8 +162,8 @@ def look(name: str, home: str, names: list[str], made: dict, source) -> dict:
     """One look, as a kit needs it: its markup, its CSS in pieces, its scripts, its files, its values."""
     text = lambda n: source.read(n).decode("utf-8").replace("\r\n", "\n")
     plain = {n for n in names if f"{take.PATH}/parts/{n}.json" in source.there}
-    everything = take.look_of(name, sorted({q for p in names for q in made[p]}), source, by_hand=True)
-    forms, scripts, types, own, files = {}, {}, {}, {}, {}
+    everything = take.look_of(name, sorted({q for p in names for q in made[p]}), source)
+    forms, scripts, own, files = {}, {}, {}, {}
     plates = json.loads((HERE / "plates.json").read_text("utf-8")).get(name, {"button": [], "tile": [], "round": 0})
     for path, body in everything.items():
         if m := re.fullmatch(r"look/markup/([\w-]+)\.html", path):
@@ -175,32 +175,30 @@ def look(name: str, home: str, names: list[str], made: dict, source) -> dict:
                 own[form] = sheet(text(f"{home}/instruments/{sheets[0]}.css"), f'div:where([data-cell="{form}"])', plates) if sheets else None
         elif path.endswith(".js"):
             scripts[path[5:-3]] = body.decode()
-        elif path.endswith(".d.ts"):
-            types[path[5:-5]] = body.decode().replace("'../instruments/", "'../lib/instruments/")      # in a kit look/ stands beside lib/
         elif path != "look/look.css":
             files[path[5:]] = [1, body.decode()] if path.endswith(".txt") else [0, base64.b64encode(body).decode()]
     sheets, faces = [], ""
-    for n in ("components", "extra", "plain", "reader", "forced"):
+    for n in ("components", "extra", "plain", "reader"):
         if f"{home}/{n}.css" not in source.there:
             continue
         css = text(f"{home}/{n}.css")
         # the three sheets beside components.css are for the standard parts: their .box is another one than the .box of a number, so they do not reach an instrument
-        one = sheet(css, "div:where([data-cell])" if n in ("components", "forced") else PLAIN, plates)
+        one = sheet(css, "div:where([data-cell])" if n == "components" else PLAIN, plates)
         faces += one.pop("pages")
         sheets.append({"classes": classes(css), "always": n == "components", **one})
     # what the base draws in this look: its markup is that of the library, and a kit puts it in a box as each other part, with the ground of the look as its place
     moved = set(take.based(source.there)) & {*forms} if f"{home}/theme.css" in source.there else set()
     base = {}
-    if moved := {f for f in moved if not {f"{home}/markup/{f}.html", f"{home}/instruments/{f}.html"} & {*source.there}}:
+    if moved := {f for f in moved if f"{home}/markup/{f}.html" not in source.there}:
         weighed = lambda css, theme=False: take.in_page(take.weighed(css, theme=theme, page=False))
-        draws = {f: [d for d in take.drawings(re.findall(r'data-part="([\w-]+)"', text(take.bare_of(f, source.there))) + [f]) if d in take.based(source.there)] for f in sorted(moved)}
+        draws = {f: [d for d in take.drawings(re.findall(r'data-part="([\w-]+)"', text(f"{take.PATH}/parts/{f}.html")))] for f in sorted(moved)}
         places = board_each.places(UI).replace("background: var(--a-page)", "background: «ti»var(--a-page)")
         base = {"names": weighed(text(f"{take.DRAW}/names.css")), "draw": {d: weighed(text(f"{take.DRAW}/{d}.css")) for d in take.drawings({d for f in moved for d in draws[f]})},
                 "of": draws, "theme": weighed(text(f"{home}/theme.css"), True) + weighed(places)}
         for f in sorted(moved):
             forms[f]["html"] = f'<div data-cell="{f}"><div data-place="{f}">\n{forms[f]["html"].strip()}\n</div></div>\n'
     toml = tomllib.loads(text(f"{home}/app.toml"))
-    return {"name": name, "base": base, "line": toml.get("line", ""), "forms": forms, "scripts": scripts, "types": types, "own": own, "files": files, "faces": faces, "sheets": sheets,
+    return {"name": name, "base": base, "line": toml.get("line", ""), "forms": forms, "scripts": scripts, "own": own, "files": files, "faces": faces, "sheets": sheets,
             "tokens": tokens(text(f"{home}/design/tokens.css")), "roles": json.loads(text(f"{home}/roles.json")), "plates": plates}
 
 
@@ -226,7 +224,7 @@ def data(source: Drawn | None = None, repo: str = take.REPO, tag: str | None = N
         folder = f"ui/concepts/{of}/fonts"
         faces[name] = {"licence": [licence, text(f"{folder}/{licence}")], "files": [[weight, file, base64.b64encode(source.read(f"{folder}/{file}")).decode()] for weight, file in files]}
     told = {
-        "repo": repo, **({"tag": tag} if tag else {}), "path": take.PATH, "commit": source.commit, "shown": SHOWN, "looks": looks, "faces": faces, "cell": take.CELL, "forced": take.forced(source), "lib": lib,
+        "repo": repo, **({"tag": tag} if tag else {}), "path": take.PATH, "commit": source.commit, "shown": SHOWN, "looks": looks, "faces": faces, "cell": take.CELL, "lib": lib,
         "parts": {p: {"made": made[p], "files": sorted(where[p]), "played": p in played, "what": guide(p).get("is", "")} for p in names},
         "tilt": (HERE / "tilt.js").read_text("utf-8"),
         "more": sheet((HERE / "more.css").read_text("utf-8"), "div:where([data-cell])"),

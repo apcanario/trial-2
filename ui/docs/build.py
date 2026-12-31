@@ -50,7 +50,7 @@ ALSO = {"text-editor": "rich text editor wysiwyg richtext formatted text markdow
         "disclosure": "accordion collapse expander", "drawer": "burger hamburger menu sidebar offcanvas", "field": "text input", "field-extras": "input group addon prefix suffix affix unit currency show password reveal eye", "form-steps": "wizard stepper steps multi step form multi-step progress tracker progress indicator checkout onboarding", "page-head": "page header title bar heading actions subheader hero", "small-question": "popconfirm popover confirm confirmation bubble are you sure delete confirm", "open-rows": "expandable rows row expansion row details nested row master detail accordion table collapsible", "own-columns": "column resize resizing reorder columns show hide columns column picker column chooser visibility table settings customize view", "cells-to-edit": "editable cells editable table inline edit grid spreadsheet data entry excel edit cell datagrid", "huge-table": "virtual table virtualized virtualised virtual scroll infinite scroll windowing large data big table thousands of rows data grid", "list-to-select": "listbox list box selectable list master detail list view inbox single select sidebar list", "move-by-hand": "drag and drop reorder sortable list sort by hand rearrange rank drag handle", "tree": "tree view treeview file explorer folders hierarchy nested list outline", "large-number": "statistic stat kpi metric figure number card big number trend dashboard tile", "history": "timeline activity log audit log audit trail activity feed changes events", "two-panes": "splitter split pane resizable panels resizer divider master detail", "form": "long form fieldset validation error summary two columns required", "glossary": "terms definitions vocabulary description list", "help-button": "toggletip infotip info button contextual help question mark more information", "ladder": "stepper wizard progress tracker steps of a process", "gallery": "lightbox carousel slideshow", "many-tabs": "overflow tabs scrollable tabs tab bar more tabs", "menu": "dropdown actions kebab", "multiselect": "multi select picker checkbox list pick many", "number-field": "stepper spinner spinbutton spin button quantity numeric input counter plus minus increment", "nothing-here": "empty state blank slate no results no data placeholder", "pager": "previous next", "pagination": "page numbers paging paginator pages of a table rows per page", "pick-rows": "row selection selectable rows select all bulk select multi select table checkbox column", "popover": "popup flyout dropdown panel hovercard", "progress": "loading bar progressbar percent upload determinate indeterminate", "questions": "faq quiz", "record-facts": "description list key value pairs descriptions details labeled value properties", "range-slider": "dual slider two thumbs double slider min max price range multi thumb", "right-click": "context menu contextmenu secondary click shortcut menu", "search": "searchbox", "select": "dropdown listbox",
         "side-nav": "side navigation side menu sidebar navigation rail app menu left nav", "sheet": "bottom sheet action sheet", "side-panel": "side sheet details pane inspector master detail aside split view", "slider": "range volume", "state": "status label lozenge status light status indicator health badge", "split-button": "combo button button with menu main action", "switch": "toggle", "switch-field": "toggle in a form checkbox boolean setting", "table": "comparison table", "table-bar": "table toolbar filter bar search bar active filters applied filters", "tag": "chip label pill badge token removable filter", "tag-field": "tag picker tags input chips input token field multi select with chips tokenizer", "theme": "dark mode light mode", "toast": "snackbar notification", "toolbar": "action bar command bar button group overflow", "tooltip": "hint hover bubble title", "upload": "file uploader dropzone drop zone drag and drop attachment attach files file input", "top-bar": "app bar header navbar navigation bar masthead", "waiting": "spinner loader loading indicator activity busy throbber", "work-table": "data grid data table datagrid row actions sticky columns fixed columns frozen columns sortable", "wide": "horizontal scroll"}
 TABS = [("Elements", None), ("States", ["states"]), ("Events", ["events", "calls"]), ("Rules", ["library_never", "sets", "controlled", "front_draws"])]
-ELSEWHERE = {"part", "group", "tile", "source", "keys", "gestures", "types"}  # shown in another place of the page; `types` says for tsc what `events` and `calls` say for a person (ui/types.mjs)
+ELSEWHERE = {"part", "group", "tile", "source", "keys", "gestures"}  # shown in another place of the page
 # the parts beside the board that a page shows live, by the file of a look that draws them, and the height of each tile. In the order in which their scripts need each other
 SHEETS = {"reader": {"contents": 210, "reader": 300, "drawer": 360, "continue": 104, "wide": 150, "copy": 176, "theme": 104, "questions": 270}, "extra": {"tiles": 288, "gallery": 404}}
 NOT_WRITTEN = "The guide of this component is in work. What it does is complete below: it comes from its contract."
@@ -180,7 +180,6 @@ class Library:
 
     def __init__(self, ui: Path, found: bool = False, commit: str | None = None):
         self.ui, self.lib, self.kit = ui, ui / "lib", board_of(ui)
-        self.lacking = {}  # of lacks(): { look: the parts }
         self.commit = commit_of(ui) if commit is None else commit
         self.robots = "" if found else '<meta name="robots" content="noindex, nofollow">\n'
         board = self.kit.read(ui, check=False)
@@ -190,11 +189,9 @@ class Library:
         line = lambda f: re.sub(r"\s*\n\s*", "", f.read_text("utf-8"))
         # what has no data-el there is of the app (a text, a picture): board.js leaves it when the look changes
         own = lambda html: re.sub(r"<(?!/)(?![^>]* data-el=)([a-z][a-z0-9]*)", r"<\1 data-own", html)
-        asked = [n for parts in SHEETS.values() for n in parts if (self.lib / "parts" / f"{n}.html").exists()]
-        base = {k.name: self.kit.based(k.folder, asked)[0] for k in self.board.looks.values()}
-        self.beside = {n: own(line(self.lib / "parts" / f"{n}.html")) for n in asked if all((k.folder / "markup" / f"{n}.html").exists() or n in base[k.name] for k in self.board.looks.values())}
+        self.beside = {n: own(line(self.lib / "parts" / f"{n}.html")) for parts in SHEETS.values() for n in parts if (self.lib / "parts" / f"{n}.html").exists() and all((k.folder / "markup" / f"{n}.html").exists() for k in self.board.looks.values())}
         for k in self.board.looks.values():
-            k.markup.update({n: base[k.name].get(n) or line(k.folder / "markup" / f"{n}.html") for n in self.beside})
+            k.markup.update({n: line(k.folder / "markup" / f"{n}.html") for n in self.beside})
         self.groups = json.loads((self.lib / "groups.json").read_text("utf-8"))
         self.parts = sorted((Part(f.stem, self.lib / g, self.kit, self.board) for g in FOLDERS for f in sorted((self.lib / g).glob("*.json")) if not f.name.endswith(".guide.json")),
                             key=lambda p: (list(self.groups).index(p.group), p.word))
@@ -831,7 +828,7 @@ def looks(lib: Library, out: Path) -> None:
     css = lambda f: kit.small(kit.for_document(f.read_text("utf-8"))[1]) if f.exists() else ""
     for name, k in board.looks.items():
         for sheet, parts in SHEETS.items():
-            (out / "looks" / name / f"{sheet}.css").write_text("\n".join([*(css(lib.lib / f"{n}.css") for n in parts), (out / "looks" / name / "look.css").read_text("utf-8"), css(k.folder / f"{sheet}.css"), kit.small(kit.based(k.folder, [*parts])[1])]), "utf-8")
+            (out / "looks" / name / f"{sheet}.css").write_text("\n".join([*(css(lib.lib / f"{n}.css") for n in parts), (out / "looks" / name / "look.css").read_text("utf-8"), css(k.folder / f"{sheet}.css")]), "utf-8")
         folder, drawn = out / "looks" / name, kit.drawn_as(k)
         for old in ("look.json", "foundations.json"):
             (folder / old).unlink()
@@ -850,12 +847,10 @@ def kit_page(lib: Library, out: Path, taken: dict | None) -> list:
                              ["Send a person to a kit: the address of the page holds it, as in ", Code("make-your-kit.html#look=ram&main=1f6feb&corner=12&shadow=hard"), "."]])])]
 
 
-def lacks(lib: Library, look: str) -> frozenset[str]:
+def lacks(lib: Library, look: str) -> set[str]:
     """What nobody gets drawn in this look. A look with a values.css has the parts of the base from its values alone, when take.py brings them; the board does not show them yet."""
-    if look not in lib.lacking:  # asked for each component on each page: the folder is read one time
-        waits = frozenset(lib.board.undrawn.get(look, []))
-        lib.lacking[look] = waits - {f.stem for f in (lib.lib / "draw").glob("*.css")} if (lib.board.looks[look].folder / "values.css").is_file() else waits
-    return lib.lacking[look]
+    waits = set(lib.board.undrawn.get(look, []))
+    return waits - {f.stem for f in (lib.lib / "draw").glob("*.css")} if (lib.board.looks[look].folder / "values.css").is_file() else waits
 
 
 class Files:
@@ -875,7 +870,7 @@ def ready(lib: Library, out: Path) -> None:
     take, source = script_module(lib.ui / "take.py", "docs_take"), Files(lib.ui)
     names = sorted(p.name for p in lib.parts)
     files = {"about": "For each component: `lib`, from try/lib/ to lib/; `look`, from ready/<theme>/ to lib/look/, when it is there; `markup`, ready/<theme>/markup/<name>.txt, for your page. For each theme: `files`, from ready/<theme>/ to lib/look/; `not_drawn`, the components that it does not draw.",
-             "components": {n: {"lib": [t for f in files_of(lib.lib, [n]) if f.endswith(".js") for t in (f, f"{f[:-3]}.d.ts") if (lib.lib / t).is_file()], "look": [], "markup": []} for n in names}, "themes": {}}
+             "components": {n: {"lib": [f for f in files_of(lib.lib, [n]) if f.endswith(".js")], "look": [], "markup": []} for n in names}, "themes": {}}
     for look in to_take(lib):
         drawn = {n.removeprefix("look/"): body for n, body in take.look_of(look, names, source).items()}
         flat = re.sub(r'^@import "\.\./([^"]+)";$', lambda m: (lib.lib / m[1]).read_text("utf-8"), drawn["look.css"].decode("utf-8"), flags=re.M)
@@ -885,7 +880,7 @@ def ready(lib: Library, out: Path) -> None:
             to = out / "ready" / look / re.sub(r"^(markup/.+)\.html$", r"\1.txt", name)  # as a text: what fetches a page for an agent often gives it the words of an HTML file alone
             to.parent.mkdir(parents=True, exist_ok=True)
             to.write_bytes(body)
-            form = Path(name.replace(".d.ts", ".js")).stem  # the types of a script go where it goes
+            form = Path(name).stem
             of = [form] if form in names else list(dict.fromkeys(re.findall(r'data-part="([\w-]+)"', drawn[f"markup/{form}.html"].decode()))) if f"markup/{form}.html" in drawn else []
             for part in (p for p in of if p in names):  # a form of a part stands with the part, and a fader with the dial and the meter
                 has = files["components"][part]["markup" if name.startswith("markup/") else "look"]
@@ -917,7 +912,7 @@ def write_site(ui: Path, out: Path, found: bool = False, commit: str | None = No
     scripts(lib, out)
     looks(lib, out)
     for f in sorted(lib.lib.rglob("*")):
-        if f.suffix in (".js", ".css") or f.name.endswith(".d.ts"):
+        if f.suffix in (".js", ".css"):
             (out / "try" / "lib" / f.relative_to(lib.lib)).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(f, out / "try" / "lib" / f.relative_to(lib.lib))
 

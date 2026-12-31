@@ -13,8 +13,6 @@ What stands between this version and version 1.
 
 ## Faults that are known
 
-- With text at 200 % words are cut in some themes in `card`, `dial`, `harmony-pad`, `pager`, `queued-switch`, `slider` and `trail-reader`. Their tile has a fixed size.
-- High contrast was tried in Chromium, and not on a real Windows.
 - `find-all`, `glossary`, `picture-dictionary` and `facets` stop with an error in Safari before 17.4, because they ask for `checkVisibility()`.
 - When a drawer stands in a shadow root over open tiles, and the focus is outside the drawer, Escape closes the tile and not the drawer. This was read in the code and not tried.
 - An open drawer with `data-behind` that is taken out of the page leaves the page behind it dead. Call its `shut()` first.
@@ -26,7 +24,6 @@ What stands between this version and version 1.
 
 ## Components
 
-- The pages here, the board and the check of a look (`ui/lib/undrawn.json`) say "not drawn yet" for many components in ten themes. `take.py` brings them there, from the values of the theme. The pages are to show them too.
 - `meter` that lies flat, and with a mark for "too loud".
 - One heading for "Answer" in `questions`: in a list of buttons each of them sounds the same.
 - Words for a number in languages with more than one plural. Today your page writes them.
@@ -39,6 +36,7 @@ What stands between this version and version 1.
 
 ## For the person who builds
 
+- Types for TypeScript, made from the contracts.
 - An example of each component in React and Preact, and not of tabs alone.
 - "Copy a whole page" in the documentation copies the first example, with no theme. It should bring the theme that is on the screen.
 - A package on npm. Version 0 has none on purpose: you see the files that you take, and a lock knows them. If many people ask for it, it can come beside `take.py`.

@@ -124,7 +124,10 @@ motion:
     timingFunction: "linear"
 components:
   button:
+    backgroundColor: "{colors.light.orange}"
+    textColor: "{colors.light.on}"
     rounded: "{rounded.r}"
+    height: "48px"
   card:
     backgroundColor: "{colors.light.key}"
     rounded: "{rounded.r}"
@@ -133,9 +136,13 @@ components:
   card-meta:
     backgroundColor: "{colors.light.win}"
     textColor: "{colors.light.wtx}"
-  disclosure:
-    textColor: "{colors.light.ink}"
+  choice-item:
+    rounded: "{rounded.r}"
+  choice-item-chosen:
+    textColor: "{colors.light.on}"
+    rounded: "{rounded.r}"
   disclosure-summary:
+    backgroundColor: "{colors.light.key}"
     rounded: "{rounded.r}"
   disclosure-body:
     backgroundColor: "{colors.light.win}"
@@ -157,31 +164,67 @@ components:
     height: "48px"
   pager-output:
     textColor: "{colors.light.wtx}"
-  row:
-    textColor: "{colors.light.ink}"
+  row-list:
+    backgroundColor: "{colors.light.win}"
+    textColor: "{colors.light.wtx}"
+    rounded: "{rounded.r}"
   row-current:
     backgroundColor: "{colors.light.teal}"
     textColor: "{colors.light.on}"
+  sheet-opener:
+    rounded: "{rounded.r}"
+    height: "48px"
   sheet:
     backgroundColor: "{colors.light.body}"
     textColor: "{colors.light.ink}"
+  sheet-close:
+    rounded: "{rounded.r}"
+    height: "48px"
+  sheet-text:
+    textColor: "{colors.light.mut}"
   sheet-label:
     textColor: "{colors.light.mut}"
-    typography: "{typography.type-13}"
   sheet-field:
     backgroundColor: "{colors.light.key}"
+    textColor: "{colors.light.ink}"
+    rounded: "{rounded.r}"
+    height: "48px"
+  sheet-next:
+    textColor: "{colors.light.on}"
+    rounded: "{rounded.r}"
+    height: "48px"
   slider-label:
     textColor: "{colors.light.mut}"
   slider-input:
     rounded: "{rounded.r}"
   switch:
+    backgroundColor: "{colors.light.key}"
     rounded: "{rounded.r}"
-  tabs:
+    height: "48px"
+  tabs-panel:
+    backgroundColor: "{colors.light.win}"
+    textColor: "{colors.light.wtx}"
+    rounded: "{rounded.r}"
+  tabs-text:
+    textColor: "{colors.light.wmut}"
+  tabs-tab:
+    textColor: "{colors.light.mut}"
+  tabs-tab-chosen:
     textColor: "{colors.light.ink}"
+  toast-opener:
+    rounded: "{rounded.r}"
   toast-note:
     backgroundColor: "{colors.light.win}"
     textColor: "{colors.light.wtx}"
     rounded: "{rounded.r}"
+  toast-action:
+    textColor: "{colors.light.ink}"
+    rounded: "{rounded.r}"
+    height: "48px"
+  toast-close:
+    textColor: "{colors.light.ink}"
+    rounded: "{rounded.r}"
+    height: "48px"
 ---
 
 # grv
@@ -223,7 +266,7 @@ Contrast of the pairs that the look names:
 
 ## Typography
 
-- `sans`: "DM Sans", sans-serif. Set most often in the parts as `500 14px/1.3`.
+- `sans`: "DM Sans", sans-serif. Set most often in the parts as `600 15px/1.25`, `500 15px/1.4`, `600 15px/1.4`.
 
 Weights:
 
@@ -295,8 +338,6 @@ The tokens under `components` are only what the CSS of a part takes from a token
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/markup
 
-- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
-- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **act-on-many**: One line that says how many are ticked, and has what can be done with all of them at once.
 - **alert**: A short message that stays in the page: good to know, done, be careful, or it failed.
 - **any-colour**: A field for any colour: one types its code or its name, or picks it by hand in a box beside it.
@@ -353,7 +394,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/markup
 - **long-press**: Hold a thing for half a second to get what else can be done with it; a key does the same.
 - **machine-mark**: A mark on words or a value that a machine made. A press opens how it came to them, and how wrong they can be.
 - **many-tabs**: Tabs that are more than the row has room for: the rest is in a menu at its end, and the chosen one is always seen.
-- **menu-bar**: A row of names with a menu behind each: all that a program can do, in one place.
 - **menu**: A few actions for one thing, behind one button.
 - **message-to-close**: A message in the page, near the thing it is about, that a person reads, acts on and closes.
 - **month**: The days of one month in the page, to pick one from.
@@ -362,7 +402,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/markup
 - **nothing-here**: Words in the place where a thing would be: what is not here, why, and the one step that a person can do now.
 - **number-field**: A field for a number that a person types, or changes a little with minus and plus.
 - **old-notes**: What the app has told, to read again: a box at a button, the newest on top, with those that are new marked.
-- **one-time-code**: A field for the short code that comes in a message or from an app.
 - **open-rows**: Rows of a table that show more below them: an arrow before the name opens the row, and one stays in the table.
 - **own-columns**: The columns of a table as one person wants them: wider or narrower, in another order, and some of them away.
 - **page-head**: The top of one page: its name, how the thing on it stands, and what one can do with it.
@@ -392,7 +431,6 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/markup
 - **side-nav**: The main menu of an app at its side: in full, as a rail of pictures, or over the page on a phone.
 - **side-panel**: More about one thing at the side, while the page beside it stays in use.
 - **signature**: A person writes their name by hand, or types it, and the app gets a picture of it.
-- **skip-link**: The first link of a page: by keyboard it leads past the navigation to the content.
 - **slider**: One amount between a least and a most, which a person sets on a line, in a list of settings.
 - **small-question**: A small box beside the button that was pressed: it asks one time if a person means it.
 - **split-button**: One main action, and an arrow beside it with the other ways to do the same thing.
@@ -431,7 +469,9 @@ Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/markup
 
 Markup: https://github.com/apcanario/toolkit/tree/main/ui/fronts/grv/instruments
 
+- **bands**: The notes of one scale as a strip of wide fields, low at the foot, that a person plays with a finger that slides.
 - **bloom**: Lines that move through stages of time, past a playhead in the middle; a tap picks a stage, and a line when one is near.
+- **breath-ring**: A ring that grows and shrinks with a breath, with the word of the phase in its middle.
 - **cited-answer**: A text with small numbers after its facts: a tap on one opens the source that the fact comes from, over the text.
 - **dial**: One amount that a finger drags up and down while something sounds or moves: a knob, a number that one can type too, or a fader.
 - **facets**: A filter over a list: several groups at once, with how many things are left at each choice before one taps it.

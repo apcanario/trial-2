@@ -8,23 +8,19 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 
 const UI = new URL('../', import.meta.url).pathname, PARTS = readdirSync(join(UI, 'lib/draw')).map(f => f.replace('.css', '')).filter(p => !['names', 'button', 'field'].includes(p)).sort();
-/** The file with the one markup: of a standard part, or of an instrument. */
-const own = (part: string) => ['parts', 'instruments'].map(d => join(UI, 'lib', d, `${part}.html`)).find(existsSync)!;
-/** The names for take.py. A drawing can be of a form, as halo of breath-ring: the form comes with its part. */
-const NAMES = [...new Set(PARTS.map(p => existsSync(own(p).replace('.html', '.json')) ? p : readFileSync(own(p), 'utf8').match(/data-part="([\w-]+)"/)![1]))];
 const THEMES = ['fronts', 'concepts'].flatMap(d => readdirSync(join(UI, d)).filter(n => existsSync(join(UI, d, n, 'theme.css'))));
 const FORMS = ['field', 'select', 'search', 'combobox', 'multiselect', 'tag-field', 'number-field', 'field-extras', 'time-field', 'date-range', 'switch-field', 'range-slider', 'checkbox', 'radio', 'upload', 'edit-in-place', 'form', 'form-steps'];
 const FRAME = ['top-bar', 'side-nav', 'breadcrumbs', 'many-tabs', 'page-head', 'product-menu', 'commands', 'tree', 'list-to-select', 'move-by-hand', 'two-panes', 'pick-in-levels', 'tour']; // AR-21.6
 const GOES = ['progress', 'waiting', 'grey-forms', 'message-to-close', 'app-message', 'error-page', 'used-space']; // AR-21.7
 const KIND: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
 const made = new Map<string, string>();
-const taken = (theme: string, parts = NAMES) => made.get(theme + parts) ?? (made.set(theme + parts, (() => { const to = mkdtempSync(join(tmpdir(), 'base-')); execFileSync('python3', [join(UI, 'take.py'), ...parts, '--look', theme, '--into', to], { stdio: 'pipe' }); return to; })()), made.get(theme + parts)!);
+const taken = (theme: string, parts = PARTS) => made.get(theme + parts) ?? (made.set(theme + parts, (() => { const to = mkdtempSync(join(tmpdir(), 'base-')); execFileSync('python3', [join(UI, 'take.py'), ...parts, '--look', theme, '--into', to], { stdio: 'pipe' }); return to; })()), made.get(theme + parts)!);
 test.afterAll(() => { for (const to of made.values()) rmSync(to, { recursive: true }); made.clear(); }); // a worker can come back to this file after it
 const markup = (to: string, part: string) => readFileSync(join(to, 'look/markup', `${part}.html`), 'utf8');
 
 /** The page of an app. `look` stands in one place of it, in the address of the style sheet. */
 async function app(page: Page, look: string, { css = '', body = '', mode = 'light', size = '' } = {}) {
-  const to = taken(look), scripts = NAMES.flatMap(p => [p, `instruments/${p}`]).filter(p => existsSync(join(to, `${p}.js`)));
+  const to = taken(look), scripts = PARTS.filter(p => existsSync(join(to, `${p}.js`)));
   const html = `<!doctype html><html lang="en" data-mode="${mode}"${size && ` data-size="${size}"`}><meta charset="utf-8"><title>app</title><link rel="stylesheet" href="/look/look.css"><style>body { margin: 0; padding: 16px; background: var(--a-page) } section { margin-block-end: 24px } ${css}</style>${body || PARTS.map(p => `<section id="${p}">${markup(to, p)}</section>`).join('')}
     <script type="module">${scripts.map(p => `import './${p}.js';`).join('')} import { mount } from './core.js'; window.told = []; document.addEventListener('partchange', e => told.push([e.target.dataset.part, Object.keys(e.detail).sort().join()])); mount(document); window.ready = true;</script></html>`;
   await page.route('http://base.test/**', r => { const path = new URL(r.request().url()).pathname; if (path === '/') return r.fulfill({ contentType: 'text/html', body: html }); const f = join(to, path); return existsSync(f) ? r.fulfill({ contentType: KIND[extname(f)] ?? 'text/plain', body: readFileSync(f) }) : r.fulfill({ status: 404 }); });
@@ -33,7 +29,7 @@ async function app(page: Page, look: string, { css = '', body = '', mode = 'ligh
 
 test('one markup: that of the library, the same in each theme, with no class', () => {
   expect(THEMES.length).toBeGreaterThanOrEqual(4);
-  for (const part of PARTS) for (const theme of THEMES) expect(markup(taken(theme), part), `${theme} ${part}`).toBe(readFileSync(own(part), 'utf8').trim() + '\n');
+  for (const part of PARTS) for (const theme of THEMES) expect(markup(taken(theme), part), `${theme} ${part}`).toBe(readFileSync(join(UI, 'lib/parts', `${part}.html`), 'utf8').trim() + '\n');
 });
 
 for (const theme of THEMES) for (const mode of ['light', 'dark']) test(`${theme}, ${mode}: the parts work and stand right at 390, 1024 and 1440 px, large and dense`, async ({ page }) => {
@@ -43,7 +39,7 @@ for (const theme of THEMES) for (const mode of ['light', 'dark']) test(`${theme}
     await page.setViewportSize({ width, height: 900 }); await page.evaluate(s => { document.documentElement.dataset.size = s; return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); }, size); // a top-bar folds one frame after the window got narrower
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width} ${size}: nothing goes out at the side`).toBeLessThanOrEqual(0);
     // the name of a file is as high as its words, and all of its tile is the target: a press at each side of the middle of the tile, on the picture too, must reach the name
-    const small = await page.evaluate(least => { const tile = (b: Element, least: number) => { const t = b.closest('[data-part="file-preview"]'); if (!t || b.getAttribute('data-el') !== 'name') return false; t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = least / 2; const all = [[0, 0], [-h, 0], [h, 0], [0, -h], [0, h]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === b); scrollTo(0, 0); /* or a chart comes near and draws itself */ return all; }; return [...document.querySelectorAll('button, a')].filter(b => (b as HTMLElement).offsetParent && !b.closest('[contenteditable="true"]') /* a link in a text that one writes is words, and no press opens it */ && !b.matches('p > a') /* and a link in a line of words is as high as the line */ && Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height) < least && !tile(b, least)).map(b => b.outerHTML.slice(0, 80)); }, size ? 24 : 44);
+    const small = await page.evaluate(least => { const tile = (b: Element, least: number) => { const t = b.closest('[data-part="file-preview"]'); if (!t || b.getAttribute('data-el') !== 'name') return false; t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = least / 2; const all = [[0, 0], [-h, 0], [h, 0], [0, -h], [0, h]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === b); scrollTo(0, 0); /* or a chart comes near and draws itself */ return all; }; return [...document.querySelectorAll('button, a')].filter(b => (b as HTMLElement).offsetParent && !b.closest('[contenteditable="true"]') /* a link in a text that one writes is words, and no press opens it */ && Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height) < least && !tile(b, least)).map(b => b.outerHTML.slice(0, 80)); }, size ? 24 : 44);
     expect(small, `${width} ${size}: a target is large enough`).toEqual([]);
   }
   await page.setViewportSize({ width: 390, height: 900 }); await page.evaluate(() => { document.documentElement.dataset.size = ''; });
@@ -57,8 +53,8 @@ for (const theme of THEMES) for (const mode of ['light', 'dark']) test(`${theme}
   // the picture or the letters, and a count that is heard in full
   await expect(page.locator('#person [data-part="person"]').nth(1)).toHaveAttribute('data-is', 'letters');
   await expect(page.locator('#count').getByRole('button', { name: 'Orders 128 new' })).toBeVisible();
-  // the same words to the app. A stage says how large its work is each time the window has changed, as it did here six times: lib-stage.spec.ts asks when it does. The contents say which place is in view, as the page scrolls
-  expect(await page.evaluate(() => (window as any).told.map((t: string[]) => t[0]).filter((of: string) => of !== 'stage' && of !== 'contents'))).toEqual(['tag', 'cut-words', 'cut-words']);
+  // the same words to the app. A stage says how large its work is each time the window has changed, as it did here six times: lib-stage.spec.ts asks when it does
+  expect(await page.evaluate(() => (window as any).told.map((t: string[]) => t[0]).filter((of: string) => of !== 'stage'))).toEqual(['tag', 'cut-words', 'cut-words']);
   // a hand on a button is seen, and a press too
   const act = page.locator('#record-facts').getByRole('button'), look = () => act.evaluate(b => { const s = getComputedStyle(b); return s.backgroundImage + s.backgroundColor + s.color; });
   await act.scrollIntoViewIfNeeded(); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.mouse.move(0, 0); const rest = await look(); await act.hover(); const over = await look(); await page.mouse.down(); const down = await look(); await page.mouse.up();
@@ -131,7 +127,7 @@ for (const theme of THEMES) test(`${theme}, tables: tick, open, edit, take a col
     const row = '#pick-rows tbody tr:nth-child(2)', rest = await look(`${row} > th`), tick = await look(`${row} input`, '::before'); await page.locator(`${row} input`).check(); await page.mouse.move(0, 0);
     expect(await look(`${row} > th`), at).not.toBe(rest); expect(await look(`${row} input`, '::before'), at).not.toBe(tick); await expect(page.locator('#pick-rows [data-el="acts"] > [data-el="said"]')).toHaveText('3 ticked');
     // what is below a row opens, and its arrow turns. The part writes how wide its box is one frame after a change of it, so the test waits for that
-    await page.locator('#open-rows [value="312"]').click(); await page.mouse.move(0, 0); /* or the arrow is asked for the contrast of words with the hand on it: in WebKit it stays there now and then */ await expect(page.getByText('The kiosk has no key')).toBeVisible(); await page.setViewportSize({ width: 390, height: 900 });
+    await page.locator('#open-rows [value="312"]').click(); await expect(page.getByText('The kiosk has no key')).toBeVisible(); await page.setViewportSize({ width: 390, height: 900 });
     await expect.poll(() => page.locator('#open-rows [data-inner]').first().evaluate(e => { const p = e.querySelector('p')!; return [p.scrollWidth - p.clientWidth, p.getBoundingClientRect().height > 30]; }), `${at}: what is below a row takes a second line on a phone, and nothing of it is cut`).toEqual([0, true]); await page.setViewportSize({ width: 1024, height: 900 });
     // two cells on, and Enter opens the field, which lies over the words of its cell with a ground of its own
     await page.locator('#cells-to-edit [data-row="rye"] > th').focus(); for (const key of ['ArrowRight', 'ArrowRight', 'Enter']) await page.keyboard.press(key); const field = page.locator('#cells-to-edit tbody input'); await expect(field).toBeFocused();
@@ -229,54 +225,6 @@ test('with forced colours each sign is seen', async ({ page, browserName }) => {
     for (const [i, sign] of signs.entries()) expect(far(sign, ground), `${theme}, sign ${i}: ${sign} on ${ground}`).toBeGreaterThanOrEqual(3);
     const knob = await page.evaluate(() => getComputedStyle(document.querySelector('#switch-field :checked')!, '::before').borderTopColor); expect(far(knob, ground), `${theme}, the knob of a switch: ${knob}`).toBeGreaterThanOrEqual(3);
     const tick = await page.evaluate(() => { const e = document.querySelector('#checkbox :checked')!; return [getComputedStyle(e).backgroundColor, getComputedStyle(e, '::before').backgroundColor]; }); expect(far(tick[0], tick[1]), `${theme}, the tick in its box: ${tick}`).toBeGreaterThanOrEqual(3); await page.unrouteAll();
-  }
-});
-
-test('with forced colours the signs of the components that each theme drew by hand before are seen', async ({ page, browserName }) => {
-  test.skip(browserName === 'webkit', 'it has no forced colours');
-  const SIGNS: [string, string?][] = [['#contents [aria-current]', '::before'], ['#drawer [data-el="head"]', '::after'], ['#edit-list [data-el="down"]', '::before'], ['#edit-list [data-el="remove"]', '::before'], ['#grouped-list [data-el="more"]', '::after'], ['#link [rel="external"]', '::after'], ['#questions [data-el="summary"]', '::after'], ['#reader [data-el="summary"]', '::after'], ['#table thead button', '::after'], ['#tick-row [aria-pressed="true"] > [data-el="box"]'], ['#theme [data-el="moon"]'], ['#slider-ticks [data-part]', '::after'],
-    ['#tabs [aria-selected="true"]', '::after'], ['#switch [aria-checked="true"]', '::after'], ['#disclosure [data-el="summary"]', '::after'], ['#alert [data-part]', '::before']]; // AR-22.2
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ forcedColors: 'active', colorScheme });
-    for (const theme of THEMES) {
-      await app(page, theme, { body: [...new Set([...SIGNS.map(([sel]) => sel.match(/^#([\w-]+)/)![1]), 'row', 'choice', 'gallery'])].map(p => `<section id="${p}">${markup(taken(theme), p)}</section>`).join('') /* these alone, for a page with all parts takes a second */ }); const [ground, ...signs] = await page.evaluate(all => { const ask = document.createElement('i'); ask.style.cssText = 'background: Canvas; forced-color-adjust: none'; document.body.append(ask); return [getComputedStyle(ask).backgroundColor, ...all.map(([sel, pseudo]) => getComputedStyle(document.querySelector(sel)!, pseudo).backgroundColor)]; }, SIGNS);
-      for (const [i, sign] of signs.entries()) expect(far(sign, ground), `${theme}, ${colorScheme}, ${SIGNS[i][0]}: ${sign} on ${ground}`).toBeGreaterThanOrEqual(3);
-      // the mark of the open tab has a height, also where a theme draws none; what is now has its point or its frame; and the focus is seen on the item that is chosen
-      const more = await page.evaluate(() => { const css = (sel: string, pseudo?: string) => getComputedStyle(document.querySelector(sel)!, pseudo), now = css('#row [aria-current]'), turns = (sel: string) => { const e = document.querySelector<HTMLElement>(sel)!, line = () => { const c = getComputedStyle(e); return `${c.outlineColor} ${c.outlineWidth} ${c.outlineOffset}`; }, was = line(); e.focus({ focusVisible: true }); const is = line(); e.blur(); return was !== is && parseFloat(is.split(') ')[1]) >= 2; }; return { tab: parseFloat(css('#tabs [aria-selected="true"]', '::after').height) >= 3, now: css('#row [aria-current]', '::before').content !== 'none' || parseFloat(now.outlineWidth) >= 2 && now.outlineStyle === 'solid', choice: turns('#choice [aria-checked="true"]'), gallery: turns('#gallery [aria-checked="true"]') }; });
-      expect(more, `${theme}, ${colorScheme}`).toEqual({ tab: true, now: true, choice: true, gallery: true }); await page.unrouteAll();
-    }
-  }
-});
-
-/** What the review of AR-22.2 found: the parts stand in each other, and in the forms that their contracts allow. */
-test('a part in the panel of tabs, in a tile, an alert or a sheet can be read; and each form of a contract stands right', async ({ page }) => {
-  const own = (part: string) => readFileSync(join(UI, 'lib/parts', `${part}.html`), 'utf8').replace(/ (?:id|aria-controls|for|name)="[^"]*"/g, ''), all = ['choice', 'switch', 'disclosure', 'tiles', 'button', 'field'].map(own).join('');
-  const body = `<div data-part="tabs" aria-label="Views"><button data-el="tab" type="button" aria-controls="one" aria-selected="true">One</button></div><div data-el="panel" id="one">${all}<div data-part="tabs" id="inner" aria-label="In it"><button data-el="tab" type="button" aria-selected="true">In</button></div></div>
-    <div data-part="tiles" id="flat"><button type="button" data-el="tile" value="a" aria-controls="t-a" aria-expanded="true"><span data-el="name">Tent</span></button><button type="button" data-el="tile" value="b" aria-controls="t-b" aria-expanded="false"><span data-el="name">Stove</span></button><button type="button" data-el="tile" aria-controls="t-c" aria-expanded="false"><span data-el="name">Lamp</span></button><article data-el="panel" id="t-a"><h3 data-el="title">Tent</h3>${own('switch')}</article></div>
-    <ul data-el="list"><li data-part="row" id="beside"><span data-el="name">Stretch</span><button type="button" data-part="button">Go</button></li><li data-part="row"><a href="#x" id="whole"><span data-el="name">Write</span><span data-el="meta">09:00</span></a></li></ul>
-    <div data-part="disclosure" id="by-button" data-open><button type="button" data-el="head" aria-expanded="true">Sound</button><div data-el="body">Rain</div></div>
-    <dialog data-part="sheet" id="two"><h2 data-el="heading">Settings</h2><button type="button" data-part="button" data-el="close">Cancel</button><button type="button" data-part="button" data-el="close">Done</button><div data-el="body">${own('choice')}${own('tiles')}</div></dialog>`;
-  for (const theme of THEMES) for (const mode of ['light', 'dark']) {
-    await page.setViewportSize({ width: 390, height: 900 }); await page.emulateMedia({ reducedMotion: 'reduce' }); await app(page, theme, { body, mode }); await page.locator('#two').evaluate((d: HTMLDialogElement) => d.show());
-    const got = await page.evaluate(() => {
-      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!, px = (colours: string[]) => { paint.clearRect(0, 0, 1, 1); for (const c of colours) { paint.fillStyle = c; paint.fillRect(0, 0, 1, 1); } return [...paint.getImageData(0, 0, 1, 1).data]; };
-      const light = (c: number[]) => { const [r, g, b] = c.map(v => (v / 255) <= .04045 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, weak: string[] = [];
-      for (const e of document.querySelectorAll<HTMLElement>('[data-el="item"], [data-part="switch"], summary, [data-el="name"], [data-part="button"], [data-el="input"], [data-el="tab"], [data-el="title"], [data-el="body"]')) {
-        if (!e.checkVisibility() || e.closest(':disabled')) continue; const grounds = [getComputedStyle(document.body).getPropertyValue('background-color')]; let drawn = false;
-        for (let n: HTMLElement | null = e, under: string[] = []; n; n = n.parentElement) { const s = getComputedStyle(n); if (/gradient/.test(s.backgroundImage.replace(/^none, /, ''))) drawn = true; under.unshift(s.backgroundColor); if (n === document.body) grounds.push(...under); if (px([s.backgroundColor])[3] === 255) { grounds.push(...under); break; } }
-        if (drawn) continue; const [x, y] = [light(px(grounds)), light(px([...grounds, getComputedStyle(e).color]))].sort((p, q) => q - p); if ((x + .05) / (y + .05) < 4.5) weak.push(`${e.closest('[data-part]')!.getAttribute('data-part')} ${e.dataset.el} "${e.textContent!.trim().slice(0, 12)}" ${((x + .05) / (y + .05)).toFixed(1)}`);
-      }
-      // the frame of the focus, on the ground that it lies on: that of the key when it is drawn inside, else that of what is round it
-      for (const e of document.querySelectorAll<HTMLElement>('#one :is([data-part="switch"], summary, [data-el="tile"], [data-el="item"], [data-part="button"])')) {
-        if (!e.checkVisibility() || (e as HTMLButtonElement).disabled) continue; e.focus({ focusVisible: true }); const s = getComputedStyle(e), under: string[] = [];
-        for (let n: HTMLElement | null = parseFloat(s.outlineOffset) < 0 ? e : e.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; under.unshift(c); if (px([c])[3] === 255) break; }
-        if (px(under)[3] < 255) continue; // a drawn ground: ui/front-check.mjs reads its pixels
-        const [x, y] = [light(px(under)), light(px([...under, s.outlineColor]))].sort((p, q) => q - p); if ((x + .05) / (y + .05) < 3) weak.push(`the focus of ${e.dataset.part ?? e.dataset.el} ${((x + .05) / (y + .05)).toFixed(1)}`); e.blur();
-      }
-      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect(), [a, b] = [...document.querySelectorAll('#two > [data-el="close"]')].map(e => e.getBoundingClientRect());
-      return { weak, apart: a.right <= b.left || b.top >= a.bottom, panel: Math.round(box('#flat').width - box('#flat [data-el="panel"]').width), lines: [...document.querySelectorAll('#flat > [data-el="tile"] > [data-el="name"]')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(c => Math.round(c.top))).size; }), inSheet: [...document.querySelectorAll('#two [data-el="body"] > [data-part]')].map(e => e.getBoundingClientRect().width > 250), button: box('#beside button').width < 120, link: box('#whole').width > 300, lamp: getComputedStyle(document.querySelector('#by-button > button')!, '::after').rotate };
-    });
-    expect(got, `${theme}, ${mode}`).toEqual({ weak: [], apart: true, panel: 0, lines: [1, 1, 1], inSheet: [true, true, true], button: true, link: true, lamp: '180deg' }); await page.unrouteAll();
   }
 });
 
@@ -430,14 +378,12 @@ test('with forced colours the signs of the frame, and of how it goes, are seen, 
 
 // not pixels: Chromium paints the gradients of esc in two ways, also with one and the same sheet
 test('old and new on one page: no rule of the base reaches into a cell, and a part outside is drawn by the base', async ({ page }) => {
-  // what a page made before AR-22.2 has: the button of esc in its cell, with the classes of that day
-  const OLD = '<div data-cell="button"><div class="page pool-a"><button type="button" data-part="button" data-el="button" class="raise pill wide light">Start</button><button type="button" data-part="button" data-el="button" class="raise chip" aria-pressed="true">Repeat</button></div></div>';
-  const parts = ['button', 'slider', 'pager', 'card', 'nothing-here', 'tag'], to = taken('esc', parts), css = readFileSync(join(to, 'look/look.css'), 'utf8');
+  const parts = ['button', 'slider', 'tabs', 'nothing-here', 'tag'], to = taken('esc', parts), css = readFileSync(join(to, 'look/look.css'), 'utf8');
   expect(markup(to, 'slider')).toContain('data-cell="slider"'); expect(markup(to, 'tag')).not.toContain('data-cell');
   // the same sheet with every rule of the base taken out: what the cells looked like without it
   const from = css.indexOf(':where(:root, [data-mode]'), end = css.indexOf('/* The box of a part'); expect(from).toBeGreaterThan(0); expect(end).toBeGreaterThan(from);
   const seen = async (sheet: string) => {
-    await page.route('http://old.test/**', r => { const path = new URL(r.request().url()).pathname; if (path === '/') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><title>old</title><link rel="stylesheet" href="/look/look.css"><style>*, *::before, *::after { transition: none !important; animation: none !important }</style><div id="old">${OLD}${markup(to, 'slider')}${markup(to, 'pager')}${markup(to, 'card')}</div>` }); if (path === '/look/look.css') return r.fulfill({ contentType: 'text/css', body: sheet }); const f = join(to, path); return r.fulfill(existsSync(f) ? { contentType: KIND[extname(f)] ?? 'text/plain', body: readFileSync(f) } : { status: 404 }); });
+    await page.route('http://old.test/**', r => { const path = new URL(r.request().url()).pathname; if (path === '/') return r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><title>old</title><link rel="stylesheet" href="/look/look.css"><style>*, *::before, *::after { transition: none !important; animation: none !important }</style><div id="old">${markup(to, 'button')}${markup(to, 'slider')}${markup(to, 'tabs')}</div>` }); if (path === '/look/look.css') return r.fulfill({ contentType: 'text/css', body: sheet }); const f = join(to, path); return r.fulfill(existsSync(f) ? { contentType: KIND[extname(f)] ?? 'text/plain', body: readFileSync(f) } : { status: 404 }); });
     await page.goto('http://old.test/'); await page.evaluate(() => document.fonts.ready.then(() => null)); // the names of the base are inherited from the page, and nothing in a cell reads them
     const styles = await page.evaluate(() => [...document.querySelectorAll('#old, #old *')].flatMap(e => [undefined, '::before', '::after'].map(p => { const s = getComputedStyle(e, p); return [...s].filter(n => !/^--(a|theme)-/.test(n)).sort().map(n => `${n}: ${s.getPropertyValue(n)}`).join('; '); })));
     await page.unrouteAll(); return styles; };

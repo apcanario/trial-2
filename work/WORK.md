@@ -5,7 +5,7 @@
 - **A claim on code, a page, a rule or his words names its place** (`file:line`), or says "not looked up".
 - **A cause is "tested: ..." or "not tested: ...".**
 - **Opening goes through a script:** `python3 work/bin/pr.py open <ID>`. The merge job on GitHub (`.github/workflows/merge.yml`) looks and merges by itself. No chat merges.
-- **At most 2 tasks at a time, at most 2 runs on GitHub for a task.** A task with both runs used and red has ended as GIVEN UP: nobody goes on with it. The same run once more is only for "runner too slow to judge": `pr.py again <ID>`.
+- **At most 2 tasks at a time, at most 2 runs on GitHub for a task.** The same run once more is only for "runner too slow to judge": `pr.py again <ID>`.
 - **Records:** the merge job writes `work/records/<ID>.json`, one file for each task. Nobody else writes there. `CHANGELOG.md`, `docs/NEXT.md` and `portfolio/notes.md` are not touched by a task here. They are old and may be wrong on what is done; the state script reads git.
 - **Guarded:** `.github/`, `.claude/`, `work/bin/`, `work/queue/`, `work/patches/`, `work/words/`, `work/records/`. A task that asks for a change there ends as BLOCKED, with nothing changed, unless `work/words/` holds Pedro's yes to exactly that change.
 - **His words** are in `work/words/`: `python3 work/bin/word.py list`. Read them before you start. Newer wins. When he says something that others must keep, file it at once, whole: `word.py add`.

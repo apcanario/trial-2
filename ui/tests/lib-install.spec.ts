@@ -27,15 +27,14 @@ for name in sorted(at.there):
     if not kind or "." in kind[2] or f"ui/concepts/{look}/{'markup' if kind[1] == 'parts' else 'instruments'}/{kind[2]}.html" not in at.there: continue
     parts = sorted(set(re.findall(r'data-part="([\\w-]+)"', text(name)))) if kind[1] == "instruments" else [kind[2]]
     got = take.look_of(look, parts, at)
-    # what the base draws too has the one markup now (AR-22). An older page has the drawing by hand in its cell: that markup, with the CSS that a person gets today
-    one = take.look_of(look, parts, at, by_hand=True)[f"look/markup/{kind[2]}.html"].decode()
+    one = got[f"look/markup/{kind[2]}.html"].decode()
     layout = "".join(text(n) for n in ["ui/lib/lib.css", "ui/lib/instruments/instruments.css", *(f"ui/lib/{folder}{p}.css" for folder in ("", "instruments/") for p in parts)] if n in at.there)
     contract = f"ui/lib/instruments/{kind[2]}.json"
     shared = json.loads(text(contract)).get("drawn_in", kind[2]) if contract in at.there else kind[2]
     drawn = next((s for s in (f"ui/concepts/{look}/instruments/{n}.css" for n in (kind[2], parts[0], shared)) if s in at.there), None) if kind[1] == "instruments" else None
     # a part that holds another one (two spheres) has the CSS of that one too, as ui/gallery/board_build.py gives it
     held = [s for p in parts if p != kind[2] and f'<div data-el="{p}"></div>' in text(f"ui/concepts/{look}/instruments/{kind[2]}.html") and (s := f"ui/concepts/{look}/instruments/{p}.css") in at.there] if kind[1] == "instruments" else []
-    out[kind[2]] = {"html": one, "css": re.sub(r"@import [^;]*;", "", got["look/look.css"].decode()), "layout": layout, "gallery": whole + (extra if "x-g" in one else "") + (reading if "r-g" in one else "") + "".join(take.apart(text(s))[1] for s in [*held, drawn] if s)}
+    out[kind[2]] = {"html": got[f"look/markup/{kind[2]}.html"].decode(), "css": re.sub(r"@import [^;]*;", "", got["look/look.css"].decode()), "layout": layout, "gallery": whole + (extra if "x-g" in one else "") + (reading if "r-g" in one else "") + "".join(take.apart(text(s))[1] for s in [*held, drawn] if s)}
 print(json.dumps(out))
 `, look], { encoding: 'utf8', maxBuffer: 1e8 }));
 
@@ -106,23 +105,22 @@ test('first-component.md, the first one: the tabs stand in their look, change wi
   await expect(page.getByRole('tab', { name: 'Year', selected: true })).toBeFocused();
   await expect(page.getByRole('tabpanel', { name: 'Year' })).toBeVisible();
   expect(said).toEqual(['week', 'year']);
-  // one markup for all themes: no box, and as high as what is in it
-  await expect(page.locator('[data-cell]')).toHaveCount(0); expect(await page.getByRole('tab', { name: 'Year' }).evaluate(e => getComputedStyle(e).fontFamily)).toContain('Inter Tight');
-  const ink = () => page.getByRole('tab', { name: 'Year' }).evaluate(e => getComputedStyle(e).color), byDay = await ink();
-  await page.locator('html').evaluate(e => { e.dataset.mode = 'dark'; }); await expect.poll(ink, 'the dark mode has another ink').not.toBe(byDay);
+  expect(await page.locator('[data-cell]').evaluate(e => [Math.round(e.getBoundingClientRect().height), getComputedStyle(e.querySelector('.page')!).fontFamily.includes('Inter Tight')])).toEqual([230, true]);
+  await page.locator('html').evaluate(e => { e.dataset.mode = 'dark'; });
+  await expect(page.locator('.page')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   // the page has a style for each of its buttons and paragraphs, before the look: the drawing stays
   await page.mouse.move(700, 700);
   await page.emulateMedia({ reducedMotion: 'reduce' }); // no way there: the end at once
   const drawn = () => page.locator('[data-el="tab"], [data-el="text"]').evaluateAll(all => all.map(e => { const s = getComputedStyle(e); return [s.background, s.padding, s.margin, s.border, s.fontFamily].join(); })), before = await drawn();
   await page.evaluate(() => document.head.insertAdjacentHTML('afterbegin', '<style>button { background: red; border: 9px solid; padding: 30px; font: 40px serif; } p { margin: 50px; }</style>'));
   expect(await drawn()).toEqual(before);
-  // and a colour is one line in the CSS of the page, after the look, in the dark mode too
-  await page.evaluate(() => document.head.insertAdjacentHTML('beforeend', '<style>:root, [data-mode], [data-size] { --a-ink: rgb(1, 2, 3) }</style>'));
-  await expect(page.getByRole('tab', { name: 'Year' })).toHaveCSS('color', 'rgb(1, 2, 3)');
+  // and a colour of the look is a line in the CSS of the page, in the dark mode too
+  await page.evaluate(() => document.head.insertAdjacentHTML('afterbegin', '<style>[data-cell] { --paper: rgb(1, 2, 3); }</style>'));
+  await expect(page.locator('.page')).toHaveCSS('background-color', 'rgb(1, 2, 3)');
   expect(lost).toEqual([]);
 });
 test('first-component.md, the instrument: a hit is heard and drawn', async ({ page }) => {
-  const { said, lost } = await follow(page, ['handpan'], blocks('html').find(b => b.includes('handpan'))!);
+  const { said, lost } = await follow(page, ['handpan'], blocks('html')[1]);
   await page.locator('[data-el="field"][value="69"]').click();
   expect(said.join()).toMatch(/^69 0?\.?\d+/);
   expect(lost).toEqual([]);
@@ -150,9 +148,9 @@ test('install.md: each name on the page is there, and the versions of the browse
   expect(row('with an instrument')).toEqual(most(of('standard', 'instruments')));
   expect(row('with a theme to take')).toEqual(most(groups));
 });
-test('first-component.md, a sheet: a button of the page opens it when the one of the demo is deleted', async ({ page }) => {
+test('first-component.md, a sheet: a button of the page opens it when its tile is deleted and its box has no height', async ({ page }) => {
   const { lost } = await follow(page, ['tabs', 'sheet'], blocks('html')[0].replace("import './lib/tabs.js';", "import './lib/tabs.js'; import './lib/sheet.js';").replace('<script', '<button data-opens="settings">Mine</button><div id="here"></div>\n<script'));
-  const sheet = readFileSync(join(folder, 'lib/look/markup/sheet.html'), 'utf8').replace(/^<button[^\n]*Open sheet<\/button>\n/, '').replace('id="sheet"', 'id="settings"');
+  const sheet = readFileSync(join(folder, 'lib/look/markup/sheet.html'), 'utf8').replace(/(?<=<\/dialog>)[\s\S]*(?=\n<\/div>)/, '').replace('id="sheet"', 'id="settings"').replace('<div data-cell="sheet">', '<div data-cell="sheet" style="height: 0">');
   expect(sheet).not.toContain('Open sheet');
   await page.locator('#here').evaluate((e, html) => { e.innerHTML = html; }, sheet);
   await page.getByRole('button', { name: 'Mine' }).click();

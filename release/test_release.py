@@ -13,7 +13,6 @@ import sys
 import tempfile
 import unittest
 import zlib
-from concurrent.futures import ThreadPoolExecutor
 
 HERE = pathlib.Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("release", HERE / "release.py")
@@ -520,8 +519,8 @@ class Workflow(unittest.TestCase):
 class Pwa(Repo):
     """pwa.mjs on a copy of the first page of the template, then one planted fault each time."""
 
-    def site(self, name="site"):
-        www = self.root / name
+    def site(self):
+        www = self.root / "site"
         shutil.copytree(HERE.parent / "template" / "files" / "www", www, dirs_exist_ok=True)
         (www / "index.html").write_text('<!doctype html><title>Demo</title><link rel="manifest" href="manifest.webmanifest">'
                                         '<script type="module" src="app.js"></script><h1>Demo</h1>')
@@ -577,17 +576,13 @@ class Pwa(Repo):
         def no_worker(www, m):
             (www / "app.js").write_text("")
 
-        def found(plant):
-            www, manifest = self.site(plant.__name__)
-            plant(www, manifest)
-            return self.check(www, 1)
-
-        # each is a folder, a port that the system gives and a browser with a profile of its own, and most of it is waiting: so they go at the same time
-        with ThreadPoolExecutor(4) as pool:
-            for (plant, words), said in [(one, pool.submit(found, one[0])) for one in (
-                    (icon, "is 100x100"), (display, "display is not"), (offline, "offline, the page does not"), (no_worker, "no service worker"))]:
-                with self.subTest(plant.__name__):
-                    self.assertIn(words, said.result())
+        for plant, words in ((icon, "is 100x100"), (display, "display is not"), (offline, "offline, the page does not"),
+                             (no_worker, "no service worker")):
+            with self.subTest(plant.__name__):
+                www, manifest = self.site()
+                plant(www, manifest)
+                self.assertIn(words, self.check(www, 1))
+                shutil.rmtree(www)
 
 
 if __name__ == "__main__":

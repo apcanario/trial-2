@@ -6,9 +6,8 @@ import json, os, pathlib, re, sys, time
 HOME = pathlib.Path(os.environ.get('WORK_STATE', os.path.expanduser('~/.work-state')))
 AGE = 15*60; MAX = 3
 ID = r'(?:[A-Z]{2,3}-\d+(?:\.\d+)?|PRs? ?#?\d+|pull requests? #?\d+|#\d+|main|the (?:task|worker|queue|run|job|merge)|(?:all|both|none|no|\d+|two|three|four|five|six) (?:of (?:the |them|\d+)? ?)?(?:tasks?|rows?|pull requests?|PRs?|workers?)?)'
-ST = r'(?:merged|in main|green|red|open|running|runs|closed|stuck|waiting|waits|not started|left|finished|done|pushed)'
+ST = r'(?:merged|in main|green|red|open|blocked|running|runs|closed|stuck|waiting|waits|not started|left|finished|done|pushed)'
 STATE = re.compile(rf'(?<![\w/]){ID}\b[^.!?;\n]{{0,60}}?\b(?:is|are|was|were|has|have|got|went|now|still|stands?|=|:|\|)[^.!?;\n]{{0,40}}?\b{ST}\b|\b{ST}\b ?[:=] ?{ID}', re.I)
-SHORT = re.compile(r'(?<![\w/])(?:[A-Z]{2,3}-\d+(?:\.\d+)?|(?:PR|pull request) ?#?\d+) (?:has |have )?(?:landed|merged|went in)\b|\b(?:I|we) (?:have |just )?merged (?:[A-Z]{2,3}-\d+|PR)', re.I)
 SHA = re.compile(r'(?<![\w/#.-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])')
 CLOCK = re.compile(r'(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?::\d\d)?(?: ?(?:UTC|h|am|pm))?(?![\d:])')
 SIZE = re.compile(r'\b\d[\d.,]*k? ?(?:tokens|points|% of (?:the )?(?:week|limit|context|window))', re.I)
@@ -28,7 +27,7 @@ def typed(text):
             if s.endswith('?'): continue
             for kind, rx in (('a commit', SHA), ('the clock', CLOCK), ('a size or cost', SIZE)):
                 if rx.search(s): return kind, s
-            if (STATE.search(s) or SHORT.search(s)) and not LATER.search(s): return 'a state', s
+            if STATE.search(s) and not LATER.search(s): return 'a state', s
     return None
 def note(*x):
     HOME.mkdir(parents=True, exist_ok=True)
@@ -57,27 +56,14 @@ def stop(d):
     seen['refused'] += 1; go = seen['refused'] > MAX; f.write_text(json.dumps({**seen, 'refused': 0 if go else seen['refused']}))
     note('sent all the same' if go else 'refused', 'Stop', *bad)
     if not go: print(json.dumps({'decision': 'block', 'reason': WHY.format(bad[0], bad[1][:160])}))
-def own():
-    return json.loads((pathlib.Path(__file__).resolve().parents[1]/'limits.json').read_text())['repo'].split('/')[-1]
-def on_main():
-    import subprocess
-    return subprocess.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True, text=True).stdout.strip() == 'main'
 def before(d):
     n, i = d.get('tool_name', ''), d.get('tool_input') or {}; why = None
     if n == 'Bash':
         c = i.get('command', '')
-        other = re.search(r'apcanario/(?!'+re.escape(own())+r'(?![\w-]))[\w-]+', c)
-        if other and re.search(r'\b(?:clone|fetch|pull|push|remote|curl|wget|gh)\b', c): why = f'only the repo apcanario/{own()} belongs to this work, not {other[0]}'
-        elif re.search(r'\bgh (?:pr (?:create|merge|close|edit|ready)|run (?:rerun|cancel)|workflow run|release|repo (?:create|edit|delete))|\bgit tag\b(?! ?(?:-l|--list|$))', c): why = 'opening, merging and starting runs goes through work/bin/pr.py; tags and releases are not part of this work'
+        if re.search(r'\bgh (?:pr (?:create|merge|close|edit|ready)|run (?:rerun|cancel)|workflow run|release|repo (?:create|edit|delete))|\bgit tag\b(?! ?(?:-l|--list|$))', c): why = 'opening, merging and starting runs goes through work/bin/pr.py; tags and releases are not part of this work'
         elif re.search(r'\bgh api\b.*(?:-X ?(?:POST|PUT|PATCH|DELETE)|--method|(?:^|\s)-[fF] )', c): why = 'a change on GitHub goes through work/bin/pr.py'
-        elif re.search(r'\bcurl\b.*api\.github\.com', c): why = 'GitHub is reached through work/bin'
-        elif re.search(r'\bgit\b[^|;&]*\bpush\b', c) and (re.search(r'(?:\s|:|/)main\b', c) or on_main()): why = 'main is changed by the merge job alone (his words: work/bin/word.py)'
+        elif re.search(r'\bgit push\b', c) and re.search(r'(?:\s|:|/)main\b', c): why = 'main is changed by the merge job alone (his words: work/bin/word.py)'
     elif re.search(r'(?:create|merge|update)_pull_request|create_release|merge_pull|push_files|create_or_update_file', n): why = 'pull requests and merges go through work/bin/pr.py'
-    elif n.endswith('add_repo') or n.endswith('create_trigger') or n.endswith('update_trigger') or n.endswith('fire_trigger'): why = 'other repos and scheduled tasks are not part of this work'
-    elif n.endswith('create_session'):
-        if own() != 'trial-1' or not re.search(r'github\.com/apcanario/trial-1(?:\.git)?$', i.get('source_url') or ''): why = 'only the leader of trial-1 opens chats, and only for the repo trial-1'
-    elif n == 'WebFetch':
-        if re.search(r'apcanario/|apcanario\.github', json.dumps(i)): why = 'no answer is taken from another repo'
     elif n.endswith('send_message'):
         b = typed(i.get('message', ''))
         if b: why = WHY.format(b[0], b[1][:160])

@@ -1,0 +1,691 @@
+diff --git a/release/test_release.py b/release/test_release.py
+index 22accea3..23c6fab8 100644
+--- a/release/test_release.py
++++ b/release/test_release.py
+@@ -13,6 +13,7 @@ import sys
+ import tempfile
+ import unittest
+ import zlib
++from concurrent.futures import ThreadPoolExecutor
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+ spec = importlib.util.spec_from_file_location("release", HERE / "release.py")
+@@ -519,8 +520,8 @@ class Workflow(unittest.TestCase):
+ class Pwa(Repo):
+     """pwa.mjs on a copy of the first page of the template, then one planted fault each time."""
+ 
+-    def site(self):
+-        www = self.root / "site"
++    def site(self, name="site"):
++        www = self.root / name
+         shutil.copytree(HERE.parent / "template" / "files" / "www", www, dirs_exist_ok=True)
+         (www / "index.html").write_text('<!doctype html><title>Demo</title><link rel="manifest" href="manifest.webmanifest">'
+                                         '<script type="module" src="app.js"></script><h1>Demo</h1>')
+@@ -576,13 +577,17 @@ class Pwa(Repo):
+         def no_worker(www, m):
+             (www / "app.js").write_text("")
+ 
+-        for plant, words in ((icon, "is 100x100"), (display, "display is not"), (offline, "offline, the page does not"),
+-                             (no_worker, "no service worker")):
+-            with self.subTest(plant.__name__):
+-                www, manifest = self.site()
+-                plant(www, manifest)
+-                self.assertIn(words, self.check(www, 1))
+-                shutil.rmtree(www)
++        def found(plant):
++            www, manifest = self.site(plant.__name__)
++            plant(www, manifest)
++            return self.check(www, 1)
++
++        # each is a folder, a port that the system gives and a browser with a profile of its own, and most of it is waiting: so they go at the same time
++        with ThreadPoolExecutor(4) as pool:
++            for (plant, words), said in [(one, pool.submit(found, one[0])) for one in (
++                    (icon, "is 100x100"), (display, "display is not"), (offline, "offline, the page does not"), (no_worker, "no service worker"))]:
++                with self.subTest(plant.__name__):
++                    self.assertIn(words, said.result())
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/ui/docs/build.py b/ui/docs/build.py
+index b216ca03..fd648971 100644
+--- a/ui/docs/build.py
++++ b/ui/docs/build.py
+@@ -180,6 +180,7 @@ class Library:
+ 
+     def __init__(self, ui: Path, found: bool = False, commit: str | None = None):
+         self.ui, self.lib, self.kit = ui, ui / "lib", board_of(ui)
++        self.lacking = {}  # of lacks(): { look: the parts }
+         self.commit = commit_of(ui) if commit is None else commit
+         self.robots = "" if found else '<meta name="robots" content="noindex, nofollow">\n'
+         board = self.kit.read(ui, check=False)
+@@ -849,10 +850,12 @@ def kit_page(lib: Library, out: Path, taken: dict | None) -> list:
+                              ["Send a person to a kit: the address of the page holds it, as in ", Code("make-your-kit.html#look=ram&main=1f6feb&corner=12&shadow=hard"), "."]])])]
+ 
+ 
+-def lacks(lib: Library, look: str) -> set[str]:
++def lacks(lib: Library, look: str) -> frozenset[str]:
+     """What nobody gets drawn in this look. A look with a values.css has the parts of the base from its values alone, when take.py brings them; the board does not show them yet."""
+-    waits = set(lib.board.undrawn.get(look, []))
+-    return waits - {f.stem for f in (lib.lib / "draw").glob("*.css")} if (lib.board.looks[look].folder / "values.css").is_file() else waits
++    if look not in lib.lacking:  # asked for each component on each page: the folder is read one time
++        waits = frozenset(lib.board.undrawn.get(look, []))
++        lib.lacking[look] = waits - {f.stem for f in (lib.lib / "draw").glob("*.css")} if (lib.board.looks[look].folder / "values.css").is_file() else waits
++    return lib.lacking[look]
+ 
+ 
+ class Files:
+diff --git a/ui/docs/check.py b/ui/docs/check.py
+index f4c8e3bc..40decc7a 100644
+--- a/ui/docs/check.py
++++ b/ui/docs/check.py
+@@ -8,6 +8,7 @@ The sources are read again here, and not through build.py: a fault of the build
+ import json
+ import re
+ import sys
++from functools import lru_cache
+ from html import unescape
+ from html.parser import HTMLParser
+ from pathlib import Path
+@@ -75,11 +76,34 @@ class Page(HTMLParser):
+             self.read += "`" if "code" in self.open else data.replace("\n", " ")
+ 
+ 
++# A site has 500 pages, and who changes one file and asks again (test_docs.py, 50 times) has 499 that are the same text: each text is read one time.
++# The key is the whole text, so a page with one letter changed is read anew. Nobody writes to a Page after it is made. Room for four sites
++page_of = lru_cache(maxsize=2048)(Page)
++
++
++@lru_cache(maxsize=65536)
+ def flat(text: str) -> str:
+     """The letters alone: a page has code and links in a line, and a capital where the guide has none."""
+     return re.sub(r"[\W_]+", " ", text).strip().lower()
+ 
+ 
++@lru_cache(maxsize=2048)
++def parts_in(text: str) -> frozenset:
++    """The parts whose pages this text names, as `parts/<part>.html"`."""
++    return frozenset(re.findall(r'parts/([\w-]+)\.html"', text))
++
++
++@lru_cache(maxsize=2048)
++def menu_of(text: str) -> tuple[str, dict, frozenset]:
++    """The menu at the side of a page, read one time and not again for each part: (its HTML, { part: the groups that have it }, {(part, the sign behind its name)})."""
++    nav = m[0] if (m := re.search(r'<nav class="side".*?</nav>', text, flags=re.S)) else ""
++    groups = {}
++    for head, _, piece in re.findall(r"<h2><button[^>]*>([^<]*) <small>(\d+)</small></button></h2>(.*?)</section>", nav, flags=re.S):
++        for part in parts_in(piece):
++            groups.setdefault(part, []).append(head)
++    return nav, groups, frozenset(re.findall(r'parts/([\w-]+)\.html"[^>]*>[^<]*</a>(<span class="sign [^"]*">[^<]*</span>)', nav))
++
++
+ def lines_of(value, skip=("examples", "status", "part", "seen", "instead", "related", "source")):
+     if isinstance(value, str):
+         yield value
+@@ -110,10 +134,18 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+     bad, parts = [], sources(ui)
+     say = lambda file, what: bad.append(f"{file}: {what}")
+     text = {p.relative_to(out).as_posix(): p.read_text("utf-8") for p in out.rglob("*") if p.suffix in (".html", ".md", ".txt", ".json", ".css", ".js") and "/fonts/" not in p.as_posix()}
+-    pages = {n: Page(t) for n, t in text.items() if n.endswith(".html")}
++    pages = {n: page_of(t) for n, t in text.items() if n.endswith(".html")}
+     ours = {n: p for n, p in pages.items() if not n.startswith("try/")}
+     anchors = {n: {re.sub(r"[^a-z0-9]+", "-", h.lower()).strip("-") for h in re.findall(r"^#+ (.*)$", t, flags=re.M)} for n, t in text.items() if n.endswith(".md")}
+ 
++    top, stands = out.resolve(), {}  # (folder of the page, path) -> the name of the file in the site, None when it is not there. For this one call
++
++    def stands_at(folder, path):
++        if (folder, path) not in stands:
++            there = (out / folder).joinpath(path).resolve()
++            stands[folder, path] = there.relative_to(top).as_posix() if there.is_file() else None
++        return stands[folder, path]
++
+     def leads(file, to):
+         """null: it leads somewhere. Else what is wrong."""
+         if re.match(r"(?:https?|mailto):", to):
+@@ -121,10 +153,9 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+         if to.startswith("/") or to.startswith("//"):
+             return "begins at the root: the site can stand in any folder"
+         path, _, mark = unquote(to).partition("#")
+-        there = (out / file).parent.joinpath(path.split("?")[0]).resolve() if path else out.resolve() / file
+-        if not there.is_file():
++        name = stands_at(file.rpartition("/")[0], path.split("?")[0]) if path else file
++        if name is None:
+             return "is not there"
+-        name = there.relative_to(out.resolve()).as_posix()
+         if mark and (mark not in pages[name].ids if name in pages else mark not in anchors.get(name, ()) and name.endswith(".md")):
+             return "names a place that the page does not have"
+         return None
+@@ -161,8 +192,7 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+         for line in {line for line in page.read.split("\n") for line in other_words(line)}:
+             say(name, f'says "part" or "look" to a reader, and it is a component or a theme: "{line}"')
+         up = "../" * name.count("/")
+-        nav = re.search(r'<nav class="side".*?</nav>', text[name], flags=re.S)
+-        nav, home = nav[0] if nav else "", re.search(rf'<a class="home"[^>]* href="{re.escape(up)}index\.html"[^>]*>', text[name])
++        nav, home = menu_of(text[name])[0], re.search(rf'<a class="home"[^>]* href="{re.escape(up)}index\.html"[^>]*>', text[name])
+         if not home or ('aria-current="page"' in home[0]) != (name == "index.html"):
+             say(name, "its name does not lead home, or does not say that this is the home")
+         heads = re.findall(r'<button type="button" data-el="head" aria-expanded="(true|false)"[^>]*>([^<]*)</button>(.*?)</div>', nav, flags=re.S)
+@@ -199,13 +229,13 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+         word = c["part"].replace("-", " ").capitalize()
+         if f'<strong>{word}</strong> {signs.get(c["state"])}</p>' not in text.get("components.html", "") or c["is"] not in text.get("components.md", ""):
+             say("components.html", f"does not say how far {c['part']} is, which is planned")
+-    under = lambda t, part, name: any(re.search(rf"^- (?:\*\*)?\[[^\]]+\]\(parts/{part}\.md\)", piece, flags=re.M) for piece in re.split(r"^#+ ", t, flags=re.M) if piece.split("\n", 1)[0] == name)
++    pieces = {file: [(piece.split("\n", 1)[0], piece) for piece in re.split(r"^#+ ", text.get(file, ""), flags=re.M)] for file in ("components.md", "llms.txt", "SKILL.md")}  # each heading with what stands under it
++    under = lambda file, part, name: any(re.search(rf"^- (?:\*\*)?\[[^\]]+\]\(parts/{part}\.md\)", piece, flags=re.M) for head, piece in pieces[file] if head == name)
+     if [(g["group"], g["name"]) for g in data.get("groups", [])] != list(groups.items()):
+         say("parts.json", "has other groups than groups.json")
+-    menus = {name: m[0] if (m := re.search(r'<nav class="side".*?</nav>', text[name], flags=re.S)) else "" for name in ours}
+-    groups_in = {name: [(h, piece) for h, _, piece in re.findall(r"<h2><button[^>]*>([^<]*) <small>(\d+)</small></button></h2>(.*?)</section>", menu, flags=re.S)] for name, menu in menus.items()}
++    menus = {name: menu_of(text[name]) for name in ours}
+     many = {name: sum(contract.get("group") == g for _, contract, _ in parts.values()) for g, name in groups.items()}
+-    for name, menu in menus.items():
++    for name, (menu, _, _) in menus.items():
+         if (said := re.findall(r"<h2><button[^>]*>([^<]*) <small>(\d+)</small>", menu)) != [(g, str(n)) for g, n in many.items()]:
+             say(name, f"its menu does not say how many components each group has: {said}")
+     for part, (folder, contract, guide) in parts.items():
+@@ -224,8 +254,11 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+         if state not in signs:
+             say(page, f"has no state: `status.state` in {part}.guide.json is {state!r}, and not one of {', '.join(signs)} (ui/lib/states.json)")
+         else:
+-            for name, at in [("components.html", rf'parts/{part}\.html">[^<]*</a> SIGN</p>'), (page, r"<h1[^>]*>[^<]*</h1>\s*<p>SIGN</p>"), *((n, rf'parts/{part}\.html"[^>]*>[^<]*</a>SIGN') for n in ours)]:
+-                if not re.search(at.replace("SIGN", re.escape(signs[state])), menus[name] if at.endswith("</a>SIGN") else text[name]):
++            for name, at in [("components.html", rf'parts/{part}\.html">[^<]*</a> SIGN</p>'), (page, r"<h1[^>]*>[^<]*</h1>\s*<p>SIGN</p>")]:
++                if not re.search(at.replace("SIGN", re.escape(signs[state])), text[name]):
++                    say(name, f"does not say that {part} is {far_as['states'][state]['name']}")
++            for name in ours:
++                if (part, signs[state]) not in menus[name][2]:
+                     say(name, f"does not say that {part} is {far_as['states'][state]['name']}")
+         above = text[page].split('<main', 1)[1].split('</main>')[0].split('<section id="live"')[0]  # in a live part a heading is of the part
+         for name, order in ((page, re.findall(r"<h2\b[^>]*>(.*?)</h2>", above, flags=re.S)), (twin, re.findall(r"^## (.*)$", re.sub(r"^(`{3,}).*?^\1$", "", text[twin], flags=re.M | re.S), flags=re.M))):
+@@ -237,17 +270,17 @@ def faults(out: Path, ui: Path = HERE.parent, found: bool = False, taken: dict |
+             if f"parts/{part}.{'html' if file.endswith('.html') else 'md'}" not in text.get(file, ""):
+                 say(file, f"does not name {part}")
+         for file in ("components.md", "llms.txt", "SKILL.md"):  # in its group, and in no other one
+-            if (at := [n for n in groups.values() if under(text.get(file, ""), part, n)]) != [groups.get(contract.get("group"))]:
++            if (at := [n for n in groups.values() if under(file, part, n)]) != [groups.get(contract.get("group"))]:
+                 say(file, f"has {part} in {', '.join(at) or 'no group'}")
+         for name in ours:
+-            if [h for h, piece in groups_in[name] if f'parts/{part}.html"' in piece] != [groups.get(contract.get("group"))]:
++            if menus[name][1].get(part, []) != [groups.get(contract.get("group"))]:
+                 say(name, f"its menu has {part} in another group")
+         if not any(e["to"] == page and e["group"] == groups.get(contract.get("group")) for e in search if "group" in e):
+             say("search.json", f"does not find {part}")
+         if listed.get(part) != json.loads(text.get(f"parts/{part}.json", "null")):
+             say(f"parts/{part}.json", "is not what parts.json says of it")
+         for name in ours:
+-            if f'parts/{part}.html"' not in text[name]:
++            if part not in parts_in(text[name]):
+                 say(name, f"its list of parts has no {part}")
+         have = {"./lib/" + f for f in listed.get(part, {}).get("files", [])}
+         for e in (guide or {}).get("examples", []):
+diff --git a/ui/side_by_side.py b/ui/side_by_side.py
+new file mode 100644
+index 00000000..807eaa7f
+--- /dev/null
++++ b/ui/side_by_side.py
+@@ -0,0 +1,52 @@
++"""For the tests: pieces of work that need nothing of each other, at the same time, each in a process of its own.
++
++    first, second = done([work, other_work])
++
++Each piece is a function with no argument and has a folder of its own to write in. A process is a copy of this one at that moment (fork): what this one has read, it has too,
++and what it changes in its memory stays with it. The answers come in the order of the list. What goes wrong in a piece is raised here, with the lines of where it was.
++"""
++import multiprocessing
++import os
++import traceback
++from multiprocessing.connection import wait
++
++
++def _run(work, pipe) -> None:
++    try:
++        said = (True, work())
++    except BaseException:  # a SystemExit of a build too: nothing is lost in silence
++        said = (False, traceback.format_exc())
++    pipe.send(said)
++    pipe.close()
++
++
++def done(pieces: list, at_once: int | None = None) -> list:
++    """The answers of all pieces. at_once: how many at a time; the processors of the machine, when nobody says it."""
++    fork, answers, running = multiprocessing.get_context("fork"), [None] * len(pieces), {}
++    waiting = list(enumerate(pieces))[::-1]
++    try:
++        while waiting or running:
++            while waiting and len(running) < (at_once or os.cpu_count() or 1):
++                i, work = waiting.pop()
++                here, there = fork.Pipe(duplex=False)
++                process = fork.Process(target=_run, args=(work, there))
++                process.start()
++                there.close()  # so that a process that is killed is an end of the pipe, and not a wait for ever
++                running[here] = (i, process)
++            for pipe in wait(list(running)):
++                i, process = running[pipe]
++                try:
++                    good, said = pipe.recv()
++                except EOFError:
++                    good, said = False, "it ended with no answer"
++                del running[pipe]
++                pipe.close()
++                process.join()
++                if not good:
++                    raise AssertionError(f"piece {i + 1} of {len(pieces)}: {said}")
++                answers[i] = said
++    finally:
++        for _, process in running.values():
++            process.terminate()
++            process.join()
++    return answers
+diff --git a/ui/test_docs.py b/ui/test_docs.py
+index 0bf90c6b..ff759bd6 100644
+--- a/ui/test_docs.py
++++ b/ui/test_docs.py
+@@ -1,10 +1,13 @@
+ """The documentation site (ui/docs/): it is whole, a new part comes in with no change of code, a pinned copy is enough, and each planted fault is found. The browser: tests/lib-docs.spec.ts."""
+ import json
++import os
+ import re
+ import shutil
+ import sys
+ import tempfile
++import traceback
+ import unittest
++from functools import lru_cache
+ from pathlib import Path
+ 
+ UI = Path(__file__).resolve().parent
+@@ -15,6 +18,7 @@ import board_each  # noqa: E402
+ import blocks  # noqa: E402
+ import build  # noqa: E402
+ import check  # noqa: E402
++import side_by_side  # noqa: E402
+ 
+ PLANNED = json.loads((UI / "lib" / "states.json").read_text("utf-8"))["coming"][-1]["part"]  # any part that is only planned: the list gets shorter with each slice
+ 
+@@ -36,6 +40,59 @@ def copy_of(ui: Path) -> Path:
+     return ui
+ 
+ 
++# ---- what each copy has that the library has not ----------------------------------------------------------------------------------------------
++
++def grown(ui: Path) -> None:
++    # two parts that are copies of parts with a guide, under names of their own
++    for folder, old, new in (("parts", "tabs", "leaves"), ("instruments", "handpan", "gong")):
++        at = ui / "lib" / folder
++        for f in [*at.glob(f"{old}.*"), *(ui / "lib").glob(f"{old}.js")]:
++            f.with_name(f.name.replace(old, new, 1)).write_text(f.read_text("utf-8").replace(old, new), "utf-8")
++    for look in [*(ui / "fronts").iterdir(), *(ui / "concepts").iterdir()]:
++        (look / "markup" / "leaves.html").write_text((look / "markup" / "tabs.html").read_text("utf-8").replace('"tabs"', '"leaves"'), "utf-8")
++    order = json.loads((ui / "gallery" / "board.json").read_text("utf-8"))
++    order["parts"].append("leaves")
++    (ui / "gallery" / "board.json").write_text(json.dumps(order), "utf-8")
++    shutil.copytree(ui / "fronts" / "ram", ui / "concepts" / "plainer")
++    (ui / "engines" / "echo").mkdir()
++    (ui / "engines" / "echo" / "echo.json").write_text(json.dumps({"name": "echo", "what": "Says it again."}), "utf-8")
++    (ui / "docs" / "pages" / "install.md").write_text("# Install it\n\nSee [tabs](parts/tabs.md#how-to-use-it) and [the guide](../../guide.md).\n\n```sh\nls\n```\n", "utf-8")
++
++
++def undrawn(ui: Path) -> None:
++    (ui / "concepts" / "minimal" / "markup" / "reader.html").unlink()
++
++
++def pinned(ui: Path) -> None:
++    (ui / "PIN.toml").write_text('repo = "x/y"\ncommit = "0123456789abcdef0123456789abcdef01234567"\n', "utf-8")
++
++
++def missing(ui: Path) -> None:
++    for name in ("install", "make-a-look"):
++        (ui / "docs" / "pages" / f"{name}.md").unlink(missing_ok=True)
++    guide = ui / "lib" / "parts" / "tabs.guide.json"
++    guide.unlink()
++
++
++def stateless(ui: Path) -> None:
++    for part, new in (("tabs", '"state": "trial"'), ("card", '"was": "done"')):
++        guide = ui / "lib" / "parts" / f"{part}.guide.json"
++        guide.write_text(guide.read_text("utf-8").replace('"state": "done"', new), "utf-8")
++
++
++def came(ui: Path) -> None:
++    for f in (ui / "lib" / "parts").glob("fit.*"):
++        f.with_name(f.name.replace("fit", PLANNED, 1)).write_text(f.read_text("utf-8").replace('"fit"', f'"{PLANNED}"').replace("fit.", f"{PLANNED}."), "utf-8")
++    shutil.copyfile(ui / "lib" / "fit.js", ui / "lib" / f"{PLANNED}.js")
++
++
++def not_ready(ui: Path) -> None:
++    (ui / "take.py").unlink(missing_ok=True)
++
++
++COPIES = {change.__name__: change for change in (grown, undrawn, pinned, missing, stateless, came, not_ready)}
++
++
+ class Site(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+@@ -45,14 +102,42 @@ class Site(unittest.TestCase):
+         cls.out = cls.top / "site"
+         build.write_site(UI, cls.out)
+ 
++    @classmethod
++    @lru_cache(None)
++    def copies(cls) -> dict:
++        """{ name: (its site, its faults) } of each copy, and "again", the library a second time. A build uses one processor for many seconds, so they are made at the same time, each in a folder of its own. Who asks first waits for all."""
++        def made(name):
++            ui, out = copy_of(cls.top / "copies" / name / "ui"), cls.top / "sites" / name
++            COPIES[name](ui)
++            build.write_site(ui, out, found=name == "pinned")
++            return out, None if name == "came" else check.faults(out, ui, found=name == "pinned")  # nobody asks for those of "came"
++
++        def again():
++            build.write_site(UI, cls.top / "sites" / "again")
++            return cls.top / "sites" / "again", None
++
++        def told(work):
++            """What goes wrong with one copy is the matter of the test of that copy, and of no other."""
++            try:
++                return work()
++            except BaseException:  # a SystemExit of the build too
++                return traceback.format_exc()
++        return dict(zip([*COPIES, "again"], side_by_side.done([*(lambda name=name: told(lambda: made(name)) for name in COPIES), lambda: told(again)])))
++
++    def copy(self, name: str) -> tuple:
++        """(its site, its faults)"""
++        got = self.copies()[name]
++        if isinstance(got, str):
++            self.fail(f"the copy {name!r} was not made: {got}")
++        return got
++
+     def test_each_page_is_whole(self):
+         self.assertEqual(check.faults(self.out, UI), [])
+ 
+     def test_each_contract_has_a_page_and_two_builds_are_equal(self):
+         parts = {f.stem for g in ("parts", "instruments") for f in (UI / "lib" / g).glob("*.json") if not f.name.endswith(".guide.json")}
+         self.assertEqual({f.stem for f in (self.out / "parts").glob("*.html")}, parts)
+-        again = self.top / "again"
+-        build.write_site(UI, again)
++        again, _ = self.copy("again")
+         files = lambda at: {f.relative_to(at): f.read_bytes() for f in at.rglob("*") if f.is_file()}
+         self.assertEqual(files(again), files(self.out))
+ 
+@@ -60,6 +145,7 @@ class Site(unittest.TestCase):
+         """The scripts and the styles: take.py adds the contract, the guide and the licence."""
+         import take
+         lib, source = build.Library(UI), take.Clone(UI.parent, "HEAD")
++        source.read = lru_cache(None)(source.read)  # each file is a run of git, and most components bring the same ones
+         for part in lib.parts:
+             names = build.taken(lib.lib, part)
+             try:
+@@ -70,24 +156,8 @@ class Site(unittest.TestCase):
+ 
+     def test_a_pinned_copy_is_enough_and_new_things_come_in(self):
+         """A part on the board, one that no board has, a look, an engine, a guide and a page by hand: files only."""
+-        ui = copy_of(self.top / "pin" / "ui")
+-        # two parts that are copies of parts with a guide, under names of their own
+-        for folder, old, new in (("parts", "tabs", "leaves"), ("instruments", "handpan", "gong")):
+-            at = ui / "lib" / folder
+-            for f in [*at.glob(f"{old}.*"), *(ui / "lib").glob(f"{old}.js")]:
+-                f.with_name(f.name.replace(old, new, 1)).write_text(f.read_text("utf-8").replace(old, new), "utf-8")
+-        for look in [*(ui / "fronts").iterdir(), *(ui / "concepts").iterdir()]:
+-            (look / "markup" / "leaves.html").write_text((look / "markup" / "tabs.html").read_text("utf-8").replace('"tabs"', '"leaves"'), "utf-8")
+-        order = json.loads((ui / "gallery" / "board.json").read_text("utf-8"))
+-        order["parts"].append("leaves")
+-        (ui / "gallery" / "board.json").write_text(json.dumps(order), "utf-8")
+-        shutil.copytree(ui / "fronts" / "ram", ui / "concepts" / "plainer")
+-        (ui / "engines" / "echo").mkdir()
+-        (ui / "engines" / "echo" / "echo.json").write_text(json.dumps({"name": "echo", "what": "Says it again."}), "utf-8")
+-        (ui / "docs" / "pages" / "install.md").write_text("# Install it\n\nSee [tabs](parts/tabs.md#how-to-use-it) and [the guide](../../guide.md).\n\n```sh\nls\n```\n", "utf-8")
+-        out = self.top / "grown"
+-        build.write_site(ui, out)
+-        self.assertEqual(check.faults(out, ui), [])
++        out, faults = self.copy("grown")
++        self.assertEqual(faults, [])
+         read = lambda name: (out / name).read_text("utf-8")
+         for part in ("leaves", "gong"):  # the check looked for each of them in all lists, twins and data; here, that they were there to be looked for
+             self.assertIn(f"parts/{part}.md", read("llms.txt"))
+@@ -102,11 +172,8 @@ class Site(unittest.TestCase):
+         self.assertIn("(parts/tabs.md#how-to-use-it)", read("install.md"))
+ 
+     def test_a_look_that_does_not_draw_a_part_of_the_reading_takes_it_from_no_page(self):
+-        ui = copy_of(self.top / "new" / "ui")
+-        (ui / "concepts" / "minimal" / "markup" / "reader.html").unlink()
+-        out = self.top / "undrawn"
+-        build.write_site(ui, out)
+-        self.assertEqual(check.faults(out, ui), [])
++        out, faults = self.copy("undrawn")
++        self.assertEqual(faults, [])
+         self.assertNotIn('id="live"', (out / "parts" / "reader.html").read_text("utf-8"))
+         self.assertIn('id="live"', (out / "parts" / "drawer.html").read_text("utf-8"))
+ 
+@@ -132,11 +199,8 @@ class Site(unittest.TestCase):
+         self.assertEqual(set(re.findall(r"`([\w-]+)`", alone)), {p.name for p in lib.parts if not build.script_of(lib.lib, p.name)})
+ 
+     def test_the_line_at_the_foot_and_the_switch_for_search_engines(self):
+-        ui = copy_of(self.top / "line" / "ui")
+-        (ui / "PIN.toml").write_text('repo = "x/y"\ncommit = "0123456789abcdef0123456789abcdef01234567"\n', "utf-8")
+-        out = self.top / "found"
+-        build.write_site(ui, out, found=True)
+-        self.assertEqual(check.faults(out, ui, found=True), [])
++        out, faults = self.copy("pinned")
++        self.assertEqual(faults, [])
+         self.assertIn("Commit [0123456](", (out / "index.md").read_text("utf-8"))
+         self.assertIn(">0123456</a>", (out / "parts" / "tabs.html").read_text("utf-8"))
+         self.assertRegex((self.out / "index.html").read_text("utf-8"), r"Version 0, in work\. Commit <a [^>]*>[0-9a-f]{7}</a>")
+@@ -148,40 +212,24 @@ class Site(unittest.TestCase):
+             self.assertTrue(json.loads(value) if value.startswith('"') else ": " not in value, line)
+ 
+     def test_a_page_that_is_missing_says_so(self):
+-        ui = copy_of(self.top / "less" / "ui")
+-        for name in ("install", "make-a-look"):
+-            (ui / "docs" / "pages" / f"{name}.md").unlink(missing_ok=True)
+-        guide = ui / "lib" / "parts" / "tabs.guide.json"
+-        guide.unlink()
+-        out = self.top / "missing"
+-        build.write_site(ui, out)
+-        self.assertEqual(check.faults(out, ui), [])
++        out, faults = self.copy("missing")
++        self.assertEqual(faults, [])
+         for page in ("install.html", "install.md", "make-a-look.html", "llms.txt"):
+             self.assertIn("in work", (out / page).read_text("utf-8"), page)
+         self.assertIn(build.NOT_WRITTEN, (out / "parts" / "tabs.html").read_text("utf-8"))
+ 
+     def test_a_part_with_no_state_is_named_and_the_site_is_built(self):
+         """A guide that says "trial", as they did before AM-3, or nothing: the check says which field, and the other pages stand."""
+-        ui = copy_of(self.top / "stateless" / "ui")
+-        for part, new in (("tabs", '"state": "trial"'), ("card", '"was": "done"')):
+-            guide = ui / "lib" / "parts" / f"{part}.guide.json"
+-            guide.write_text(guide.read_text("utf-8").replace('"state": "done"', new), "utf-8")
+-        out = self.top / "no-state"
+-        build.write_site(ui, out)
+-        said = [f for f in check.faults(out, ui)]
++        out, faults = self.copy("stateless")
++        said = [f for f in faults]
+         self.assertEqual(len(said), 2, said)
+         for part in ("tabs", "card"):
+             self.assertTrue(any(f.startswith(f"parts/{part}.html: has no state: `status.state` in {part}.guide.json") for f in said), said)
+ 
+     def test_a_planned_part_leaves_the_list_when_its_contract_comes(self):
+-        ui = copy_of(self.top / "comes" / "ui")
+         name = build.pretty(PLANNED)
+         self.assertIn(f"<strong>{name}</strong>", (self.out / "components.html").read_text("utf-8"))
+-        for f in (ui / "lib" / "parts").glob("fit.*"):
+-            f.with_name(f.name.replace("fit", PLANNED, 1)).write_text(f.read_text("utf-8").replace('"fit"', f'"{PLANNED}"').replace("fit.", f"{PLANNED}."), "utf-8")
+-        shutil.copyfile(ui / "lib" / "fit.js", ui / "lib" / f"{PLANNED}.js")
+-        out = self.top / "came"
+-        build.write_site(ui, out)
++        out, _ = self.copy("came")
+         text = (out / "components.html").read_text("utf-8")
+         self.assertNotIn(f"<strong>{name}</strong>", text)
+         self.assertRegex(text, rf'parts/{PLANNED}\.html">{name}</a> <span class="sign done">')
+@@ -236,11 +284,8 @@ class Site(unittest.TestCase):
+                     self.assertEqual((self.out / "ready" / look / re.sub(r"(markup/.+)\.html", r"\1.txt", name[5:])).read_bytes(), body, name)
+ 
+     def test_a_copy_with_no_take_does_not_speak_of_what_is_ready(self):
+-        ui = copy_of(self.top / "no-take" / "ui")
+-        (ui / "take.py").unlink(missing_ok=True)
+-        out = self.top / "not-ready"
+-        build.write_site(ui, out)
+-        self.assertEqual(check.faults(out, ui), [])
++        out, faults = self.copy("not_ready")
++        self.assertEqual(faults, [])
+         self.assertFalse((out / "ready").exists())
+         self.assertNotIn("ready/", (out / "llms.txt").read_text("utf-8"))
+ 
+@@ -281,7 +326,7 @@ class Site(unittest.TestCase):
+                 change({p["part"]: p for p in value["parts"]})
+                 (at / "parts.json").write_text(json.dumps(value), "utf-8")
+             return plant
+-        for name, plant, want in [
++        planted = [
+             ("a page that a search engine may list", text("parts/tabs.html", "noindex, nofollow", "all"), "no noindex"),
+             ("an example that a search engine may list", text("try/tabs.views.html", "noindex, nofollow", "all"), "no noindex"),
+             ("a file that names the address", lambda at: (at / "robots.txt").write_text("User-agent: *\nDisallow: /systems/\n"), "names the address"),
+@@ -309,6 +354,7 @@ class Site(unittest.TestCase):
+             ("the search has a part in another group", text("search.json", '"group":"Music"', '"group":"Navigation"'), "search.json: does not find"),
+             ("the data have other groups", text("parts.json", '"name": "Music"', '"name": "Musik"'), "has other groups"),
+             ("a menu with no part", text("parts/tabs.html", 'parts/handpan.html"', 'parts/tabs.html"'), "its list of parts has no handpan"),
++            ("a page names a part and has no link to it", lambda at: (at / "which.html").write_text((at / "which.html").read_text("utf-8").replace('parts/tabs.html"', 'parts/card.html" title="tabs"'), "utf-8"), "which.html: its list of parts has no tabs"),
+             ("the code of an example is another one", text("parts/tabs.html", "Three days are free.&lt;", "Two days are free.&lt;"), "is another one"),
+             ("the example that runs is another one", text("try/tabs.views.html", "Three days are free", "Two days are free"), "byte for byte"),
+             ("a bad example looks good", text("parts/tabs.html", 'class="example bad"', 'class="example"'), "is not marked as bad"),
+@@ -333,15 +379,31 @@ class Site(unittest.TestCase):
+             ("the page is not marked in the menu", text("changes.html", ' aria-current="page"', ""), "is not marked in the menu"),
+             ("a look is lost", lambda at: (at / "looks" / "esc" / "look.css").unlink(), "looks/esc/look.css"),
+             ("nobody filled a place", text("foundations.md", "## Engines", "## Engines\n\n{{engine}}"), "nobody filled"),
+-        ]:
+-            with self.subTest(name):
+-                at = self.top / "planted"
++        ]
++
++        def found(some):
++            """What the check says of each of these, in a folder of this process alone: the site with one file changed."""
++            at, said = Path(tempfile.mkdtemp(dir=self.top)) / "planted", {}
++            for name, plant, _ in some:
+                 shutil.copytree(self.out, at)
+                 try:
+                     plant(at)
+-                    self.assertIn(want, "\n".join(check.faults(at, UI)))
++                    said[name] = True, "\n".join(check.faults(at, UI))
++                except Exception:
++                    said[name] = False, traceback.format_exc()
+                 finally:
+                     shutil.rmtree(at)
++            return said
++        self.assertEqual(check.faults(self.out, UI), [])  # with it this process has read each page, and so has each copy of it: of a planted site one file is new
++        many, said = os.cpu_count() or 1, {}
++        for one in side_by_side.done([lambda i=i: found(planted[i::many]) for i in range(many)]):
++            said |= one
++        self.assertEqual(len(said), len(planted))
++        for name, _, want in planted:
++            with self.subTest(name):
++                good, words = said[name]
++                self.assertTrue(good, words)
++                self.assertIn(want, words)
+ 
+ 
+ class Markdown(unittest.TestCase):
+diff --git a/ui/test_take_tag.py b/ui/test_take_tag.py
+index 09ba39f2..a678d129 100644
+--- a/ui/test_take_tag.py
++++ b/ui/test_take_tag.py
+@@ -14,6 +14,7 @@ import sys
+ import tempfile
+ import threading
+ import unittest
++from functools import lru_cache
+ from pathlib import Path
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -48,6 +49,23 @@ class Server(http.server.BaseHTTPRequestHandler):
+         pass
+ 
+ 
++@lru_cache(None)
++def mirror() -> Path:
++    """The files of the tag ONE, as `files.py --mirror` writes them: some 1,800 runs of git, so they are made one time, and each class has a copy that it can change."""
++    tmp = tempfile.TemporaryDirectory()
++    unittest.addModuleCleanup(tmp.cleanup)
++    with contextlib.redirect_stdout(io.StringIO()):
++        files.main(["--tag", ONE, "--mirror", tmp.name])
++    return Path(tmp.name)
++
++
++def clone() -> take.Clone:
++    """The commit, for the tests that ask for the same files for each look: each file is a run of git, and here one run."""
++    source = take.Clone(take.CLONE, "HEAD")
++    source.read = lru_cache(None)(source.read)
++    return source
++
++
+ class WithServer(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+@@ -56,8 +74,7 @@ class WithServer(unittest.TestCase):
+         cls.tmp = Path(tmp.name)
+         cls.cert = cls.tmp / "cert.pem"
+         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-keyout", str(cls.tmp / "key.pem"), "-out", str(cls.cert)], check=True, capture_output=True)
+-        with contextlib.redirect_stdout(io.StringIO()):
+-            files.main(["--tag", ONE, "--mirror", str(cls.tmp / "made")])
++        shutil.copytree(mirror(), cls.tmp / "made")
+         shutil.copytree(cls.tmp / "made" / ONE, cls.tmp / "made" / TWO)
+         cls.change(TWO, "ui/lib/tabs.js", lambda b: b + b"// two\n", commit="2" * 40)
+         Server.folder = cls.tmp / "made"
+@@ -294,7 +311,7 @@ class Look(unittest.TestCase):
+                 self.assertTrue(plain(take.begun(css, "div:where([data-cell])", set(re.findall(r"[\w-]+", css)))) == plain(css), sheet)
+ 
+     def test_a_part_beside_the_switchboard_brings_its_own_sheet_and_no_other_part_does(self):
+-        source = take.Clone(take.CLONE, "HEAD")
++        source = clone()
+         for look in LOOKS:
+             sheet = lambda *parts: take.look_of(look.name, list(parts), source)
+             self.assertIn(".x-tick", sheet("tick-row")["look/look.css"].decode(), look.name)
+diff --git a/ui/touched.mjs b/ui/touched.mjs
+index b2760419..b5946a93 100644
+--- a/ui/touched.mjs
++++ b/ui/touched.mjs
+@@ -29,15 +29,16 @@ const CONCERNS = [
+   [/^ui\/tests\/lib-([\w-]+)\.spec\.ts$/], [/^ui\/tests\/(?:kit|lib|swap|board)[\w-]*\.spec\.ts$/, ALWAYS],
+   // the numbers that the board writes of itself: the tests of them run each time. The words that go out with the library: no page of a component has them
+   [/^ui\/gallery\/records\.json$/, WORDS], [/^ui\/product\/[A-Z]+(?:\.md)?$/, WORDS],
+-  [/^ui\/(?:docs|product)\//, SITE], [/^ui\/(?:test_\w+\.py|[\w-]+\.test\.mjs)$/, WORDS],
++  [/^ui\/(?:docs|product)\//, SITE], [/^ui\/(?:test_\w+\.py|side_by_side\.py|[\w-]+\.test\.mjs)$/, WORDS],
+   [/^(?:CHANGELOG|AGENTS|README)\.md$/, WORDS], [/^docs\/NEXT\.md$/, WORDS], [/^portfolio\//, WORDS], [/^design\/md\//, WORDS],
+   [/^docs\/plans\/.*\.(?:md|jpg|png)$/, WORDS], [/^docs\/plans\//, PLAN],
+   // the copies of the library that a new product gets: units (template) holds them against ui/lib, and nothing in ui/ reads them
+   [/^template\/files\//, WORDS],
+ ];
+ 
+-/** The words of a file that can be the name of a component. */
+-const words = text => new Set(text.match(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g) ?? []);
++/** The words of a file that can be the name of a component. Each file of tests takes the same helpers, so a text is read one time. The set is for reading alone. */
++const readWords = new Map();
++const words = text => readWords.get(text) ?? readWords.set(text, new Set(text.match(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g) ?? [])).get(text);
+ /** How one component comes onto the page of another: by its name in data-part, in markup or in a script, or by one of its files. Comments are not read.
+     A style sheet says how a component is drawn where it stands, and brings none: there only its files count. */
+ const named = (text, sheet = false) => {
+diff --git a/ui/touched.test.mjs b/ui/touched.test.mjs
+index 0c584df9..6c0c4867 100644
+--- a/ui/touched.test.mjs
++++ b/ui/touched.test.mjs
+@@ -167,13 +167,20 @@ test('only the tests of a component that nothing reaches are left out', () => {
+   assert.deepEqual(leftOut({ all: true }), []);
+ });
+ 
++let first;
+ /** A repository as GitHub makes it for a pull request: main, a branch, and the two together as the commit that is tested, with no history. */
+ function pull(change, { event = {}, on = 'pull_request', shallow = true, alone = false, lost = false } = {}) {
+   const dir = mkdtempSync(join(tmpdir(), 'touched-')), far = join(dir, 'far'), here = join(dir, 'here'), git = (cwd, ...a) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', '-c', 'protocol.file.allow=always', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+   try {
+-    mkdirSync(join(far, 'ui'), { recursive: true });
+-    for (const f of ['lib', 'each', 'front-check.mjs', 'touched.mjs', 'each.mjs', 'tests'].filter(f => existsSync(new URL(f, import.meta.url)))) cpSync(new URL(f, import.meta.url), join(far, 'ui', f), { recursive: true });
+-    git(far, 'init', '-q', '-b', 'main'); git(far, 'add', '.'); git(far, 'commit', '-qm', 'one'); git(far, 'checkout', '-qb', 'work');
++    // the first commit is the same for all of them, so it is made one time and each has a copy of it
++    if (!first) {
++      first = mkdtempSync(join(tmpdir(), 'touched-first-')); process.on('exit', () => rmSync(first, { recursive: true, force: true }));
++      mkdirSync(join(first, 'ui'));
++      for (const f of ['lib', 'each', 'front-check.mjs', 'touched.mjs', 'each.mjs', 'tests'].filter(f => existsSync(new URL(f, import.meta.url)))) cpSync(new URL(f, import.meta.url), join(first, 'ui', f), { recursive: true });
++      git(first, 'init', '-q', '-b', 'main'); git(first, 'add', '.'); git(first, 'commit', '-qm', 'one'); git(first, 'gc', '-q');
++    }
++    cpSync(first, far, { recursive: true, preserveTimestamps: true });
++    git(far, 'checkout', '-qb', 'work');
+     change(join(far, 'ui')); git(far, 'add', '.'); git(far, 'commit', '-qm', 'two');
+     const head = git(far, 'rev-parse', 'HEAD'); git(far, 'checkout', '-q', 'main');
+     // main goes on, in a file that would start all: it is not of the pull request

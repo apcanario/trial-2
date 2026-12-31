@@ -5,7 +5,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { asOneStep } from '../../front-check.mjs';
 import { INSTRUMENTS } from '../../front-check-instruments.mjs';
 import { runs } from '../../touched.mjs';
 
@@ -25,6 +24,10 @@ function long([, parts]: Case) {
   for (const part of typeof parts === 'string' ? parts.split(',') : parts) { if (!controls.has(part)) controls.set(part, SLOW.includes(part) ? MANY : of(part)); sum += controls.get(part)!; }
   return sum;
 }
+
+/** The test runner writes a step and reads the stack for each call to the browser, and a run makes hundreds: half of its work in Node. In here they are one call for the runner, as those that Playwright makes inside of its own.
+    The browser gets the same calls. A Playwright without this name runs them as before, only slower. */
+export const asOneStep = <R>(browser: Browser, run: () => Promise<R>): Promise<R> => { const one = browser as any; return one._wrapApiCall ? one._wrapApiCall(run, { internal: true }) : run(); };
 
 /** A pull request that changes the check or its tests runs each case; one that does neither runs those of the components that it reaches.
     `begin` makes the folder and the run of one case, `judge` says in its test if the answer is right. What `begin` throws is thrown in the test of that case. */
@@ -50,7 +53,7 @@ export function sideBySide<C extends Case, R>(every: readonly C[], title: (name:
       const mine = start(at); // with -g the tests before it can be left out, and then nobody has begun it
       if (!going) {
         going = true;
-        const all = Math.min(most, Math.ceil(most / 4 * cpus().length)), hands = Math.max(4, info.config.workers), tabs = Math.max(1, Math.floor(all / hands) + (info.parallelIndex < all % hands ? 1 : 0)); // with two workers half of the tabs, for the other one can have tests that measure a time
+        const all = Math.min(most, Math.ceil(most / 4 * cpus().length)), hands = Math.max(4, info.config.workers), tabs = Math.max(1, Math.floor(all / hands) + (info.parallelIndex < all % hands ? 1 : 0)); // with two workers, as in the jobs `board`, the other one has tests that measure a time: half of the tabs
         let first = at, last = group.length - 1;
         const go = async (next: () => number) => { while (first <= last) await start(next()).catch(() => {}); };
         // one tab goes on in the order of the tests, so the test that waits has its run; the others come from the end, so a long run has begun well before its test

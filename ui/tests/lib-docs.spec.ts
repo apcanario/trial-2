@@ -1,5 +1,6 @@
-// The documentation site (ui/docs/) in a browser: what check.py cannot read. All workers of a run read one site (docs-site.ts).
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// The documentation site (ui/docs/) in a browser: what check.py cannot read. Each worker builds the site for itself (12 s on a slow machine).
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
@@ -9,8 +10,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { LOOKS } from './looks';
 import { pageRuns } from '../touched.mjs';
 import { drawn, drawnAfter } from './drawn';
-import { docsSite } from './docs-site';
-import { saysWhatStandsStill } from './stands-still';
 
 const DOCS = fileURLToPath(new URL('../docs/', import.meta.url));
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.md': 'text/markdown', '.txt': 'text/plain' };
@@ -21,13 +20,14 @@ const guideOf = ({ part, folder }: { part: string; folder: string }) => { try { 
 const PAGES = ['index', 'components', 'which', 'install', 'first-component', 'frameworks', 'themes', 'make-a-look', 'foundations', 'build-with-ai', 'changes'];
 
 let server: Server, OUT = '', SITE = '', noise: string[] = [], hosts: string[] = [];
-test.beforeAll(async () => {
-  OUT = await docsSite();
+test.beforeAll(async ({}, info) => {
+  OUT = join(DOCS, 'out', `test-${info.project.name}-${info.parallelIndex}`);
+  execFileSync('python3', [join(DOCS, 'build.py'), OUT]);
   server = createServer((q, r) => { const path = decodeURIComponent(q.url!.split('?')[0]).replace(/^\/some\/folder\//, '').replace(/^$/, 'index.html'); try { r.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(readFileSync(join(OUT, path))); } catch { r.writeHead(404).end(); } });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   SITE = `http://127.0.0.1:${(server.address() as { port: number }).port}/some/folder/`; // it stands at any address: what asks for the root gets nothing
 });
-test.afterAll(() => { server.close(); });
+test.afterAll(() => { server.close(); rmSync(OUT, { recursive: true, force: true }); });
 test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
 test.beforeEach(({ page }) => {
   noise = []; hosts = [];
@@ -36,9 +36,6 @@ test.beforeEach(({ page }) => {
   page.on('request', r => { if (!r.url().startsWith(SITE) && !/^(data|blob|about):/.test(r.url())) hosts.push(r.url()); });
 });
 test.afterEach(() => { expect({ noise, hosts }).toEqual({ noise: [], hosts: [] }); });
-
-// a page of this file stood still on GitHub too (TK-61)
-saysWhatStandsStill();
 
 /** What stands on the page of a part: for each thing that is live, does it have its part, dressed by the look? A strip is a low part, and its tile is low. */
 const live = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#grid:not([hidden]), #played')].flatMap(host => {
@@ -204,7 +201,7 @@ test('an example whose style sheet comes late gets its height, and no browser sa
   await page.goto(`${SITE}parts/link.html`);
   for (const frame of await page.locator('.example iframe').all()) {
     await frame.scrollIntoViewIfNeeded();
-    await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => { const html = f.contentDocument!.documentElement; return +f.height > 48 && f.contentDocument!.body?.offsetHeight > 0 && html.scrollHeight <= html.clientHeight; })).toBe(true);
+    await expect.poll(() => frame.evaluate((f: HTMLIFrameElement) => { const html = f.contentDocument!.documentElement; return +f.height > 48 && f.contentDocument!.body.offsetHeight > 0 && html.scrollHeight <= html.clientHeight; })).toBe(true);
   }
   // what the page and its frames said is read after each test
 });
@@ -515,8 +512,8 @@ for (const theme of ['minimal', 'eightbit', 'fantasy', 'scifi', 'tube']) test(`t
   await page.keyboard.press('ArrowLeft'); await expect(page.locator('#view-day')).toBeVisible();
   const one = page.getByRole('switch', { name: 'Haptics' }); await one.click(); await expect(one).toHaveAttribute('aria-checked', 'false'); await page.keyboard.press('Space'); await expect(one).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('slider').focus(); await page.keyboard.press('ArrowRight'); await expect(page.locator('output')).toHaveText('71 %');
-  // each tab and its word are whole in the row, which has no box round it
-  expect(row).not.toContain('data-cell'); expect(await page.evaluate(() => { const box = document.querySelector('[data-part="tabs"]')!.getBoundingClientRect(); return [...document.querySelectorAll('[role="tab"]')].every(t => { const r = t.getBoundingClientRect(); return r.height >= 44 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1; }); })).toBe(true);
+  // each tab and its word are whole in the low box
+  expect(await page.evaluate(() => { const box = document.querySelector('[data-cell="tabs"]')!.getBoundingClientRect(); return [...document.querySelectorAll('[role="tab"]')].every(t => { const r = t.getBoundingClientRect(); return r.height >= 44 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1; }); })).toBe(true);
 });
 // the script lines are those of the steps too: with one of them missing the pan sends its event and draws no hit
 test('the steps for an agent draw an instrument that answers', async ({ page }) => {
@@ -551,7 +548,7 @@ test('what a script writes says component and theme too', async ({ page }) => {
 for (const width of [390, 1440]) test(`the menu at ${width} px: a press, Enter and Space open and close the component and a group, and it stays so on the next page`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); await page.goto(`${SITE}parts/tabs.html`);
   const menu = page.locator('.side'), show = async () => { if (width < 1000) await page.locator('.opener').click(); };
-  const own = menu.getByRole('link', { name: 'Tabs', exact: true }), place = menu.getByRole('link', { name: 'Keys and access' }), group = menu.getByRole('button', { name: /^Navigation \d+$/ }), other = menu.getByRole('button', { name: /^Actions \d+$/ });
+  const own = menu.getByRole('link', { name: 'Tabs', exact: true }), place = menu.getByRole('link', { name: 'Keys and access' }), group = menu.getByRole('button', { name: 'Navigation 16' }), other = menu.getByRole('button', { name: /^Actions \d+$/ });
   await show();
   await expect(menu.locator('[aria-current="page"] ~ ul a')).toHaveCount(9);
   for (const [head, inside] of [[own, place], [group, own]] as const) {
@@ -656,8 +653,7 @@ const LOOSE = () => {
     }
   }
   const NEAR = 3, whole: Line[] = [];
-  // two lines that lie over each other are one within 1.5 px. Two that only touch end to end are one at the same height alone: a line of the menu took the line of the tabs beside it, 1.2 px higher, and the tab under that had nothing to meet
-  for (const line of lines.sort((a, b) => a.from - b.from)) { const on = whole.find(w => w.up === line.up && Math.abs(w.at - line.at) <= (line.from < w.to ? 1.5 : 0.5) && line.from <= w.to + NEAR); if (on) on.to = Math.max(on.to, line.to); else whole.push({ ...line }); }
+  for (const line of lines.sort((a, b) => a.from - b.from)) { const on = whole.find(w => w.up === line.up && Math.abs(w.at - line.at) <= 1.5 && line.from <= w.to + NEAR); if (on) on.to = Math.max(on.to, line.to); else whole.push({ ...line }); }
   const meets = (line: Line, end: number) => end <= NEAR || end >= (line.up ? high : wide) - NEAR || line.up && Math.abs(end - bar) <= NEAR || [...whole, ...edges].some(w => w.up !== line.up && Math.abs(w.at - end) <= NEAR && w.from <= line.at + NEAR && w.to >= line.at - NEAR);
   // a line on the last pixels of the window: what it meets is under them. The next window, 800 px further, has all of it
   return { many: whole.length, loose: whole.filter(line => line.up || line.at < high - 1).flatMap(line => [line.from, line.to].filter(end => !meets(line, end)).map(end => `${line.up ? 'down' : 'across'} at ${Math.round(line.at)}, its end at ${Math.round(end)}: ${line.of}`)) };

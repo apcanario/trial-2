@@ -1,0 +1,667 @@
+diff --git a/design/test_looks.py b/gate/test_looks.py
+similarity index 77%
+rename from design/test_looks.py
+rename to gate/test_looks.py
+index 410498f1..83de6053 100644
+--- a/design/test_looks.py
++++ b/gate/test_looks.py
+@@ -1,6 +1,6 @@
+ """The front check of the looks that the job `front` leaves out: every part, state, mode and rule of ui/front-check.mjs, and each look beside each other one.
+ 
+-It stands here for the time: this job had room, and the jobs `board`, which had it before, did not (docs/plans/tk-53/README.md). Python runs it alone, before the tests of Node that measure in a browser.
++It stands here for the time: this job has room, and grows with nothing else that a new component brings (docs/plans/tk-57/README.md). Python runs it alone.
+ """
+ import subprocess
+ import unittest
+diff --git a/ui/front-check.md b/ui/front-check.md
+index e9368bc3..78ab24d7 100644
+--- a/ui/front-check.md
++++ b/ui/front-check.md
+@@ -28,7 +28,7 @@ A line is: look, part, mode, state, rule, element, reason. Your look is also com
+ 
+ **It reads a page that stands still.** After a new size of the window each reading waits two frames when a script of the page hears of the window, so media queries, panels and boxes have their place (`STANDS` in `front-check.mjs`). And the page does not hear of a new size that is none: Chromium says one now and then while it takes a picture. A new rule needs no wait of its own for either.
+ 
+-On GitHub the job `front` checks three of the four looks that the base draws and one of the three pieces of esc; the job `units (design)` checks the other two and the other looks (`APART` and `--apart` in `front-check.mjs`, `design/test_looks.py`). The faults planted in the parts of a desktop app (`tests/front-check/desk.ts`) run in two halves, each second line of the list: one in the job `ui`, one in the job `design` (`verify/tests/front-check.spec.ts`). What the check asks of one component stands in `ui/each/<name>.json`, and more of it in `<name>.check.mjs` and `<name>.page.js` beside it (`ui/lib/README.md`, "A new component"); the older ones have a line in the lists of `front-check.mjs` and `front-check-page.js`. A pull request looks at the parts that it reaches (`touched.mjs`), and main at all of them.
++On GitHub the job `front` checks three of the four looks that the base draws; the job `units (gate ...)` checks esc and the other looks (`APART` and `--apart` in `front-check.mjs`, `gate/test_looks.py`). The faults planted in the parts of a desktop app (`tests/front-check/desk.ts`) run in two halves, each second line of the list: one in the job `ui`, one in the job `units (ui drift release)` (`tests/planted.spec.ts`). What the check asks of one component stands in `ui/each/<name>.json`, and more of it in `<name>.check.mjs` and `<name>.page.js` beside it (`ui/lib/README.md`, "A new component"); the older ones have a line in the lists of `front-check.mjs` and `front-check-page.js`. A pull request looks at the parts that it reaches (`touched.mjs`), and main at all of them.
+ 
+ `--part` takes the name of an instrument too. `--page <file>` writes the page without `--all`.
+ 
+diff --git a/ui/front-check.mjs b/ui/front-check.mjs
+index a15336ff..a4bbe464 100644
+--- a/ui/front-check.mjs
++++ b/ui/front-check.mjs
+@@ -1411,6 +1411,9 @@ function merge(faults) {
+   return [...lines.values()].map(({ modes, widths, at, ...f }) => ({ ...f, mode: modes.size ? [...modes].sort().reverse().join('+') : undefined, state: widths.length ? `${at ? `${at}, ` : ''}at ${widths.sort((a, b) => a - b).join(', ')} px` : f.state }));
+ }
+ 
++/** The test runner writes a step and reads the stack for each call to the browser, and so does Playwright alone: a run makes hundreds for each part. In here they are one call, as those that Playwright makes inside of its own.
++    The browser gets the same calls. A Playwright without this name runs them as before, only slower. */
++export const asOneStep = (browser, run) => browser._wrapApiCall ? browser._wrapApiCall(run, { internal: true }) : run();
+ /** `all`: what a look from outside needs that no test of this repo holds: the instruments, WebKit, the looks of this repo beside it. `siblings`: compare with the looks beside it, or only with those of a list. `beside`: compare with these folders, and with no other. `page`: each fault gets its picture. `chrome: false`: WebKit alone, for a machine that has no other. `scenes`: for the tests, the scenes whose controls are walked through, by name, or all but some: ['not', 'rail']. `undrawn`: the list of what these looks do not draw yet, in the place of theirs in ui/lib/undrawn.json. `jobs`: a tab waits most of its time for the next frame of the screen, 60 in a second, and two for each picture: so three of them share a processor. */
+ export async function check(folders, { parts: only, jobs = Math.min(12, Math.max(2, 3 * cpus().length)), siblings = true, beside: near, modes = MODES, browser: given, all = false, page = false, webkit: safari = all, chrome = true, undrawn, scenes } = {}) {
+   const began = Date.now(), { parts: own, faults } = contract(), standard = [...own, ...Object.keys(FORM).filter(p => only?.includes(p) || folders.some(f => existsSync(join(f, 'theme.css')) || existsSync(join(f, 'markup', `${p}.html`))))], known = [...standard, ...INSTRUMENTS], notes = [], wanted = only ?? (all ? known : standard);
+@@ -1446,25 +1449,31 @@ export async function check(folders, { parts: only, jobs = Math.min(12, Math.max
+     const weight = p => INSTRUMENTS.includes(p) ? 0 : ['button', 'edit-list', 'reader', 'drawer', 'choice', 'toast', 'sheet', 'field', 'tabs', 'slider', 'disclosure'].indexOf(p) + 1 || 20;
+     list.sort((a, b) => weight(a.part) - weight(b.part));
+     const inOrder = [...list, ...second];
+-    const work = async (list, browser, close) => {
+-      try {
+-        let tab = await Tab.open(browser);
+-        for (let job = list.shift(); job; job = list.shift()) {
+-          const { look: name } = job.front;
+-          // one that hangs costs its own time and not that of all
+-          let late; const limit = new Promise((_, no) => { late = setTimeout(no, 90_000, new Error('it was not ready after 90 s')); });
+-          try { const r = await Promise.race([(job.does ?? look)(tab, job), limit]); job.faults = r.faults; if (!job.engine) results.set(`${job.front.folder} ${job.part} ${job.mode}`, r); }
+-          catch (e) { job.faults = [{ look: name, part: job.part, mode: job.mode, rule: 'script', reason: `the part could not be checked: ${String(e.message).split('\n')[0]}` }]; if (/90 s/.test(e.message)) { await tab.page.context().close().catch(() => {}); tab = await Tab.open(browser); } else { tab.touch(); await tab.page.goto('about:blank').catch(() => {}); } }
+-          clearTimeout(late);
+-          // a look that is only here to be compared has no faults in this run
+-          if (job.stylesOnly && job.faults.length) { notes.push(`${name}, ${job.part}: not compared, for it does not start`); job.faults = []; }
+-        }
+-        await tab.page.context().close();
+-      } finally { if (close) await browser.close(); }
+-    };
++    const work = (list, browser) => asOneStep(browser, async () => {
++      let tab = await Tab.open(browser);
++      for (let job = list.shift(); job; job = list.shift()) {
++        const { look: name } = job.front;
++        // one that hangs costs its own time and not that of all
++        let late; const limit = new Promise((_, no) => { late = setTimeout(no, 90_000, new Error('it was not ready after 90 s')); });
++        try { const r = await Promise.race([(job.does ?? look)(tab, job), limit]); job.faults = r.faults; if (!job.engine) results.set(`${job.front.folder} ${job.part} ${job.mode}`, r); }
++        catch (e) { job.faults = [{ look: name, part: job.part, mode: job.mode, rule: 'script', reason: `the part could not be checked: ${String(e.message).split('\n')[0]}` }]; if (/90 s/.test(e.message)) { await tab.page.context().close().catch(() => {}); tab = await Tab.open(browser); } else { tab.touch(); await tab.page.goto('about:blank').catch(() => {}); } }
++        clearTimeout(late);
++        // a look that is only here to be compared has no faults in this run
++        if (job.stylesOnly && job.faults.length) { notes.push(`${name}, ${job.part}: not compared, for it does not start`); job.faults = []; }
++      }
++      await tab.page.context().close();
++    });
+     const own = safari === true ? await webkit.launch().catch(() => null) : safari || null;
+     if (safari && !own) { second.length = 0; notes.push('not looked at in WebKit, the browser of an iPhone: it is not on this machine. `npx playwright install webkit` in the folder of the toolkit brings it, then run this again'); }
+-    await Promise.all([...Array.from({ length: Math.min(jobs, list.length) }, async () => work(list, given ?? await launch(), !given)), ...own ? [work(second, own, safari === true)] : []]);
++    // one browser for each processor, and its tabs share it: one for each tab costs about a tenth more time, for the same pictures
++    const tabs = Math.min(jobs, list.length), mine = [];
++    try {
++      // one that does not start ends the run, and those that did start are closed: an open browser keeps the process alive
++      const started = given ? [] : await Promise.allSettled(Array.from({ length: Math.min(tabs, cpus().length) }, async () => mine.push(await launch()))), failed = started.find(s => s.reason);
++      if (failed) throw failed.reason;
++      const browsers = given ? [given] : mine;
++      await Promise.all([...Array.from({ length: tabs }, (_, n) => work(list, browsers[n % browsers.length])), ...own ? [work(second, own)] : []]);
++    } finally { await Promise.all([...mine, ...safari === true && own ? [own] : []].map(b => b.close())); }
+     // in the order of the list, not of the clock: two runs say the same
+     const said = new Set(), at = f => [f.look, f.part, f.element, f.rule].join('|');
+     for (const job of inOrder) for (const f of job.faults ?? []) if (!job.engine) { faults.push(f); said.add(at(f)); } else if (!said.has(at(f))) faults.push({ ...f, reason: `in WebKit: ${f.reason}` });
+@@ -1553,27 +1562,13 @@ export function sift(faults, known, looks, parts) {
+ }
+ 
+ const everyLook = () => ['fronts', 'concepts'].flatMap(f => lookFolders(join(UI, f)));
+-/** The looks that the job `front` leaves to another machine, `units (design)` (design/test_looks.py, `--apart`): those that the base does not draw (no theme.css), and one of the four that it draws. A person who runs the command has all in one run. */
+-export const APART = { looks: () => everyLook().filter(f => !existsSync(join(f, 'theme.css')) || basename(f) === 'esc'), test: join(UI, '..', 'design/test_looks.py'), front: { esc: 1 } }; // front: the job `front` has room for this one piece of pieces(), counted from 0, and `--apart` leaves it to that job
+-/** All that `front` leaves out, in one run: each of these looks is opened one time and compared with each other one, also with esc, which is opened again for its pieces. As a test for each look, every look opened all those after it again, only to be compared. Then the pieces of esc. */
+-export async function checkApart(more = {}) {
+-  const [cutUp, whole] = [true, false].map(is => APART.looks().filter(f => basename(f) in APART.front === is)), runs = [await reached(whole, { ...more, beside: cutUp })];
+-  for (const look of cutUp) runs.push(await reached([look], { ...more, piece: pieces(look).filter((_, n) => n !== APART.front[basename(look)]).flat(), beside: [] })); // it was beside the others in the run before
+-  return runs;
+-}
+-/** The parts of a look in pieces, so that two machines can share it: a piece has PIECE parts that this look draws. What is counted over a whole look (how many pictures say nothing) is counted over the parts that are not in BESIDE: they stay together, in the first piece. */
+-const PIECE = 45;
+-export function pieces(folder) {
+-  const waits = new Set(UNDRAWN[basename(folder)] ?? []), every = [...contract().parts, ...Object.keys(FORM)], out = [every.filter(p => !(p in BESIDE))];
+-  let drawn = out[0].length;
+-  for (const p of every.filter(p => p in BESIDE)) { if (drawn >= PIECE) { out.push([]); drawn = 0; } out.at(-1).push(p); if (!waits.has(p)) drawn++; }
+-  return out;
+-}
+-/** All parts of these looks, or in a pull request those that it reaches (touched.mjs). What the files say with no browser is asked each time. `piece`: of these parts alone, one of pieces(). */
+-export async function reached(folders, { piece, ...more } = {}, now = answer()) {
+-  if (now.all) return check(folders, { ...more, parts: piece });
++/** The looks that the job `front` leaves to another machine, `units (gate ...)` (gate/test_looks.py, `--apart`): those that the base does not draw (no theme.css), and one of the four that it draws. A person who runs the command has all in one run. */
++export const APART = { looks: () => everyLook().filter(f => !existsSync(join(f, 'theme.css')) || basename(f) === 'esc'), test: join(UI, '..', 'gate/test_looks.py') };
++/** All parts of these looks, or in a pull request those that it reaches (touched.mjs). What the files say with no browser is asked each time. */
++export async function reached(folders, more = {}, now = answer()) {
++  if (now.all) return check(folders, more);
+   // a tile of the group "Form" is reached by the parts that stand in it
+-  const every = piece ?? [...contract().parts, ...Object.keys(FORM)], met = every.filter(p => (p in FORM ? [...bareOf(p).matchAll(/data-part="([\w-]+)"/g)].map(m => m[1]) : [p, partOf(p)]).some(n => now.parts.includes(n)));
++  const every = [...contract().parts, ...Object.keys(FORM)], met = every.filter(p => (p in FORM ? [...bareOf(p).matchAll(/data-part="([\w-]+)"/g)].map(m => m[1]) : [p, partOf(p)]).some(n => now.parts.includes(n)));
+   // how many pictures of a look say nothing is counted over all parts that are not in BESIDE (drawings()): with one of these come the others. A new component is in BESIDE
+   const counts = p => !(p in BESIDE), parts = met.some(counts) ? every.filter(p => counts(p) || met.includes(p)) : met;
+   return check(folders, { ...more, parts });
+@@ -1587,17 +1582,11 @@ async function main(args) {
+   const folders = args.map(a => a.replace(/\/$/, '')), page = to ?? (all && !json ? `${basename(resolve(folders[0]))}-check${only ? '-part' : ''}.html` : null), whole = !apart && !only && !all && !page && sameFolders(folders, everyLook()), here = whole && process.env.GITHUB_ACTIONS && existsSync(APART.test) ? folders.filter(f => !APART.looks().some(l => realpathSync(l) === realpathSync(f))) : folders, more = { all, page: !!page, ...jobs && { jobs: +jobs } };
+   // the run of all looks, as GitHub makes it
+   if (whole || apart) console.error(told(answer()));
+-  if (here.length < folders.length) console.error(`  ${folders.length - here.length} looks have their check in the job units (design) (${relative(process.cwd(), APART.test)}), each part and state of it: ${folders.filter(f => !here.includes(f)).map(f => basename(f)).join(', ')}. Here they are compared with the others`);
+-  const [result, ...rest] = apart ? await checkApart(more) : [await (whole ? reached(here, { ...more, beside: folders.filter(f => !here.includes(f)) }) : check(folders, { ...more, parts: only }))];
++  if (here.length < folders.length) console.error(`  ${folders.length - here.length} looks have their check in the job units (gate ...) (${relative(process.cwd(), APART.test)}), each part and state of it: ${folders.filter(f => !here.includes(f)).map(f => basename(f)).join(', ')}. Here they are compared with the others`);
++  // `--apart` opens each of its looks one time and compares each two of them; the job `front` compares its own with these
++  const result = apart ? await reached(APART.looks(), { ...more, beside: [] }) : await (whole ? reached(here, { ...more, beside: folders.filter(f => !here.includes(f)) }) : check(folders, { ...more, parts: only }));
+   let known = 0;
+-  const file = list && JSON.parse(readFileSync(list, 'utf8')), sifted = r => { if (file) { const s = sift(r.faults, file.faults, r.looks, r.parts); r.faults = s.fresh; known += s.known; result.known = known; } };
+-  sifted(result);
+-  // compared with the others it is in `--apart`, so here with none
+-  if (here.length < folders.length) for (const look of APART.looks()) if (basename(look) in APART.front) {
+-    const own = await reached([look], { ...more, piece: pieces(look)[APART.front[basename(look)]], beside: [] });
+-    own.notes.push(`${basename(look)}: ${own.parts.length} of its parts are checked here, the others in the job units (design)`); rest.push(own);
+-  }
+-  for (const own of rest) { sifted(own); result.faults.push(...own.faults); result.notes.push(...own.notes); result.looks.push(...own.looks); result.seconds += own.seconds; }
++  if (list) { const s = sift(result.faults, JSON.parse(readFileSync(list, 'utf8')).faults, result.looks, result.parts); result.faults = s.fresh; result.known = known = s.known; }
+   if (page) writeFileSync(page, report(result));
+   if (json) console.log(JSON.stringify(result, (key, v) => ['picture', 'portraits', 'states', 'folders', 'full', 'box', 'beside', 'face'].includes(key) ? undefined : v, 2));
+   else {
+diff --git a/ui/planted.config.ts b/ui/planted.config.ts
+new file mode 100644
+index 00000000..90c0bf6b
+--- /dev/null
++++ b/ui/planted.config.ts
+@@ -0,0 +1,11 @@
++// planted.spec.ts alone: it has no part in playwright.config.ts, whose jobs are full. test_planted.py starts it.
++import { defineConfig } from '@playwright/test';
++import { answer, told } from './touched.mjs';
++
++if (!process.env.TOUCHED_ANSWER) { answer(); console.log(told()); } // what a pull request reaches, asked one time: the workers get it from here
++
++const exe = process.env.VERIFY_CHROMIUM;
++export default defineConfig({
++  testDir: 'tests', testMatch: /\/planted\.spec\.ts$/, fullyParallel: true, workers: '100%', forbidOnly: !!process.env.CI, reporter: 'list', outputDir: 'test-results/planted',
++  use: exe ? { launchOptions: { executablePath: exe } } : {},
++});
+diff --git a/ui/test_planted.py b/ui/test_planted.py
+new file mode 100644
+index 00000000..0d0391cc
+--- /dev/null
++++ b/ui/test_planted.py
+@@ -0,0 +1,17 @@
++"""The faults that are planted for ui/front-check.mjs, one run of the check for each: ui/tests/planted.spec.ts.
++
++It stands here for the time: this job has room, and the jobs `ui`, `board` and `design` have none for what each new component brings (docs/plans/tk-57/README.md).
++"""
++import subprocess
++import unittest
++from pathlib import Path
++
++
++class Planted(unittest.TestCase):
++    def test_each_planted_fault_is_found(self):
++        run = subprocess.run(["npx", "playwright", "test", "-c", "planted.config.ts"], cwd=Path(__file__).resolve().parent, timeout=1500)  # it writes into the log itself, so a run that hangs is seen there
++        self.assertEqual(run.returncode, 0, "the lines above say which fault was not found")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/ui/tests/front-check-outside.spec.ts b/ui/tests/front-check-outside.spec.ts
+index 18e9863a..c276ac17 100644
+--- a/ui/tests/front-check-outside.spec.ts
++++ b/ui/tests/front-check-outside.spec.ts
+@@ -1,6 +1,6 @@
+ // front-check.mjs --all: a look from outside this repo. The starter passes; then one planted fault per rule, each with a picture and a repair in words, and no other fault beside it.
+ // `cd ui && npx playwright test front-check-outside`. WebKit: lib-outside.spec.ts, for the job that has that browser.
+-import { expect, test, type Browser } from '@playwright/test';
++import { chromium, expect, test, type Browser } from '@playwright/test';
+ import { execFile } from 'node:child_process';
+ import { cpSync, existsSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+ import { join } from 'node:path';
+@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
+ import { INSTRUMENTS } from '../front-check-instruments.mjs';
+ import { runs } from '../touched.mjs';
+ import { undrawn } from '../each.mjs';
+-import { check, contract, lineFor, sift } from '../front-check.mjs';
++import { asOneStep, check, contract, lineFor, sift } from '../front-check.mjs';
+ import { WORDS, report } from '../front-check-report.mjs';
+-import { asOneStep, sideBySide } from './front-check/side-by-side';
++import { sideBySide } from './front-check/side-by-side';
+ 
+ const STARTER = fileURLToPath(new URL('../concepts/starter', import.meta.url)), TOOL = fileURLToPath(new URL('../front-check.mjs', import.meta.url)), LIVE = fileURLToPath(new URL('../front-check-live.py', import.meta.url)), FONTS = fileURLToPath(new URL('front-check/reserved', import.meta.url));
+ type Change = [file: string, from: string | RegExp | null, to: string]; // from null: a line more, or a new file
+@@ -176,6 +176,14 @@ test('through a link to the toolkit the command does the same, and a wrong numbe
+   expect((await run('--jobs', '0')).code).toBe(2);
+ });
+ 
++test('one browser of some that does not start ends the run, and it does not hang', async ({}, info) => {
++  const dir = copy(info.outputDir, []), first = join(info.outputDir, 'first'), exe = join(info.outputDir, 'browser');
++  // the first one starts, and each one after it does not: a folder can be made one time
++  writeFileSync(exe, `#!/bin/sh\nmkdir '${first}' 2>/dev/null || exit 1\nexec '${process.env.VERIFY_CHROMIUM ?? chromium.executablePath()}' "$@"\n`, { mode: 0o755 });
++  const code = await new Promise(done => { const p = execFile(process.execPath, [TOOL, dir, '--part', 'card,button', '--jobs', '2'], { timeout: 20_000, killSignal: 'SIGKILL', env: { ...process.env, VERIFY_CHROMIUM: exe } }, () => done(p.exitCode)); });
++  expect(code).toBe(2);
++});
++
+ test('the starter has a drawing for each standard part', () => {
+   // a standard part that came later has its drawing here too, also when it is not on the board: a new look begins from this folder
+   const bare = readdirSync(new URL('../lib/parts', import.meta.url)).filter(f => /^[\w-]+\.html$/.test(f));
+diff --git a/ui/tests/front-check.spec.ts b/ui/tests/front-check.spec.ts
+index b7eb5cfc..10ac0e93 100644
+--- a/ui/tests/front-check.spec.ts
++++ b/ui/tests/front-check.spec.ts
+@@ -1,5 +1,5 @@
+ // front-check.mjs: a clean look passes, and one planted fault per rule fails, with no other fault beside it. `cd ui && npx playwright test front-check`.
+-// The clean look is tests/front-check/tidy/. A case breaks one thing in a copy and looks at the parts that it touches. One fault for each rule, and those that a component has in its own file (ui/each/), run in the job `design`: verify/tests/front-check.spec.ts. So does each second fault of the parts of a desktop app (front-check/desk.ts).
++// The clean look is tests/front-check/tidy/. A case breaks one thing in a copy and looks at the parts that it touches. One fault for each rule, and those that a component has in its own file (ui/each/), run in the job `units (ui drift release)`: planted.spec.ts. So does each second fault of the parts of a desktop app (front-check/desk.ts).
+ import { expect, test, type Browser } from '@playwright/test';
+ import { execFile } from 'node:child_process';
+ import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+@@ -57,7 +57,7 @@ test('a look can leave out a part beside the board; one that has it has all its
+   expect((await check([dir], { parts: ['tick-row'], jobs: 1, browser, modes: ['light'] })).faults.map(short)).toEqual(['missing / tick-row']);
+ });
+ 
+-// the parts of a desktop app: the first half of the list. The second one: verify/tests/front-check.spec.ts
++// the parts of a desktop app: the first half of the list. The second one: planted.spec.ts
+ plantDesk(0);
+ test('desk: a part with no fault that is cut into scenes has all of them, in two lines', () => {
+   const cut = DESK.filter(([, , changes, want, , scenes]) => scenes && !changes.length && !want.length), key = ([, parts, , , , scenes]: (typeof DESK)[number], half: boolean) => `${parts}: ${(half ? scenes!.slice(1) : scenes!).join('|')}`;
+diff --git a/ui/tests/front-check/desk.ts b/ui/tests/front-check/desk.ts
+index 5695703b..0539ebb5 100644
+--- a/ui/tests/front-check/desk.ts
++++ b/ui/tests/front-check/desk.ts
+@@ -1,4 +1,4 @@
+-// The faults that the tests plant in the parts of a desktop app, in a copy of rcl. The two halves of the list run on two machines: front-check.spec.ts has the first one, in the job `ui`, and verify/tests/front-check.spec.ts the second one, in the job `design`.
++// The faults that the tests plant in the parts of a desktop app, in a copy of rcl. The two halves of the list run on two machines: front-check.spec.ts has the first one, in the job `ui`, and planted.spec.ts the second one, in the job `units (ui drift release)`.
+ // Each second line goes to the other half, so a new line needs no choice, and a part with many lines does not fall on one machine.
+ import { expect } from '@playwright/test';
+ import { join } from 'node:path';
+diff --git a/ui/tests/front-check/side-by-side.ts b/ui/tests/front-check/side-by-side.ts
+index 3046fd37..c838eb1a 100644
+--- a/ui/tests/front-check/side-by-side.ts
++++ b/ui/tests/front-check/side-by-side.ts
+@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
+ import { cpus } from 'node:os';
+ import { join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
++import { asOneStep } from '../../front-check.mjs';
+ import { INSTRUMENTS } from '../../front-check-instruments.mjs';
+ import { runs } from '../../touched.mjs';
+ 
+@@ -25,10 +26,6 @@ function long([, parts]: Case) {
+   return sum;
+ }
+ 
+-/** The test runner writes a step and reads the stack for each call to the browser, and a run makes hundreds: half of its work in Node. In here they are one call for the runner, as those that Playwright makes inside of its own.
+-    The browser gets the same calls. A Playwright without this name runs them as before, only slower. */
+-export const asOneStep = <R>(browser: Browser, run: () => Promise<R>): Promise<R> => { const one = browser as any; return one._wrapApiCall ? one._wrapApiCall(run, { internal: true }) : run(); };
+-
+ /** A pull request that changes the check or its tests runs each case; one that does neither runs those of the components that it reaches.
+     `begin` makes the folder and the run of one case, `judge` says in its test if the answer is right. What `begin` throws is thrown in the test of that case. */
+ export function sideBySide<C extends Case, R>(every: readonly C[], title: (name: string) => string, begin: (one: C, browser: Browser, dir: string) => Promise<R>, judge: (one: C, answer: R) => void, clock = false) {
+diff --git a/verify/tests/front-check.spec.ts b/ui/tests/planted.spec.ts
+similarity index 57%
+rename from verify/tests/front-check.spec.ts
+rename to ui/tests/planted.spec.ts
+index b310dad8..34016a7e 100644
+--- a/verify/tests/front-check.spec.ts
++++ b/ui/tests/planted.spec.ts
+@@ -1,13 +1,13 @@
+-// front-check.mjs of ui/ with planted faults: one fault for each rule, those that a component has in its own file (ui/each/<name>.json, "planted"), and the second half of those in the parts of a desktop app (ui/tests/front-check/desk.ts). The rest of the check: ui/tests/front-check.spec.ts, in the job `ui`.
+-// Here for the time: `ui` and the jobs `board` were over theirs, and the job of verify/ ended after three minutes (docs/plans/tk-53/README.md). A pull request runs those of the components that it reaches (ui/touched.mjs), and main all.
++// front-check.mjs with planted faults: one fault for each rule, those that a component has in its own file (ui/each/<name>.json, "planted"), and the second half of those in the parts of a desktop app (front-check/desk.ts). The rest of the check: front-check.spec.ts, in the job `ui`.
++// They run in the job `units (ui drift release)`, by test_planted.py and planted.config.ts, for that job has room (docs/plans/tk-57/README.md). A pull request runs those of the components that it reaches (touched.mjs), and main all.
+ import { expect } from '@playwright/test';
+ import { rmSync } from 'node:fs';
+ import { join } from 'node:path';
+-import { check, lineFor } from '../../ui/front-check.mjs';
+-import { EACH } from '../../ui/tests/each';
+-import { plantDesk } from '../../ui/tests/front-check/desk';
+-import { PLANTED, copy, desk, short } from '../../ui/tests/front-check/planted';
+-import { sideBySide } from '../../ui/tests/front-check/side-by-side';
++import { check, lineFor } from '../front-check.mjs';
++import { EACH } from './each';
++import { plantDesk } from './front-check/desk';
++import { PLANTED, copy, desk, short } from './front-check/planted';
++import { sideBySide } from './front-check/side-by-side';
+ 
+ sideBySide(PLANTED, name => `planted: ${name}`, async ([name, parts, changes, faults, , scenes], browser, out) => {
+   const dir = copy(out, changes);
+diff --git a/ui/tests/times.json b/ui/tests/times.json
+index 150a008b..69b08cde 100644
+--- a/ui/tests/times.json
++++ b/ui/tests/times.json
+@@ -1,143 +1,144 @@
+ {
+-  "board-eightbit.spec.ts": [8,13.7],
+-  "board-form.spec.ts": [10,25.3],
+-  "board-instruments.spec.ts": [67,350.3,[41.8,47.5,33.5,36.1,22,55.3,82.9,31.1]],
+-  "board-rcl.spec.ts": [20,23.4],
+-  "board-rstr.spec.ts": [7,17.4],
+-  "board-text.spec.ts": [2,18.7],
+-  "board-tiles.spec.ts": [13,31.1],
+-  "board.spec.ts": [54,272.6,[6.6,17.3,64.9,72.1,28,31.7,12.6,39.5]],
+-  "lib-any-colour.spec.ts": [19,9.2],
+-  "lib-app-message.spec.ts": [16,10.9],
+-  "lib-apps.spec.ts": [14,3],
+-  "lib-at-name.spec.ts": [25,12.4],
+-  "lib-base.spec.ts": [48,255.4,[65.3,33.4,39.8,50.2,24.9,13.9,11.7,16.2]],
+-  "lib-beside.spec.ts": [42,35.9],
+-  "lib-book-hard.spec.ts": [97,32.7],
+-  "lib-book.spec.ts": [30,150.1,[8.1,9.7,10.2,17.1,21,25.9,32.7,25.5]],
+-  "lib-breadcrumbs.spec.ts": [12,10.2],
+-  "lib-button-group.spec.ts": [19,7.7],
+-  "lib-cells-to-edit.spec.ts": [27,14.1],
+-  "lib-chart.spec.ts": [43,25],
+-  "lib-choice-form.spec.ts": [13,5.5],
+-  "lib-cited.spec.ts": [15,3.9],
+-  "lib-combobox.spec.ts": [24,14.8],
+-  "lib-commands.spec.ts": [22,13.1],
+-  "lib-comments.spec.ts": [29,14],
+-  "lib-compare.spec.ts": [14,8.5],
+-  "lib-count.spec.ts": [8,3.9],
+-  "lib-cut-words.spec.ts": [17,9],
+-  "lib-date-range.spec.ts": [31,16.4],
+-  "lib-date.spec.ts": [28,13],
+-  "lib-dial.spec.ts": [34,78.4,[2.1,3.6,2.6,1.5,2.2,11.3,4.2,50.8]],
++  "board-eightbit.spec.ts": [8,14],
++  "board-form.spec.ts": [10,22.5],
++  "board-instruments.spec.ts": [67,345.4,[40.9,46.9,33.1,36.6,21.8,53.7,81.8,30.5]],
++  "board-rcl.spec.ts": [20,22.3],
++  "board-rstr.spec.ts": [7,16.4],
++  "board-text.spec.ts": [2,17.8],
++  "board-tiles.spec.ts": [13,30.2],
++  "board.spec.ts": [54,262.3,[6.3,17.4,63.2,69.9,25.9,29.5,12.1,37.9]],
++  "lib-any-colour.spec.ts": [19,9],
++  "lib-app-message.spec.ts": [16,10.6],
++  "lib-apps.spec.ts": [14,2.9],
++  "lib-at-name.spec.ts": [25,11.9],
++  "lib-base.spec.ts": [48,243.3,[62,31.7,37.2,47.8,23.8,13.2,11.7,15.8]],
++  "lib-beside.spec.ts": [42,35.6],
++  "lib-book-hard.spec.ts": [97,31.7],
++  "lib-book.spec.ts": [30,143.1,[7.6,9.1,9.8,15.8,19.8,24.9,32,24.1]],
++  "lib-breadcrumbs.spec.ts": [12,9.9],
++  "lib-button-group.spec.ts": [19,7.1],
++  "lib-cells-to-edit.spec.ts": [27,13.4],
++  "lib-chart.spec.ts": [52,27.4],
++  "lib-choice-form.spec.ts": [13,5.4],
++  "lib-cited.spec.ts": [15,3.7],
++  "lib-combobox.spec.ts": [24,14.3],
++  "lib-commands.spec.ts": [22,12.5],
++  "lib-comments.spec.ts": [29,13.2],
++  "lib-compare.spec.ts": [14,8.2],
++  "lib-count.spec.ts": [8,4],
++  "lib-cut-words.spec.ts": [17,8.3],
++  "lib-date-range.spec.ts": [31,15.6],
++  "lib-date.spec.ts": [28,13.6],
++  "lib-dial.spec.ts": [34,78.7,[2.4,3.6,2.6,1.5,2.1,11.1,4.2,51.2]],
+   "lib-dialog.spec.ts": [20,24.9],
+-  "lib-docs.spec.ts": [425,460.4,[48.2,35.6,68,57.2,60.2,48.9,39.4,102.9]],
++  "lib-docs.spec.ts": [425,448.8,[49.3,53.4,52.9,92.2,51.4,65.2,41,43.5]],
+   "lib-doors.spec.ts": [18,11.5],
+-  "lib-edit-in-place.spec.ts": [30,18.3],
+-  "lib-error-page.spec.ts": [14,8.1],
+-  "lib-example.spec.ts": [32,277.7,[26,26.4,26.2,26.2,26.8,47.8,59.4,38.9]],
+-  "lib-facets.spec.ts": [23,8.1],
+-  "lib-field-extras.spec.ts": [11,4.1],
+-  "lib-file-preview.spec.ts": [11,5.4],
++  "lib-edit-in-place.spec.ts": [30,15.7],
++  "lib-error-page.spec.ts": [14,7.9],
++  "lib-example.spec.ts": [32,278.8,[26.8,26.3,26.2,26.2,26.9,48.4,59,39]],
++  "lib-facets.spec.ts": [23,7.5],
++  "lib-field-extras.spec.ts": [11,3.7],
++  "lib-file-preview.spec.ts": [11,4.7],
+   "lib-film.spec.ts": [10,2.5],
+   "lib-filter-rail.spec.ts": [20,5],
+-  "lib-filter-rules.spec.ts": [19,8.1],
+-  "lib-find.spec.ts": [26,21.2],
+-  "lib-floating-button.spec.ts": [11,6.3],
+-  "lib-foot-bar.spec.ts": [16,5.9],
+-  "lib-form-steps.spec.ts": [23,11.1],
+-  "lib-form.spec.ts": [17,3.8],
+-  "lib-front-seeds.spec.ts": [14,233.4,[27.2,27.4,40.2,21.9,26.5,27.2,40.5,22.4]],
+-  "lib-glossary.spec.ts": [20,7.6],
+-  "lib-grey-forms.spec.ts": [12,5.5],
+-  "lib-guides.spec.ts": [335,34.5],
+-  "lib-handbook.spec.ts": [16,109.6,[5.2,9.9,10.6,15,17.4,17.7,21.2,12.6]],
+-  "lib-handles.spec.ts": [19,18.2],
+-  "lib-handpan.spec.ts": [55,176.2,[6.1,3.4,7,76.3,21.4,20.2,21,20.7]],
+-  "lib-hang.spec.ts": [55,35.1],
+-  "lib-help-button.spec.ts": [14,10],
+-  "lib-history.spec.ts": [14,8.5],
+-  "lib-huge-table.spec.ts": [29,22.6],
+-  "lib-install.spec.ts": [15,173.9,[41.5,29.6,27.3,31,30.5,10.9,1.3,1.8]],
+-  "lib-ladder.spec.ts": [16,5.1],
+-  "lib-language.spec.ts": [16,3.4],
+-  "lib-large-number.spec.ts": [9,4.7],
+-  "lib-large-picture.spec.ts": [21,10.6],
+-  "lib-learn.spec.ts": [78,36.4],
+-  "lib-line.spec.ts": [13,3.1],
+-  "lib-list-to-select.spec.ts": [11,6.9],
+-  "lib-long-form.spec.ts": [16,6.1],
+-  "lib-machine-mark.spec.ts": [8,4.1],
+-  "lib-make.spec.ts": [25,58.4],
+-  "lib-many-tabs.spec.ts": [12,14],
+-  "lib-message-to-close.spec.ts": [21,8.9],
+-  "lib-month.spec.ts": [21,9.3],
+-  "lib-move-by-hand.spec.ts": [21,17.4],
+-  "lib-multiselect.spec.ts": [23,13.6],
+-  "lib-number-field.spec.ts": [24,10.9],
+-  "lib-old-notes.spec.ts": [25,11.1],
+-  "lib-open-rows.spec.ts": [20,12.4],
++  "lib-filter-rules.spec.ts": [19,8],
++  "lib-find.spec.ts": [26,20.9],
++  "lib-floating-button.spec.ts": [11,6.1],
++  "lib-foot-bar.spec.ts": [16,5.7],
++  "lib-form-steps.spec.ts": [23,10.8],
++  "lib-form.spec.ts": [17,3.7],
++  "lib-front-seeds.spec.ts": [14,227.6,[25.7,26,38.5,22.6,26,27.1,40.1,21.6]],
++  "lib-glossary.spec.ts": [20,7.5],
++  "lib-grey-forms.spec.ts": [12,5.6],
++  "lib-guides.spec.ts": [335,33.7],
++  "lib-handbook.spec.ts": [16,106.8,[5.2,9.8,10.3,14.9,17.2,17.5,20.2,11.7]],
++  "lib-handles.spec.ts": [19,16.8],
++  "lib-handpan.spec.ts": [55,172.6,[5.7,3.2,6.4,76.5,21,20.1,19.9,19.7]],
++  "lib-hang.spec.ts": [55,36.5],
++  "lib-help-button.spec.ts": [14,11.4],
++  "lib-history.spec.ts": [14,10],
++  "lib-huge-table.spec.ts": [29,24.6],
++  "lib-install.spec.ts": [15,215.4,[51.7,36.7,33,38.7,38.4,13.6,1.3,2.1]],
++  "lib-ladder.spec.ts": [16,5.5],
++  "lib-language.spec.ts": [16,3.9],
++  "lib-large-number.spec.ts": [9,5.9],
++  "lib-large-picture.spec.ts": [21,12.4],
++  "lib-learn.spec.ts": [78,42.4],
++  "lib-line.spec.ts": [13,3.5],
++  "lib-list-to-select.spec.ts": [11,8.2],
++  "lib-long-form.spec.ts": [16,7.5],
++  "lib-machine-mark.spec.ts": [8,4.7],
++  "lib-make.spec.ts": [25,68.4,[2.9,7.8,14.4,27.4,10.5,2.1,1.9,1.5]],
++  "lib-many-tabs.spec.ts": [12,15.1],
++  "lib-message-to-close.spec.ts": [21,10.9],
++  "lib-month.spec.ts": [21,11.1],
++  "lib-move-by-hand.spec.ts": [21,19.1],
++  "lib-multiselect.spec.ts": [23,15.9],
++  "lib-number-field.spec.ts": [24,12.3],
++  "lib-old-notes.spec.ts": [25,13],
++  "lib-open-rows.spec.ts": [20,14.1],
+   "lib-outside.spec.ts": [3,0],
+-  "lib-own-columns.spec.ts": [17,11.6],
+-  "lib-pads.spec.ts": [63,146.9,[2.1,2.3,8,21,40.4,23.3,25.3,24.4]],
+-  "lib-page-head.spec.ts": [16,12.5],
+-  "lib-page-strip.spec.ts": [20,14.5],
+-  "lib-pagination.spec.ts": [14,9.4],
+-  "lib-parts.spec.ts": [146,35.9],
+-  "lib-person.spec.ts": [10,4.7],
+-  "lib-pick-in-levels.spec.ts": [34,16.4],
+-  "lib-pick-rows.spec.ts": [20,13.6],
+-  "lib-picked-card.spec.ts": [20,10],
+-  "lib-picture-row.spec.ts": [23,41.9],
+-  "lib-pictures.spec.ts": [15,7.6],
+-  "lib-plan.spec.ts": [44,22.2],
+-  "lib-product-menu.spec.ts": [14,6.5],
+-  "lib-qr-code.spec.ts": [15,15.6],
+-  "lib-radar.spec.ts": [43,83.3,[1.8,2.1,2.7,5.2,2.2,6.8,48.8,13.7]],
+-  "lib-range-slider.spec.ts": [17,9.2],
+-  "lib-reading.spec.ts": [18,129.8,[7.2,12.7,13.1,13.6,26.5,25.8,26.1,4.9]],
+-  "lib-reset.spec.ts": [10,5.6],
+-  "lib-right-click.spec.ts": [20,12.4],
+-  "lib-several-notes.spec.ts": [22,10.4],
+-  "lib-shop.spec.ts": [23,49.2],
+-  "lib-side-nav.spec.ts": [21,17.2],
+-  "lib-side-panel.spec.ts": [19,13.6],
+-  "lib-signature.spec.ts": [12,9.4],
+-  "lib-small-question.spec.ts": [23,17.1],
+-  "lib-sphere-arcs.spec.ts": [23,45.6],
+-  "lib-sphere-swap.spec.ts": [25,77.9,[7.6,9.3,9.3,6.2,12.3,22.7,8.9,1.5]],
+-  "lib-sphere.spec.ts": [42,223.5,[9.4,9.1,1.7,19.4,8.4,41.4,54.1,79.9]],
+-  "lib-split-button.spec.ts": [9,4.1],
+-  "lib-stage.spec.ts": [16,16.5],
+-  "lib-stars.spec.ts": [11,4.4],
++  "lib-own-columns.spec.ts": [17,13.3],
++  "lib-own-markup.spec.ts": [18,15.9],
++  "lib-pads.spec.ts": [63,155.4,[2.4,2.6,8.1,22.2,42.6,25.8,26,25.7]],
++  "lib-page-head.spec.ts": [16,14.4],
++  "lib-page-strip.spec.ts": [20,16],
++  "lib-pagination.spec.ts": [14,10.3],
++  "lib-parts.spec.ts": [146,40.2],
++  "lib-person.spec.ts": [10,5.4],
++  "lib-pick-in-levels.spec.ts": [34,19.2],
++  "lib-pick-rows.spec.ts": [20,15.8],
++  "lib-picked-card.spec.ts": [20,10.3],
++  "lib-picture-row.spec.ts": [23,42.8],
++  "lib-pictures.spec.ts": [15,8.4],
++  "lib-plan.spec.ts": [44,25.5],
++  "lib-product-menu.spec.ts": [14,7.7],
++  "lib-qr-code.spec.ts": [15,18.3],
++  "lib-radar.spec.ts": [43,87.5,[3.1,1.2,2.9,5.3,2.3,6.8,52.5,13.4]],
++  "lib-range-slider.spec.ts": [17,11.6],
++  "lib-reading.spec.ts": [18,144.1,[7.7,13.2,13.5,15.2,30.2,29,29.5,5.8]],
++  "lib-reset.spec.ts": [10,6.7],
++  "lib-right-click.spec.ts": [20,13.9],
++  "lib-several-notes.spec.ts": [22,12.3],
++  "lib-shop.spec.ts": [23,54.3],
++  "lib-side-nav.spec.ts": [21,19.7],
++  "lib-side-panel.spec.ts": [19,16.3],
++  "lib-signature.spec.ts": [12,10.9],
++  "lib-small-question.spec.ts": [23,19.4],
++  "lib-sphere-arcs.spec.ts": [23,45.8],
++  "lib-sphere-swap.spec.ts": [25,78.2,[7.8,9.4,9.6,6.4,12.1,23,8.5,1.4]],
++  "lib-sphere.spec.ts": [42,227.1,[9.4,9.3,1.9,19.6,8.5,42.2,55,81.1]],
++  "lib-split-button.spec.ts": [9,4.7],
++  "lib-stage.spec.ts": [16,16.6],
++  "lib-stars.spec.ts": [11,4.9],
+   "lib-state.spec.ts": [4,1.5],
+   "lib-steady.spec.ts": [2,0],
+-  "lib-steps.spec.ts": [80,214.4,[2,5.8,62.9,20.2,23,26.1,33.9,40.4]],
+-  "lib-switch-field.spec.ts": [10,3.7],
+-  "lib-table-bar.spec.ts": [16,10.3],
+-  "lib-table-in-levels.spec.ts": [23,9.6],
+-  "lib-tag-field.spec.ts": [24,13.2],
++  "lib-steps.spec.ts": [80,216.4,[2.1,6.1,64.6,20.1,23,26.1,33.9,40.6]],
++  "lib-switch-field.spec.ts": [10,3.9],
++  "lib-table-bar.spec.ts": [16,10.8],
++  "lib-table-in-levels.spec.ts": [23,9.9],
++  "lib-tag-field.spec.ts": [24,13.9],
+   "lib-tag.spec.ts": [6,2.2],
+-  "lib-tasks.spec.ts": [23,5.9],
+-  "lib-text-editor.spec.ts": [32,17.6],
+-  "lib-theme-movement.spec.ts": [7,13.6],
+-  "lib-thread.spec.ts": [23,38.3],
+-  "lib-time-field.spec.ts": [34,15.1],
+-  "lib-toolbar.spec.ts": [21,10.1],
+-  "lib-top-bar.spec.ts": [13,9],
+-  "lib-tour.spec.ts": [23,26.5],
+-  "lib-trail.spec.ts": [19,6.4],
+-  "lib-tree.spec.ts": [17,12.8],
+-  "lib-two-lists.spec.ts": [21,9.9],
+-  "lib-two-panes.spec.ts": [24,15.1],
+-  "lib-undo.spec.ts": [17,10.5],
+-  "lib-upload.spec.ts": [42,22.7],
+-  "lib-used-space.spec.ts": [13,6.6],
+-  "lib-waiting.spec.ts": [16,12.3],
+-  "lib-work-table.spec.ts": [16,14.4],
+-  "lib-worksteps.spec.ts": [10,1.8],
+-  "lib-world2.spec.ts": [9,105.5,[10,4.3,4.3,15.5,30,28.2,9.8,3.3]],
+-  "lib.spec.ts": [10,2.4],
+-  "swap-layout.spec.ts": [43,361.8,[46.8,42.2,58.3,72.5,70.3,39.8,15.6,16.4]],
+-  "swap.spec.ts": [20,177.2,[0.9,38.1,4.5,36.7,32.8,4,3.3,57]]
++  "lib-tasks.spec.ts": [23,6.1],
++  "lib-text-editor.spec.ts": [32,18.9],
++  "lib-theme-movement.spec.ts": [7,14.1],
++  "lib-thread.spec.ts": [23,39.4],
++  "lib-time-field.spec.ts": [34,15.3],
++  "lib-toolbar.spec.ts": [21,10.7],
++  "lib-top-bar.spec.ts": [13,9.5],
++  "lib-tour.spec.ts": [23,27.9],
++  "lib-trail.spec.ts": [19,6.5],
++  "lib-tree.spec.ts": [17,13.2],
++  "lib-two-lists.spec.ts": [21,10.4],
++  "lib-two-panes.spec.ts": [24,15.5],
++  "lib-undo.spec.ts": [17,11.2],
++  "lib-upload.spec.ts": [42,23.2],
++  "lib-used-space.spec.ts": [13,6.8],
++  "lib-waiting.spec.ts": [16,12.7],
++  "lib-work-table.spec.ts": [16,14.6],
++  "lib-worksteps.spec.ts": [10,1.9],
++  "lib-world2.spec.ts": [9,107.1,[10.4,4.4,4.3,15.8,30.4,28.6,9.9,3.3]],
++  "lib.spec.ts": [10,2.5],
++  "swap-layout.spec.ts": [43,366.5,[48.8,42.9,56.4,75.3,70.8,34.8,21.2,16.3]],
++  "swap.spec.ts": [20,178.5,[0.9,38.8,4.5,37.7,29.1,4.2,3.5,59.7]]
+ }
+diff --git a/ui/touched.test.mjs b/ui/touched.test.mjs
+index 6c0c4867..d977798c 100644
+--- a/ui/touched.test.mjs
++++ b/ui/touched.test.mjs
+@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
+ import { TOGETHER, choose, components, entries, guideRuns, leftOut, namesIn, pageRuns, runs, staysIn, users } from './touched.mjs';
+ import { each, takes, undrawn } from './each.mjs';
+ import { byFile, counted, middle, slices, tests, weights } from './times.mjs';
+-import { APART, contract, pieces } from './front-check.mjs';
++import { APART, contract } from './front-check.mjs';
+ 
+ const LIB = fileURLToPath(new URL('lib/', import.meta.url)), M = (...paths) => choose(paths.map(p => ['M', p])), all = components();
+ 
+@@ -17,7 +17,7 @@ test('what is shared, new, gone, renamed or unknown starts all', () => {
+   for (const path of [
+     'ui/lib/draw/button.css', 'ui/lib/draw/names.css', 'ui/lib/core.js', 'ui/lib/hang.js', 'ui/lib/hang.css', 'ui/lib/lib.css', 'ui/lib/calendar.js', 'ui/lib/groups.json', 'ui/lib/undrawn.json', // shared in the library
+     'ui/tokens/standard.tokens.json', 'ui/fronts/esc/design/tokens.json', 'ui/fronts/esc/theme.css', 'ui/fronts/rcl/components.css', 'ui/concepts/tube/front.js', 'ui/fronts/esc/app.toml', 'tokens/build.mjs', // a token, a look
+-    'ui/front-check.mjs', 'ui/front-check-page.js', 'ui/front-known.json', 'ui/touched.mjs', 'ui/times.mjs', 'ui/playwright.config.ts', 'ui/guide-check.mjs', // the check
++    'ui/front-check.mjs', 'ui/front-check-page.js', 'ui/front-known.json', 'ui/touched.mjs', 'ui/times.mjs', 'ui/playwright.config.ts', 'ui/planted.config.ts', 'ui/tests/planted.spec.ts', 'gate/test_looks.py', 'ui/guide-check.mjs', // the check
+     'ui/tests/desk-page.ts', 'ui/tests/drawn.ts', 'ui/tests/front-check/side-by-side.ts', 'ui/tests/front-check/tidy/components.css', 'ui/tests/front-check.spec.ts', 'ui/tests/swap-judge.ts', 'ui/tests/times.json', // the tests
+     'ui/gallery/board.js', 'ui/gallery/board.json', 'ui/take.py', 'package.json', 'package-lock.json', '.github/workflows/ci.yml', 'docs/plans/ar-18/faults-42.mjs', 'docs/plans/lib-r/parts.html', 'docs/plans/i7/world.html', 'docs/plans/i9/handbook.html',
+     'ui/lib/parts/nobody-knows.html', 'ui/nobody-knows.txt', 'nobody-knows',
+@@ -236,27 +236,27 @@ test('the parts of the board are cut by their time, and a file that nobody measu
+   assert.deepEqual(byFile(tests(log)), { 'b.spec.ts': [1, .5], 'lib-a.spec.ts': [2, 1.5] });
+ });
+ 
+-test('the planted faults stand in two jobs: one half of those of the desktop parts in ui, the other half and all others in design', () => {
++test('the planted faults stand in two jobs: one half of those of the desktop parts in ui, the other half and all others in units (ui drift release)', () => {
+   const calls = ['ui/tests', 'verify/tests'].flatMap(dir => readdirSync(new URL(`../${dir}`, import.meta.url)).filter(f => f.endsWith('.spec.ts')).flatMap(f => [...readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8').matchAll(/^(?:plantDesk\(\d\)|sideBySide\((?:PLANTED, name => `planted: \$\{name\}`, async|Object\.values\(EACH\)))/gm)].map(m => `${dir}/${f} ${m[0].slice(0, 24)}`)));
+-  assert.deepEqual(calls.sort(), ['ui/tests/front-check.spec.ts plantDesk(0)', 'verify/tests/front-check.spec.ts plantDesk(1)', 'verify/tests/front-check.spec.ts sideBySide(Object.values', 'verify/tests/front-check.spec.ts sideBySide(PLANTED, name']);
++  assert.deepEqual(calls.sort(), ['ui/tests/front-check.spec.ts plantDesk(0)', 'ui/tests/planted.spec.ts plantDesk(1)', 'ui/tests/planted.spec.ts sideBySide(Object.values', 'ui/tests/planted.spec.ts sideBySide(PLANTED, name']);
+   assert.match(readFileSync(new URL('tests/front-check/desk.ts', import.meta.url), 'utf8'), /DESK\.filter\(\(_, i\) => i % 2 === n\)/);
+-  assert.match(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'), /cd verify && npx playwright test\n/);
++  // the job runs each test_*.py of ui/, that one starts the config, and the config has this file and no other
++  const jobs = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
++  assert.match(jobs, /folders: \[[^\]]*[,[] ?ui drift release[,\]]/); assert.match(jobs, /discover -s "\$dir" -p 'test_\*\.py'/);
++  assert.match(readFileSync(new URL('test_planted.py', import.meta.url), 'utf8'), /\["npx", "playwright", "test", "-c", "planted\.config\.ts"\]/);
++  assert.ok(readFileSync(new URL('planted.config.ts', import.meta.url), 'utf8').includes('testMatch: /\\/planted\\.spec\\.ts$/'));
+ });
+-test('each look has its check in the job front or in units (design), and a pull request asks for the parts that it reaches', () => {
++test('each look has its check in the job front or in units (gate ...), and a pull request asks for the parts that it reaches', () => {
+   const looks = ['fronts', 'concepts'].flatMap(f => readdirSync(new URL(f, import.meta.url)).map(n => fileURLToPath(new URL(`${f}/${n}`, import.meta.url)))), apart = APART.looks();
+   assert.ok(apart.length && apart.length < looks.length && apart.every(f => looks.includes(f)));
+-  // front takes what is not in this list, and --apart what is in it; the pieces of a look are all of its parts, each one time
++  // front takes what is not in this list, and --apart what is in it
+   const tool = readFileSync(new URL('front-check.mjs', import.meta.url), 'utf8'), jobs = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+-  assert.match(tool, /=> APART\.looks\(\)\.filter\(f => basename\(f\) in APART\.front === is\)\)[^]*reached\(whole, [^\n]*beside: cutUp[^]*pieces\(look\)\.filter\(\(_, n\) => n !== APART\.front\[basename\(look\)\]\)\.flat\(\)/);
+-  // the job runs each test_*.py of design/, and this one starts --apart
++  assert.match(tool, /apart \? await reached\(APART\.looks\(\), /);
++  assert.match(tool, /folders\.filter\(f => !APART\.looks\(\)\.some\(l => realpathSync\(l\) === realpathSync\(f\)\)\)/);
++  // the job runs each test_*.py of gate/, and this one starts --apart
++  assert.equal(APART.test, fileURLToPath(new URL('../gate/test_looks.py', import.meta.url)));
+   assert.match(readFileSync(APART.test, 'utf8'), /\["node", "ui\/front-check\.mjs", "--apart", "--known", "ui\/front-known\.json"\]/);
+-  assert.match(jobs, /folders: \[[^\]]*, design,/); assert.match(jobs, /discover -s "\$dir" -p 'test_\*\.py'/);
+-  // the piece that front takes is there, and front takes it from the same place
+-  for (const [name, n] of Object.entries(APART.front)) assert.ok(pieces(apart.find(l => l.endsWith(`/${name}`)))[n]?.length, name);
+-  assert.match(tool, /piece: pieces\(look\)\[APART\.front\[basename\(look\)\]\]/);
+-  const every = [...contract().parts, 'text-field', 'typed-fields', 'fixed-fields', 'form-buttons'].sort();
+-  for (const look of apart) assert.deepEqual(pieces(look).flat().sort(), every, look);
+-  assert.ok(Math.max(...apart.map(look => pieces(look).length)) > 1);
++  assert.match(jobs, /folders: \[gate /); assert.match(jobs, /discover -s "\$dir" -p 'test_\*\.py'/);
+   assert.match(jobs, /playwright test swap board lib /, 'the jobs board run the files that begin with lib');
+   // each component is a part that the front check knows, or an instrument, whose own tests are in lib-<name>.spec.ts
+   const parts = contract().parts;
+diff --git a/verify/playwright.config.ts b/verify/playwright.config.ts
+index 61dc9393..b98f86bb 100644
+--- a/verify/playwright.config.ts
++++ b/verify/playwright.config.ts
+@@ -1,8 +1,5 @@
+-// The pack's own tests: the fixtures (tests/fixtures.spec.ts) and the report of a whole run (tests/report.spec.ts); and planted faults for the front check of ui/ (tests/front-check.spec.ts).
++// The pack's own tests: the fixtures (tests/fixtures.spec.ts) and the report of a whole run (tests/report.spec.ts).
+ import { defineConfig } from '@playwright/test';
+-import { answer } from '../ui/touched.mjs';
+-
+-answer(); // what a pull request reaches, asked one time: the workers get it from here
+ 
+ const exe = process.env.VERIFY_CHROMIUM;
+ export default defineConfig({

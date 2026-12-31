@@ -84,7 +84,6 @@ class Board:
     undrawn: dict = field(default_factory=dict)  # look -> what it does not draw yet (ui/lib/undrawn.json)
     form: dict = field(default_factory=dict)    # tile of the group "Form" -> { bare, word, part }: the library's fields and buttons as an app has them, and the parts of a form (part: it has a contract)
     scripts: list = field(default_factory=list)  # whose scripts the page has, when these are more than it shows (fewer())
-    wide: set = None  # the small tiles that have a whole row of a phone, when a board with more tiles says it (fewer()); else alone() does
 
 
 # ---- reading ---------------------------------------------------------------------------------------------------------------------------
@@ -241,11 +240,10 @@ def based(front: Path, names=None) -> tuple[dict, str]:
     ui = front.parents[1] if (front.parents[1] / "lib" / "draw").exists() else UI
     read = lambda name: (ui.parent / name).read_text("utf-8")      # an absolute name stays what it is: a look can stand outside
     there = board_base.based([f"{board_base.DRAW}/{f.name}" for f in (ui / "lib" / "draw").glob("*.css")])
-    own = {f"{board_base.PATH}/{folder}/{f.name}" for folder in ("parts", "instruments") for f in (ui / "lib" / folder).glob("*.html")}
-    bare = {p: read(board_base.bare_of(p, own)) for p in there}
+    bare = {p: (ui / "lib" / "parts" / f"{p}.html").read_text("utf-8") for p in there}
     # the tiles of a form are parts too, in the states that an app has them in
     bare |= {n: html for n, html in tiles_of(ui).items() if {*re.findall(r'data-part="([\w-]+)"', html)} <= {*there}}
-    parts = [p for p in bare if not any((front / folder / f"{p}.html").exists() for folder in ("markup", "instruments")) and (names is None or p in names)]
+    parts = [p for p in bare if not (front / "markup" / f"{p}.html").exists() and (names is None or p in names)]
     if not parts:
         return {}, ""
     nested = [p for p in there if any(f'data-part="{p}"' in bare[q] for q in parts)]
@@ -254,18 +252,6 @@ def based(front: Path, names=None) -> tuple[dict, str]:
     css = "".join(f"/*part:{' '.join(serves(p, draw(p)))}*/{board_base.weighed(draw(p), page=False)}" for p in ["names", *board_base.drawings(used)])
     css += "/*part:*/" + board_base.weighed(read(f"{front.resolve()}/theme.css"), theme=True, page=False) + board_base.weighed(board_each.places(ui if (ui / "gallery" / "board_places.css").exists() else UI), page=False)
     return {p: board_base.stamp(p, bare[p]) for p in parts}, keyed(css)
-
-
-def drawn_by(front: Path, names: list) -> tuple[dict, str]:
-    """({part: its markup in this look}, the CSS of the base for them): drawn by hand, or by the base. For a page that has no board. The CSS of what is drawn by hand is in the sheets of the look."""
-    new, css = based(front, names)
-    by_hand = lambda n: next(f for folder in ("markup", "instruments") if (f := front / folder / f"{n}.html").exists())
-    return {n: new[n] if n in new else re.sub(r"\s*\n\s*", "", by_hand(n).read_text("utf-8")) for n in names}, small(css)
-
-
-def in_cell(part: str, html: str) -> str:
-    """The dressed markup as it stands on a page with no board: what the base draws needs the cell round it, for its rules begin there."""
-    return f'<div data-cell="{part}" style="display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%">{html}</div>' if "data-place=" in html else html
 
 
 def tiles_of(ui: Path) -> dict:
@@ -293,7 +279,7 @@ def read_look(front: Path, parts: list, check: bool = True, played: list = (), f
     if (book := front / "instruments" / f"{BOOK}.css").exists() and any(played):  # a drawing can need a face of its own; it is of the document, as the others
         faces.append(for_document(book.read_text("utf-8"))[0])
     # a look that draws no tile of the group "Form" has no group; one that draws a tile draws all
-    tiles = form if (front / "theme.css").exists() or any((front / "markup" / f"{n}.html").exists() for n in form) else []
+    tiles = form if any((front / "markup" / f"{n}.html").exists() for n in form) else []
     new, base = based(front, [*parts, *tiles, *desk])
     markup = {p: re.sub(r"\s*\n\s*", "", (front / "markup" / f"{p}.html").read_text("utf-8")) for p in [*parts, *tiles, *(n for n in desk if (front / "markup" / f"{n}.html").exists())] if p not in new}
     markup |= new
@@ -343,12 +329,11 @@ def read(ui: Path = UI, check: bool = True) -> Board:
 
 def fewer(board: Board, desk: list) -> Board:
     """The same board with the tiles of these parts of a desktop app and no other of them. All the CSS and all the scripts stay, so what one part does to the page or to another part is still there.
-    And each tile is as wide as there: two small ones that a tile left out stood between do not share a row of a phone, or a test here would look at a tile that the board does not have.
     The tests of the board itself open it: a tile costs time in each of them, and none of them looks at it (ui/tests/looks.ts)."""
     if lost := set(desk) - {n for n, f in board.form.items() if f["desk"]}:
         raise SystemExit(f"no such tile: {', '.join(sorted(lost))}")
     keep = lambda n: n not in board.form or not board.form[n]["desk"] or n in desk
-    return replace(board, scripts=[*board.bare, *board.form], wide=alone(board), form={n: f for n, f in board.form.items() if keep(n)}, looks={n: replace(k, markup={p: html for p, html in k.markup.items() if keep(p)}) for n, k in board.looks.items()})
+    return replace(board, scripts=[*board.bare, *board.form], form={n: f for n, f in board.form.items() if keep(n)}, looks={n: replace(k, markup={p: html for p, html in k.markup.items() if keep(p)}) for n, k in board.looks.items()})
 
 
 def records(board: Board) -> dict:
@@ -421,22 +406,6 @@ def standing(board: Board) -> list:
     return [(g, name, tiles, played) for g, name in names.items() if (tiles := some(g, [*board.bare, *board.form])) or some(g, board.played) for played in [some(g, board.played)]]
 
 
-def alone(board: Board) -> set:
-    """On a phone a small tile is half of a row: the last one of an odd number in a row has the whole of it."""
-    if board.wide is not None:
-        return board.wide
-    wide = set()
-    for _, _, tiles, _ in standing(board):
-        run = []
-        for n in [*tiles, None]:
-            if n in board.bare:
-                run.append(n)
-            else:
-                wide |= {run[-1]} if len(run) % 2 else set()
-                run = []
-    return wide
-
-
 def jumps(board: Board, play: bool = True) -> str:
     """A way to each group of the page. play as in groups()."""
     return '<nav id="jumps" aria-label="Groups">' + "".join(f'<a href="#group-{g}"{"" if tiles else " data-board-play"}>{escape(name)}</a>' for g, name, tiles, _ in standing(board) if tiles or play) + "</nav>"
@@ -450,11 +419,19 @@ def sound() -> str:
 def groups(board: Board, look: Look, styles: str, tag: str = "main", play: bool = True) -> str:
     """All parts of the board, a section for each group: its tiles, dressed as in grid(), and then the parts that board_instruments.js puts in (.played). One shadow root holds the sections; the names stand in the page.
     play=False: a page with no script for those parts. A group with nothing else is not there then."""
-    out, names, wide = "", "", alone(board)
+    out, names = "", ""
     for g, name, tiles, played in standing(board):
         played = played if play else []
         if not tiles and not played:
             continue
+        # on a phone a small tile is half of a row: the last one of an odd number in a row has the whole of it
+        wide, run = set(), []
+        for n in [*tiles, None]:
+            if n in board.bare:
+                run.append(n)
+            else:
+                wide |= {run[-1]} if len(run) % 2 else set()
+                run = []
         # the tile of a part that some look does not draw yet stays, and says so: the words stand in the page, as the names do
         hide, waits = ' style="display:none"', lambda n: n in board.form and board.form[n]["desk"]
         note = lambda n: f'<div data-board-undrawn{hide if n in look.markup else ""}><slot name="undrawn-{n}"></slot></div>' if waits(n) else ""

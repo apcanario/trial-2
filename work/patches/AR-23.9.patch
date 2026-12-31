@@ -1,0 +1,492 @@
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/doors.js b/template/files/{% if kind == 'app' %}.{% endif %}/lib/doors.js
+index c97d20ed..b3971ee7 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/doors.js	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/doors.js	
+@@ -52,7 +52,7 @@ function draw(el, root, to) {
+ /** Under each other the one that closes can stand over the one that opens, and pulls its name up and out of the window. When the slide is over the name is brought back; one that is in view stays where it is. */
+ function keep(el, name) {
+   if (!el.hasAttribute('data-under')) return;
+-  const slides = doorsOf(el).flatMap(door => door.getAnimations()), over = new AbortController(), left = new AbortController();
++  const slides = doorsOf(el).flatMap(door => [door, child(door, 'body')]).flatMap(one => one?.getAnimations() ?? []), over = new AbortController(), left = new AbortController();
+   // a person who goes on in the meantime is not pulled back
+   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, () => left.abort(), { capture: true, passive: true, signal: over.signal });
+   Promise.allSettled(slides.map(one => one.finished)).then(() => { over.abort(); if (!left.signal.aborted && name.isConnected && name.getAttribute('aria-expanded') === 'true') name.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+diff --git a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja
+index e0a27e21..bac392ee 100644
+--- a/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
++++ b/template/files/{% if kind == 'app' %}.{% endif %}/lib/lock.json.jinja	
+@@ -29,7 +29,7 @@
+     "date.js": "6d39f5041fcadc28de2b533279c3350967e3c05cf9bc984d51a4805400dbe394",
+     "dialog.js": "47c4f2a456eebdb6d9f1084eb4aa1cd729f36876fc6c0fc4e90cbd3f72333c94",
+     "disclosure.js": "9e86937776ddcfe824cc9b8428604fc881042eb229f500604af9e5c04d5619e1",
+-    "doors.js": "fdbfee4535081d37f6ea69c8231da8026cd0ec83fd0691b08a2a58b3b0260b40",
++    "doors.js": "3c57ca9a6dd1b919d27b34291795f44b472a3afdf8c45508d18083dfdb3a5ac9",
+     "drawer.js": "fabfd72979298d4373e9011395a70002c15b6d563f84e99f502c323fa885614d",
+     "edit-in-place.js": "79bfc6d8618ecbd75c0675fc9197069569a4e4370d7076aa13e6d53f3ea5411c",
+     "edit-list.js": "668b397a1e5c4514e9660a492b709190bafa6939add4b3552c993ebfd6612d9d",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja
+index f3735175..a4ceca02 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/lock.json.jinja	
+@@ -9,7 +9,7 @@
+     "fonts/instrument-serif-latin-400-normal.woff2": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
+     "fonts/inter-latin-400-normal.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+     "fonts/inter-latin-500-normal.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+-    "look.css": "071641e2de79aed893ab016e80b24472820d3e1593dc48c4095d06690273ad37",
++    "look.css": "b5eb8f8f8d746dba91ad4e5279b25c02ac6abbe3fcfc40ccceb2b698616eba3d",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "46d49067c99e15e4b47c178d9ad1c5cd439627bae47709599021d18a5dd2f706",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css
+index da245e2d..d49471a9 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'esc' %}look{% endif %}/look.css	
+@@ -1326,7 +1326,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="compare"] [data-sign="left"]):where(:not([class]))::before { rotate: 180deg; }
+ :root:root :where([data-part="compare"] [data-sign="up"]):where(:not([class]))::before { rotate: -90deg; }
+ :root:root :where([data-part="compare"] [data-sign="down"]):where(:not([class]))::before { rotate: 90deg; }
+-:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease); }
++:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: var(--compare-glide, scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease)); }
+ @media (prefers-reduced-motion: reduce) {
+ :root:root :where([data-part="compare"] > [data-el="stage"] :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: none !important; }
+ }
+@@ -1516,7 +1516,7 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="dialog"] > [data-el="head"] > [data-el="close"]):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ }
+ :root:root :where([data-part="doors"]):where(:not([class])) { --slide: min(var(--a-fast) * 2, 400ms) var(--a-ease); --pad: calc((16 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); overflow: clip; background: var(--a-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+-:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: flex-grow var(--slide), grid-template-rows var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: var(--doors-slide, flex-grow var(--slide), grid-template-rows var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"]):where(:not([class])) { background: var(--a-over); color: var(--a-ink); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]):where(:not([class])) { gap: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); padding: calc(6 * var(--a-unit)) var(--pad); border: 0; border-radius: 0; background: var(--a-over); box-shadow: none; color: inherit; font: var(--a-weight-head) var(--a-size-title)/1.2 var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); -webkit-tap-highlight-color: transparent; }
+@@ -1530,7 +1530,7 @@ svg { display: block; pointer-events: none; }
+ }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:active):where(:not([class])) { --tint: none; background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: -4px; }
+-:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: visibility var(--slide), padding var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: var(--doors-slide, visibility var(--slide), padding var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child):where(:not([class])) { margin-top: 0; }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child):where(:not([class])) { margin-bottom: 0; }
+ :root:root :where([data-part="doors"][data-under] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { inset: 0 0 auto; width: auto; height: var(--a-hair); }
+@@ -1714,6 +1714,11 @@ svg { display: block; pointer-events: none; }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:active):where(:not([class])) { background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class])) { outline: none; }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class]))::after { outline: 2px solid var(--a-focus); outline-offset: 3px; border-radius: min(var(--a-corner), 14px); }
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: var(--preview-come, none); }
++:root:root :where([data-part="file-preview"][data-is]:not([data-is="picture"]) [data-el="picture"]):where(:not([class])) { opacity: var(--preview-from-ink, 1); scale: var(--preview-from-size, none); }
++@media (prefers-reduced-motion: reduce) {
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: none; }
++}
+ @media (forced-colors: active) {
+ :root:root :where([data-part="file-preview"] [data-el="view"]):where(:not([class])) { border: 1px solid; }
+ :root:root :where([data-part="file-preview"] [data-el="broken"]):where(:not([class]))::before { forced-color-adjust: none; }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja
+index 65719f4a..e804ce44 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/lock.json.jinja	
+@@ -6,7 +6,7 @@
+     "LICENSE-icons.txt": "d22f45466f66b910c5c99d78e63974d9f16556b5c2bf93916bb0d0dd7a6fd42d",
+     "fonts/OFL-DMSans.txt": "6fbd040a29c2037a765dfb9f2561e9965b5c95c6dcb5dce516089d63d5f17af7",
+     "fonts/dm-sans-latin-wght.woff2": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+-    "look.css": "238a3c40173c03e80430b81700c82d1ce8ceebbd2a51378b98a9fae049b33ae7",
++    "look.css": "457a6fbf5d7b33579e9abb72fb310abaefe6252f69aa5fcdeab74fadcf69bb78",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "76745c88deaaa95968bec1433d62d03b938d806aaf9d6de52aba3a5295c3f76f",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css
+index b6acfe0a..50d6803d 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'grv' %}look{% endif %}/look.css	
+@@ -1194,7 +1194,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="compare"] [data-sign="left"]):where(:not([class]))::before { rotate: 180deg; }
+ :root:root :where([data-part="compare"] [data-sign="up"]):where(:not([class]))::before { rotate: -90deg; }
+ :root:root :where([data-part="compare"] [data-sign="down"]):where(:not([class]))::before { rotate: 90deg; }
+-:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease); }
++:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: var(--compare-glide, scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease)); }
+ @media (prefers-reduced-motion: reduce) {
+ :root:root :where([data-part="compare"] > [data-el="stage"] :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: none !important; }
+ }
+@@ -1384,7 +1384,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="dialog"] > [data-el="head"] > [data-el="close"]):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ }
+ :root:root :where([data-part="doors"]):where(:not([class])) { --slide: min(var(--a-fast) * 2, 400ms) var(--a-ease); --pad: calc((16 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); overflow: clip; background: var(--a-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+-:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: flex-grow var(--slide), grid-template-rows var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: var(--doors-slide, flex-grow var(--slide), grid-template-rows var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"]):where(:not([class])) { background: var(--a-over); color: var(--a-ink); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]):where(:not([class])) { gap: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); padding: calc(6 * var(--a-unit)) var(--pad); border: 0; border-radius: 0; background: var(--a-over); box-shadow: none; color: inherit; font: var(--a-weight-head) var(--a-size-title)/1.2 var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); -webkit-tap-highlight-color: transparent; }
+@@ -1398,7 +1398,7 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:active):where(:not([class])) { --tint: none; background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: -4px; }
+-:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: visibility var(--slide), padding var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: var(--doors-slide, visibility var(--slide), padding var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child):where(:not([class])) { margin-top: 0; }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child):where(:not([class])) { margin-bottom: 0; }
+ :root:root :where([data-part="doors"][data-under] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { inset: 0 0 auto; width: auto; height: var(--a-hair); }
+@@ -1582,6 +1582,11 @@ button, summary { font: inherit; text-transform: inherit; color: inherit; border
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:active):where(:not([class])) { background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class])) { outline: none; }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class]))::after { outline: 2px solid var(--a-focus); outline-offset: 3px; border-radius: min(var(--a-corner), 14px); }
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: var(--preview-come, none); }
++:root:root :where([data-part="file-preview"][data-is]:not([data-is="picture"]) [data-el="picture"]):where(:not([class])) { opacity: var(--preview-from-ink, 1); scale: var(--preview-from-size, none); }
++@media (prefers-reduced-motion: reduce) {
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: none; }
++}
+ @media (forced-colors: active) {
+ :root:root :where([data-part="file-preview"] [data-el="view"]):where(:not([class])) { border: 1px solid; }
+ :root:root :where([data-part="file-preview"] [data-el="broken"]):where(:not([class]))::before { forced-color-adjust: none; }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja
+index cb5e04e9..147c3e71 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/lock.json.jinja	
+@@ -8,7 +8,7 @@
+     "fonts/archivo-latin-wdth-normal.woff2": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e",
+     "fonts/space-mono-latin-400-normal.woff2": "fb4a81a2d0a893e5c38c394a7e716a1cef0b24610a0af49c96f6d529bd66bf2b",
+     "fonts/space-mono-latin-700-normal.woff2": "2d46bd159b53f55c41167a4f1540a074649464194fd1e416f5b4694a6c0f282c",
+-    "look.css": "6f525986929d53d8745bf611f73c16396adfd0792ccf2a5ca3b3724bec8482ee",
++    "look.css": "e922f7193ebd72ecc940a3c4e2a4ab638562a7ed2f75bfabf0140d62109cfb9b",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "1787ef2593383f266947a17a8aafb51afafb05c298cd18939dc7a3337e41ba97",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css
+index 8ea3d181..8cb4ba5c 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'portfolio' %}look{% endif %}/look.css	
+@@ -1244,7 +1244,7 @@ button.picture[aria-busy="true"] { background: var(--hatch); }
+ :root:root :where([data-part="compare"] [data-sign="left"]):where(:not([class]))::before { rotate: 180deg; }
+ :root:root :where([data-part="compare"] [data-sign="up"]):where(:not([class]))::before { rotate: -90deg; }
+ :root:root :where([data-part="compare"] [data-sign="down"]):where(:not([class]))::before { rotate: 90deg; }
+-:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease); }
++:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: var(--compare-glide, scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease)); }
+ @media (prefers-reduced-motion: reduce) {
+ :root:root :where([data-part="compare"] > [data-el="stage"] :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: none !important; }
+ }
+@@ -1434,7 +1434,7 @@ button.picture[aria-busy="true"] { background: var(--hatch); }
+ :root:root :where([data-part="dialog"] > [data-el="head"] > [data-el="close"]):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ }
+ :root:root :where([data-part="doors"]):where(:not([class])) { --slide: min(var(--a-fast) * 2, 400ms) var(--a-ease); --pad: calc((16 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); overflow: clip; background: var(--a-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+-:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: flex-grow var(--slide), grid-template-rows var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: var(--doors-slide, flex-grow var(--slide), grid-template-rows var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"]):where(:not([class])) { background: var(--a-over); color: var(--a-ink); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]):where(:not([class])) { gap: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); padding: calc(6 * var(--a-unit)) var(--pad); border: 0; border-radius: 0; background: var(--a-over); box-shadow: none; color: inherit; font: var(--a-weight-head) var(--a-size-title)/1.2 var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); -webkit-tap-highlight-color: transparent; }
+@@ -1448,7 +1448,7 @@ button.picture[aria-busy="true"] { background: var(--hatch); }
+ }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:active):where(:not([class])) { --tint: none; background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: -4px; }
+-:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: visibility var(--slide), padding var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: var(--doors-slide, visibility var(--slide), padding var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child):where(:not([class])) { margin-top: 0; }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child):where(:not([class])) { margin-bottom: 0; }
+ :root:root :where([data-part="doors"][data-under] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { inset: 0 0 auto; width: auto; height: var(--a-hair); }
+@@ -1632,6 +1632,11 @@ button.picture[aria-busy="true"] { background: var(--hatch); }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:active):where(:not([class])) { background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class])) { outline: none; }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class]))::after { outline: 2px solid var(--a-focus); outline-offset: 3px; border-radius: min(var(--a-corner), 14px); }
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: var(--preview-come, none); }
++:root:root :where([data-part="file-preview"][data-is]:not([data-is="picture"]) [data-el="picture"]):where(:not([class])) { opacity: var(--preview-from-ink, 1); scale: var(--preview-from-size, none); }
++@media (prefers-reduced-motion: reduce) {
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: none; }
++}
+ @media (forced-colors: active) {
+ :root:root :where([data-part="file-preview"] [data-el="view"]):where(:not([class])) { border: 1px solid; }
+ :root:root :where([data-part="file-preview"] [data-el="broken"]):where(:not([class]))::before { forced-color-adjust: none; }
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja
+index 2c8cddda..cfe125df 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/lock.json.jinja	
+@@ -9,7 +9,7 @@
+     "fonts/archivo-latin-300-normal.woff2": "24a97635cc1273e7d30d536178c041f424c8f6684aea6ab25b1e2b6506e25776",
+     "fonts/archivo-latin-400-normal.woff2": "07f9160163da2ec0f6376ef9d27a2bb8163f98019ba798da4baafb154e30056e",
+     "fonts/space-mono-latin-400-normal.woff2": "fb4a81a2d0a893e5c38c394a7e716a1cef0b24610a0af49c96f6d529bd66bf2b",
+-    "look.css": "fba99ea6d62a026a4526f6097c36a62e6149f331b7b528dc1483872730670407",
++    "look.css": "f808ddfa60ef6e5b08cffa028b907c1249ab6186cb16563635e98b57ad9daa29",
+     "markup/act-on-many.html": "e1be37dd11dd3ed06584b578898e20e5123666bd1e46618b6a2be438a76531ac",
+     "markup/alert.html": "76745c88deaaa95968bec1433d62d03b938d806aaf9d6de52aba3a5295c3f76f",
+     "markup/any-colour.html": "19607c4298268c5f85aea21f0e79c22e781a26e0a2e57dc5b545085501b653e9",
+diff --git a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css
+index 32798eaf..42621518 100644
+--- a/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css	
++++ b/template/files/{% if kind in ['app', 'site'] and look == 'rcl' %}look{% endif %}/look.css	
+@@ -1142,7 +1142,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="compare"] [data-sign="left"]):where(:not([class]))::before { rotate: 180deg; }
+ :root:root :where([data-part="compare"] [data-sign="up"]):where(:not([class]))::before { rotate: -90deg; }
+ :root:root :where([data-part="compare"] [data-sign="down"]):where(:not([class]))::before { rotate: 90deg; }
+-:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease); }
++:root:root :where([data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: var(--compare-glide, scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease)); }
+ @media (prefers-reduced-motion: reduce) {
+ :root:root :where([data-part="compare"] > [data-el="stage"] :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > *):where(:not([class])) { transition: none !important; }
+ }
+@@ -1332,7 +1332,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="dialog"] > [data-el="head"] > [data-el="close"]):where(:not([class]))::before { forced-color-adjust: none; background: ButtonText; }
+ }
+ :root:root :where([data-part="doors"]):where(:not([class])) { --slide: min(var(--a-fast) * 2, 400ms) var(--a-ease); --pad: calc((16 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); overflow: clip; background: var(--a-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+-:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: flex-grow var(--slide), grid-template-rows var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"]):where(:not([class])) { transition: var(--doors-slide, flex-grow var(--slide), grid-template-rows var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"]):where(:not([class])) { background: var(--a-over); color: var(--a-ink); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]):where(:not([class])) { gap: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); padding: calc(6 * var(--a-unit)) var(--pad); border: 0; border-radius: 0; background: var(--a-over); box-shadow: none; color: inherit; font: var(--a-weight-head) var(--a-size-title)/1.2 var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); -webkit-tap-highlight-color: transparent; }
+@@ -1346,7 +1346,7 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:active):where(:not([class])) { --tint: none; background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]:focus-visible):where(:not([class])) { outline: 2px solid var(--a-focus); outline-offset: -4px; }
+-:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: visibility var(--slide), padding var(--slide); }
++:root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"]):where(:not([class])) { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: var(--doors-slide, visibility var(--slide), padding var(--slide)); }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child):where(:not([class])) { margin-top: 0; }
+ :root:root :where([data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child):where(:not([class])) { margin-bottom: 0; }
+ :root:root :where([data-part="doors"][data-under] > [data-el="door"] + [data-el="door"]):where(:not([class]))::before { inset: 0 0 auto; width: auto; height: var(--a-hair); }
+@@ -1530,6 +1530,11 @@ button, summary { font: inherit; color: inherit; background: none; border: 0; bo
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:active):where(:not([class])) { background: var(--a-full); color: var(--a-on-full); }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class])) { outline: none; }
+ :root:root :where([data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible):where(:not([class]))::after { outline: 2px solid var(--a-focus); outline-offset: 3px; border-radius: min(var(--a-corner), 14px); }
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: var(--preview-come, none); }
++:root:root :where([data-part="file-preview"][data-is]:not([data-is="picture"]) [data-el="picture"]):where(:not([class])) { opacity: var(--preview-from-ink, 1); scale: var(--preview-from-size, none); }
++@media (prefers-reduced-motion: reduce) {
++:root:root :where([data-part="file-preview"][data-is="picture"] [data-el="picture"]):where(:not([class])) { transition: none; }
++}
+ @media (forced-colors: active) {
+ :root:root :where([data-part="file-preview"] [data-el="view"]):where(:not([class])) { border: 1px solid; }
+ :root:root :where([data-part="file-preview"] [data-el="broken"]):where(:not([class]))::before { forced-color-adjust: none; }
+diff --git a/ui/lib/README.md b/ui/lib/README.md
+index b18cb619..0b7828e4 100644
+--- a/ui/lib/README.md
++++ b/ui/lib/README.md
+@@ -314,6 +314,7 @@ Two more forms of `design/gallery.json`:
+ - **Write plain selectors.** `weighed()` in `ui/take.py` gives each rule of the base the weight of `:root:root :where(...)`, and one of a look `:root:root:root :where(...)`. So in one file the later line wins, a look wins over the base, and `* { padding: 0 }` or `button:focus-visible { ... }` of a page wins over neither.
+ - **A look that wants a part in other colours gives it other names:** `[data-part="button"][data-kind="main"] { --a-accent: ... }`. A property that it writes over stays that way in each state, for its rule is stronger than the states of the base.
+ - **Dense** is a number: `calc((16 - 6 * var(--a-dense)) * var(--a-unit))` is 16 and 10. No rule for it.
++- **What moves has one name of its own for kind, time and curve,** and the movement of the base is its second value: `transition: var(--doors-slide, ...)`. So a theme changes it by a value, also to `none`. `ui/tests/lib-theme-movement.spec.ts` holds that for `doors`, `compare` and `file-preview`.
+ - **One name with two drawings** gets an attribute that says what it is (`data-kind="main"`, `data-sign="play"`), never a class.
+ - **Old markup beside it.** `take.py` puts a part that a look draws by hand in a `[data-cell]`, and no rule of the base reaches into one, but for what is a `[data-place]` or stands in one. So the board marks a part of the base, and so does an app that puts a new part in an old one.
+ - **Names of the page.** `take.py` writes the tokens of a look as `--theme-...` for these parts. An app changes the `--a-...` names, on `:root, [data-mode], [data-size]`: a box that picks a mode or a size begins them again. On any other box it is that box alone.
+diff --git a/ui/lib/doors.js b/ui/lib/doors.js
+index c97d20ed..b3971ee7 100644
+--- a/ui/lib/doors.js
++++ b/ui/lib/doors.js
+@@ -52,7 +52,7 @@ function draw(el, root, to) {
+ /** Under each other the one that closes can stand over the one that opens, and pulls its name up and out of the window. When the slide is over the name is brought back; one that is in view stays where it is. */
+ function keep(el, name) {
+   if (!el.hasAttribute('data-under')) return;
+-  const slides = doorsOf(el).flatMap(door => door.getAnimations()), over = new AbortController(), left = new AbortController();
++  const slides = doorsOf(el).flatMap(door => [door, child(door, 'body')]).flatMap(one => one?.getAnimations() ?? []), over = new AbortController(), left = new AbortController();
+   // a person who goes on in the meantime is not pulled back
+   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(type, () => left.abort(), { capture: true, passive: true, signal: over.signal });
+   Promise.allSettled(slides.map(one => one.finished)).then(() => { over.abort(); if (!left.signal.aborted && name.isConnected && name.getAttribute('aria-expanded') === 'true') name.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+diff --git a/ui/lib/draw/compare.css b/ui/lib/draw/compare.css
+index 66f879c1..4ed3b315 100644
+--- a/ui/lib/draw/compare.css
++++ b/ui/lib/draw/compare.css
+@@ -14,6 +14,7 @@
+ [data-part="compare"] [data-el="size"] { min-width: calc(60 * var(--a-unit)); font: 400 var(--a-size-small)/1.35 var(--a-font-data); font-variant-numeric: tabular-nums; }
+ [data-part="compare"] [data-sign="plus"] { --sign: var(--a-sign-plus); } [data-part="compare"] [data-sign="minus"] { --sign: var(--a-sign-minus); } [data-part="compare"] [data-el="moves"] > [data-sign] { --sign: var(--a-sign-next); }
+ [data-part="compare"] [data-sign="left"]::before { rotate: 180deg; } [data-part="compare"] [data-sign="up"]::before { rotate: -90deg; } [data-part="compare"] [data-sign="down"]::before { rotate: 90deg; }
+-[data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > * { transition: scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease); }
++/* how a step of the zoom or of a way goes there: kind, time and curve are one name, that a theme can set, also to none */
++[data-part="compare"] > [data-el="stage"]:not(:active) :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > * { transition: var(--compare-glide, scale var(--a-fast) var(--a-ease), translate var(--a-fast) var(--a-ease)); }
+ @media (prefers-reduced-motion: reduce) { [data-part="compare"] > [data-el="stage"] :is([data-el="first"], [data-el="second"], [data-el="first"] > picture, [data-el="second"] > picture) > * { transition: none !important; } }
+ @media (forced-colors: active) { [data-part="compare"] > [data-el="stage"]::before, [data-part="compare"] > [data-el="stage"]::after { forced-color-adjust: none; --a-ink: CanvasText; --a-over: Canvas; --a-full: Highlight; --a-on-full: HighlightText; --a-focus: Highlight; } }
+diff --git a/ui/lib/draw/doors.css b/ui/lib/draw/doors.css
+index fe65a5d6..ed2a9b0e 100644
+--- a/ui/lib/draw/doors.css
++++ b/ui/lib/draw/doors.css
+@@ -1,6 +1,7 @@
+ /* The default drawing of doors: one frame, a weak line between the doors, and no shade. A strip has a plus, for it opens; the open door has a full point of the mark there, and its name in the letters of a title. */
+ [data-part="doors"] { --slide: min(var(--a-fast) * 2, 400ms) var(--a-ease); --pad: calc((16 - 6 * var(--a-dense)) * var(--a-unit)); border: var(--a-hair) solid var(--a-edge-box); border-radius: var(--a-corner-box); overflow: clip; background: var(--a-over); color: var(--a-ink); font: var(--a-weight) var(--a-size)/1.4 var(--a-font); }
+-[data-part="doors"] > [data-el="door"] { transition: flex-grow var(--slide), grid-template-rows var(--slide); } /* the line takes no room of the strip: its target is as wide as the strip */ [data-part="doors"] > [data-el="door"] + [data-el="door"]::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
++/* how a door slides, and what is in it: kind, time and curve are one name, that a theme can set, also to none */
++[data-part="doors"] > [data-el="door"] { transition: var(--doors-slide, flex-grow var(--slide), grid-template-rows var(--slide)); } /* the line takes no room of the strip: its target is as wide as the strip */ [data-part="doors"] > [data-el="door"] + [data-el="door"]::before { content: ""; position: absolute; z-index: 2; pointer-events: none; inset-block: 0; inset-inline-start: 0; width: var(--a-hair); background: var(--a-line); }
+ /* opaque, also in a theme whose controls have no ground: what closes goes under its name */ [data-part="doors"] > [data-el="door"] > [data-el="head"] { background: var(--a-over); color: var(--a-ink); }
+ [data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"] { gap: calc((12 - 4 * var(--a-dense)) * var(--a-unit)); padding: calc(6 * var(--a-unit)) var(--pad); border: 0; border-radius: 0; background: var(--a-over); box-shadow: none; color: inherit; font: var(--a-weight-head) var(--a-size-title)/1.2 var(--a-font-head); font-stretch: var(--a-stretch-head); letter-spacing: var(--a-track-head); text-transform: var(--a-case-head); -webkit-tap-highlight-color: transparent; }
+ [data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]::before { content: ""; flex: none; width: 14px; height: 14px; background: currentColor; }
+@@ -11,7 +12,7 @@
+ @media (hover: hover) { [data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:hover { --tint: linear-gradient(var(--a-soft-more) 0 0); } }
+ [data-part="doors"] > [data-el="door"] > [data-el="head"] > [aria-expanded="false"]:active { --tint: none; background: var(--a-full); color: var(--a-on-full); }
+ [data-part="doors"] > [data-el="door"] > [data-el="head"] > [data-el="name"]:focus-visible { outline: 2px solid var(--a-focus); outline-offset: -4px; }
+-[data-part="doors"] > [data-el="door"] > [data-el="body"] { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: visibility var(--slide), padding var(--slide); } [data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child { margin-top: 0; } [data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child { margin-bottom: 0; }
++[data-part="doors"] > [data-el="door"] > [data-el="body"] { padding: calc(4 * var(--a-unit)) var(--pad) var(--pad); transition: var(--doors-slide, visibility var(--slide), padding var(--slide)); } [data-part="doors"] > [data-el="door"] > [data-el="body"] > :first-child { margin-top: 0; } [data-part="doors"] > [data-el="door"] > [data-el="body"] > :last-child { margin-bottom: 0; }
+ /* under each other */
+ [data-part="doors"][data-under] > [data-el="door"] + [data-el="door"]::before { inset: 0 0 auto; width: auto; height: var(--a-hair); }
+ @media (scripting: none) { [data-part="doors"] > [data-el="door"] > [data-el="body"] { visibility: visible; } [data-part="doors"] > [data-el="door"] + [data-el="door"]::before { inset: 0 0 auto; width: auto; height: var(--a-hair); } }
+diff --git a/ui/lib/draw/file-preview.css b/ui/lib/draw/file-preview.css
+index d7f3a37a..1edef5d5 100644
+--- a/ui/lib/draw/file-preview.css
++++ b/ui/lib/draw/file-preview.css
+@@ -15,4 +15,8 @@
+ [data-part="file-preview"]:has(:is(a, button)[data-el="name"]:active) [data-el="view"] { box-shadow: inset 0 0 0 3px var(--a-ink); }
+ [data-part="file-preview"] :is(a, button)[data-el="name"]:active { background: var(--a-full); color: var(--a-on-full); }
+ [data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible { outline: none; } [data-part="file-preview"] :is(a, button)[data-el="name"]:focus-visible::after { outline: 2px solid var(--a-focus); outline-offset: 3px; border-radius: min(var(--a-corner), 14px); }
++/* how the picture comes: at once. A theme can set the kind, the time and the curve of it in one name, and from how much of its ink and of its size it comes. It goes at once, for nobody sees it then: a picture that comes soon after would else have a part of the time */
++[data-part="file-preview"][data-is="picture"] [data-el="picture"] { transition: var(--preview-come, none); }
++[data-part="file-preview"][data-is]:not([data-is="picture"]) [data-el="picture"] { opacity: var(--preview-from-ink, 1); scale: var(--preview-from-size, none); }
++@media (prefers-reduced-motion: reduce) { [data-part="file-preview"][data-is="picture"] [data-el="picture"] { transition: none; } }
+ @media (forced-colors: active) { [data-part="file-preview"] [data-el="view"] { border: 1px solid; } [data-part="file-preview"] [data-el="broken"]::before { forced-color-adjust: none; } [data-part="file-preview"] [data-el="kind"] { forced-color-adjust: none; background: CanvasText; color: Canvas; } [data-part="file-preview"] [data-el="broken"]::before { background: CanvasText; } }
+diff --git a/ui/lib/parts/compare.json b/ui/lib/parts/compare.json
+index c1775775..067cbbaa 100644
+--- a/ui/lib/parts/compare.json
++++ b/ui/lib/parts/compare.json
+@@ -24,6 +24,7 @@
+   "takes": {
+     "data-text on the part": "what a screen reader hears of the line, with {first}, {second}, {n} and {m}: \"{first} {n} %, {second} {m} %\" with none",
+     "--compare-high": "how high the stage can be. With none 80 % of the window",
++    "--compare-glide": "how a step of the zoom or of the four ways goes there, as a transition of scale and translate: of the look. With none the time and the curve that the look has for all",
+     "--compare-line, --compare-grip": "how wide the line and the grip on it are: of the look"
+   },
+   "layout": "compare.css: the names over the picture, each at its side, and the buttons under it. From right to left the first state is at the right. With no script the two stand under each other",
+diff --git a/ui/lib/parts/doors.json b/ui/lib/parts/doors.json
+index 2d23e7ff..335a163b 100644
+--- a/ui/lib/parts/doors.json
++++ b/ui/lib/parts/doors.json
+@@ -12,7 +12,8 @@
+   "takes": {
+     "data-value on a door": "what the app hears when it opens. With none its id, and else the words of its name",
+     "data-least on the part": "px: with less than that for the open door they lie under each other. 220 with none",
+-    "--door-strip": "how wide a strip is. With none the size of a target: 44 px, 28 dense"
++    "--door-strip": "how wide a strip is. With none the size of a target: 44 px, 28 dense",
++    "--doors-slide": "how a door opens and closes, as a transition of flex-grow, grid-template-rows, visibility and padding: of the look. One value for the doors and for what is in them. With none twice the time that the look has for all, 400 ms at the most, with its curve"
+   },
+   "layout": "doors.css: the open door has all the room that the strips leave. What is in a door is as wide as that from the beginning, closed too, so no word breaks anew while it slides, and all doors are as high as the highest one. The name of a strip goes down, as on the back of a book; that of the open door lies over its body. Under each other each is as high as what is in it",
+   "states": {
+diff --git a/ui/lib/parts/file-preview.json b/ui/lib/parts/file-preview.json
+index adc6af5b..d88f73e2 100644
+--- a/ui/lib/parts/file-preview.json
++++ b/ui/lib/parts/file-preview.json
+@@ -15,7 +15,9 @@
+   },
+   "takes": {
+     "data-letters": "on the part: other letters than the end of the name, five at the most",
+-    "data-broken": "on the part: the app knows that the file itself is broken. After mount(): then call sync(part)"
++    "data-broken": "on the part: the app knows that the file itself is broken. After mount(): then call sync(part)",
++    "--preview-come": "how the picture comes, as a transition of opacity and scale: of the look. With none it is there at once",
++    "--preview-from-ink, --preview-from-size": "from which opacity and which scale the picture comes, for --preview-come: of the look. With none it is whole from the beginning"
+   },
+   "layout": "file-preview.css: the picture stands whole in the middle of a place of one shape, 6 to 5. --preview-air: what is free round it",
+   "states": {
+diff --git a/ui/product/CHANGELOG.md b/ui/product/CHANGELOG.md
+index 1688e01a..54511aba 100644
+--- a/ui/product/CHANGELOG.md
++++ b/ui/product/CHANGELOG.md
+@@ -40,7 +40,7 @@ What is new for a person who uses the library, the newest version first. The for
+ - **One markup for each theme.** The 20 components above have the same markup in `rcl`, `esc`, `portfolio` and `grv`: change the theme, and your page stays as it is. In `esc`, `portfolio` and `grv` they are new. More components follow.
+ - **`plan`,** pieces of work as bars on a line of time. The list of the work is in the component and is the only place of the days. A person moves a bar and changes its length by key, by button, by mouse or by finger, and the app hears it one time. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+ - **`chart`,** numbers of a table as lines. The table is in the component and is the only place of the numbers. Lines differ in stroke, point and thickness, so nobody needs the colours. A gap in the numbers is a gap in the line, and a scale that does not start at 0 says so. One goes from row to row by mouse, finger or key. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`file-preview`,** one file as a tile: its picture or its first page, its name and its size. With no picture it shows a sheet with the end of the name, and when a picture cannot be shown the sheet is torn and a word says it. `show(part, file)` puts a file in it. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
++- **`file-preview`,** one file as a tile: its picture or its first page, its name and its size. With no picture it shows a sheet with the end of the name, and when a picture cannot be shown the sheet is torn and a word says it. `show(part, file)` puts a file in it. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. A picture is there at once; `--preview-come` in your theme lets it fade or grow in.
+ - **`upload` can do four things more, each when your markup asks for it.** One file fills the whole place, with its picture. A file can be pasted: `data-paste`. "Save" at each file and "Save all" run one function of yours, `saves(part, one, all)`. The progress of a file can stand anywhere in the page. A page that asks for none of them stays as it is.
+ - **`progress` gives its share as a number,** `--at`, 0 to 1, as `slider` does. So a ring or a line at the edge of a card is one line of CSS.
+ - **`stage`,** a place for one piece of work that is larger than its room: a page, a slide, a picture, a poster. A person moves it and comes nearer by finger, by mouse, by wheel, by key, or with buttons. It is laid whole into its place, and "Width" brings a page to the size at which one reads. One finger scrolls your page again where the work ends, and when all of it is in view. The app hears how large it is when it rests, so it can draw a canvas sharper. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+@@ -50,8 +50,8 @@ What is new for a person who uses the library, the newest version first. The for
+ - **`signature`,** a name by hand: drawn with a finger, a pen or the mouse, or typed. `picture(part)` gives your app a PNG of it, cut to its ink. The component stores nothing and sends nothing. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+ - **`chart` with `data-kind="bars"`,** the same numbers as bars: beside each other, on each other with `data-pile`, or lying with `data-lying`, where a long name is whole. A bar begins at 0, always. A missing number is an empty place, and 0 a line on the ground. Each kind of bar has a filling of its own, so nobody needs the colours.
+ - **`chart` with `data-kind="points"`,** two numbers of each thing: where it stands along the foot, from a column with `data-kind="along"`, and how high. No line joins them. A row with no place is counted in words, and two rows at one point make a larger one. Each column has a form of its own, so nobody needs the colours.
+-- **`doors`,** a few panels side by side: one is open, and the others stay in view as strips with their names. A press slides them. Where there is no room, as with five of them on a phone, they lie under each other by themselves. With less motion a door is open at once. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+-- **`compare`,** two states of one thing on each other, and a line that a person slides between them: by finger, by mouse, by key, or with a press on the picture or on a name. One comes nearer too. Two pictures of different size lie on each other, and one finger still scrolls your page. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
++- **`doors`,** a few panels side by side: one is open, and the others stay in view as strips with their names. A press slides them. Where there is no room, as with five of them on a phone, they lie under each other by themselves. With less motion a door is open at once. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. How they slide is one value of your theme, `--doors-slide`.
++- **`compare`,** two states of one thing on each other, and a line that a person slides between them: by finger, by mouse, by key, or with a press on the picture or on a name. One comes nearer too. Two pictures of different size lie on each other, and one finger still scrolls your page. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet. How a step of the zoom goes there is one value of your theme, `--compare-glide`.
+ - **`text-editor`,** a field for a longer text with headings, lists, bold, italic and links, with its tools in a bar. What people paste is read as words and form and drawn anew: no script, no style and no picture of another page gets into yours. The value is clean HTML in a native textarea, so it goes with your form. Clean it on your server too. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+ - **`qr-code`,** a link or a short text as a code that the camera of a phone reads, with the same link beside it. It is made in the page, so no service sees the text. It can say that the code is on its way, too old, or read, and it asks your app for a new one. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+ - **`picture-row`,** pictures or cards beside each other, only whole ones in view. A person goes on by finger, by wheel, with two buttons or with the arrows, and a few words say which ones are in view. It never moves by itself, and with no script it scrolls as any list. `rcl`, `esc`, `portfolio` and `grv` draw it; the other looks do not yet.
+diff --git a/ui/tests/lib-doors.spec.ts b/ui/tests/lib-doors.spec.ts
+index b2456554..8635f392 100644
+--- a/ui/tests/lib-doors.spec.ts
++++ b/ui/tests/lib-doors.spec.ts
+@@ -62,6 +62,10 @@ test('under each other the name that was pressed stays in the window, though the
+   await open(page, HTML(5).replace('Mix: what one does there', `Mix:<span style="display:block;height:900px"></span>`), at(358, `${SLIDE} body { padding-bottom: 2000px } * { overflow-anchor: none }`)); await name(page, 'Sell').scrollIntoViewIfNeeded(); await page.evaluate(() => scrollTo(0, 500));
+   await name(page, 'Sell').click(); await expect.poll(async () => (await name(page, 'Sell').boundingBox())!.y).toBeLessThan(400); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished))); await page.waitForTimeout(50); await expect.poll(async () => (await name(page, 'Sell').boundingBox())!.y).toBeGreaterThanOrEqual(-1);
+ });
++test('a theme that moves only what is in a door: the name that was pressed stays in the window too', async ({ page }) => {
++  await open(page, HTML(5).replace('Mix: what one does there', `Mix:<span style="display:block;height:900px"></span>`), at(358, `[data-part="doors"] > [data-el="door"] > [data-el="body"] { padding-block: 300px; transition: padding .4s linear } body { padding-bottom: 3000px } * { overflow-anchor: none }`)); await page.evaluate(() => scrollTo(0, 1500));
++  await name(page, 'Sell').click(); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished))); await page.waitForTimeout(50); await expect.poll(async () => (await name(page, 'Sell').boundingBox())!.y).toBeGreaterThanOrEqual(-1);
++});
+ test('a person who goes on in the meantime is not pulled back', async ({ page }) => {
+   await open(page, HTML(5).replace('Mix: what one does there', `Mix:<span style="display:block;height:900px"></span>`), at(358, `${SLIDE} body { padding-bottom: 3000px } * { overflow-anchor: none }`)); await page.evaluate(() => scrollTo(0, 500));
+   await name(page, 'Sell').click(); await page.mouse.move(100, 300); await page.mouse.wheel(0, 900); await expect.poll(() => page.evaluate(() => scrollY)).toBe(1400); await page.waitForTimeout(700); expect(await page.evaluate(() => scrollY)).toBe(1400);
+diff --git a/ui/tests/lib-theme-movement.spec.ts b/ui/tests/lib-theme-movement.spec.ts
+new file mode 100644
+index 00000000..971a2a40
+--- /dev/null
++++ b/ui/tests/lib-theme-movement.spec.ts
+@@ -0,0 +1,83 @@
++// How doors, compare and file-preview move is of the theme: a trial theme sets the kind, the time and the curve by values alone, in each theme of the base. With no value they move as the base does.
++import { expect, test, type Page } from '@playwright/test';
++import { existsSync, readdirSync, readFileSync } from 'node:fs';
++import { bare, open } from './desk-page';
++
++const UI = new URL('../', import.meta.url), read = (file: string) => readFileSync(new URL(file, UI), 'utf8');
++const THEMES = readdirSync(new URL('fronts', UI)).filter(n => existsSync(new URL(`fronts/${n}/theme.css`, UI)));
++const GREEN = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><path fill="green" d="M0 0h300v200H0z"/></svg>');
++const PREVIEW = '<div data-part="file-preview" data-el="file-preview"><div data-el="text"><span data-el="name">may.pdf</span></div><div data-el="view"><span data-el="kind" aria-hidden="true"></span><img data-el="picture" alt=""><span data-el="none" hidden>No picture</span><span data-el="broken" hidden>Cannot be shown</span></div></div>';
++type Moves = Record<string, [number, string]>; // what moves -> its time and its curve
++type Case = { part: string; name: string; html: string; wide: number; act: string; base: string[]; twice?: true; trial: Record<string, string>; moves: Moves };
++const BOUNCE = 'cubic-bezier(0.3, 1.6, 0.5, 1)', trial = { '--doors-slide': `flex-grow 700ms ${BOUNCE}, visibility 500ms linear` };
++const DOORS = { part: 'doors', name: '--doors-slide', html: bare('doors'), act: 'part.querySelectorAll(\'[aria-expanded="false"]\')[0].click()', twice: true, trial } as const;
++const CASES: Case[] = [
++  { ...DOORS, wide: 900, base: ['flex-grow', 'visibility'], moves: { 'flex-grow': [700, BOUNCE], visibility: [500, 'linear'] } },
++  { ...DOORS, wide: 200, base: ['flex-grow', 'grid-template-rows', 'padding-bottom', 'padding-top', 'visibility'], moves: { 'flex-grow': [700, BOUNCE], visibility: [500, 'linear'] } },
++  { part: 'compare', name: '--compare-glide', html: bare('compare'), wide: 600, act: 'part.querySelector(\'[data-el="more"]\').click()', base: ['scale'], trial: { '--compare-glide': 'scale 900ms steps(3)' }, moves: { scale: [900, 'steps(3)'] } },
++  { part: 'file-preview', name: '--preview-come', html: PREVIEW, wide: 300, act: `const img = part.querySelector('img'); await new Promise(done => { img.addEventListener('load', done, { once: true }); img.src = '${GREEN}'; })`, base: [], trial: { '--preview-come': `opacity 600ms linear, scale 800ms ${BOUNCE}`, '--preview-from-ink': '0', '--preview-from-size': '.5' }, moves: { opacity: [600, 'linear'], scale: [800, BOUNCE] } },
++];
++const drawingOf = (part: string) => read(`lib/draw/${part}.css`);
++const values = (all: Record<string, string>) => `:root { ${Object.entries(all).map(([name, value]) => `${name}: ${value};`).join(' ')} }`;
++/** What of the part itself moves after the act, and not what moves in a button in it. fast: the time and the curve that the theme has for all. */
++async function movesOf(page: Page, theme: string, one: Case, own = '', drawing = drawingOf(one.part)) {
++  // the values of a theme are for the box of a board, :host; in a page, as in an app, they stand on :root
++  const css = ['lib/draw/names.css', `fronts/${theme}/design/tokens.css`, 'lib/draw/button.css'].map(read).join('\n').replace(/:host(?:\(([^)]*)\))?/g, ':root$1') + drawing + read(`fronts/${theme}/theme.css`) + own + ` #host { width: ${one.wide}px }`;
++  await open(page, one.html, { css });
++  const got = await page.evaluate(async ([name, act]) => {
++    const part = document.querySelector<HTMLElement>(`[data-part="${name}"]`)!, frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
++    await Promise.all([...part.querySelectorAll('img')].map(img => img.getAttribute('src') && img.decode().catch(() => 0))); await frames();
++    const probe = document.createElement('i'); probe.style.transition = 'opacity var(--a-fast) var(--a-ease)'; document.body.append(probe); const { transitionDuration, transitionTimingFunction } = getComputedStyle(probe);
++    await new Function('part', `return (async () => { ${act} })()`)(part);
++    const moves: Record<string, [number, string]> = {};
++    for (const a of document.getAnimations()) { const { target, pseudoElement } = a.effect as KeyframeEffect; if (target?.closest('[data-part]') !== part) continue; const t = a.effect!.getTiming(); moves[((a as CSSTransition).transitionProperty ?? (a as CSSAnimation).animationName) + (pseudoElement ?? '')] = [Number(t.duration), t.easing!]; }
++    if (!(parseFloat(transitionDuration) > 0)) throw new Error('the theme has no time: its values did not come');
++    return { moves, fast: [parseFloat(transitionDuration) * 1000, transitionTimingFunction] as [number, string] };
++  }, [one.part, one.act]);
++  await page.unrouteAll(); return got;
++}
++const sorted = (moves: Moves) => Object.keys(moves).sort();
++
++for (const theme of THEMES) test(`${theme}: a trial theme sets the kind, the time and the curve by values alone; with none it is the movement of the base`, async ({ page }) => {
++  for (const one of CASES) {
++    const say = `${one.part}, ${one.wide} px`, { moves, fast } = await movesOf(page, theme, one);
++    expect(sorted(moves), `${say}: the base`).toEqual(one.base);
++    for (const [ms, curve] of Object.values(moves)) { expect(ms, `${say}: the time of the base`).toBeCloseTo(one.twice ? Math.min(fast[0] * 2, 400) : fast[0], 3); expect(curve, `${say}: the curve of the base`).toBe(fast[1]); }
++    expect((await movesOf(page, theme, one, values(one.trial))).moves, `${say}: the trial`).toEqual(one.moves);
++    expect((await movesOf(page, theme, one, values({ [one.name]: 'none' }))).moves, `${say}: none`).toEqual({});
++  }
++});
++test('with less motion nothing moves, whatever the theme says', async ({ page }) => {
++  await page.emulateMedia({ reducedMotion: 'reduce' }); for (const one of CASES) expect((await movesOf(page, 'rcl', one, values(one.trial))).moves, one.part).toEqual({});
++});
++test('a planted movement that is fixed in the drawing is found: the trial does not reach it', async ({ page }) => {
++  for (const one of CASES) {
++    const was = drawingOf(one.part), planted = `${was} [data-part="${one.part}"] :is([data-el="door"], [data-el="body"], img) { transition: ${one.base[0] ?? 'opacity'} 333ms ease !important }`;
++    expect((await movesOf(page, 'rcl', one, values(one.trial), planted)).moves, `${one.part}, ${one.wide} px`).not.toEqual(one.moves);
++  }
++});
++
++const TIMED = /(?<![\w-])(?:[\d.]+m?s\b|cubic-bezier\(|steps\(|linear\(|(?:ease(?:-in)?(?:-out)?|linear|step-(?:start|end))(?![\w-]))/; // a time or a curve that is written out; var(--a-ease) is none
++const BASE = ['--slide: min(var(--a-fast) * 2, 400ms) var(--a-ease)']; // what the base falls back to in --doors-slide: a theme that sets that name does not meet it
++/** What is fixed in a sheet: a movement that is not of a name, a time or a curve in what a name falls back to or in a name of the sheet itself, a shadow that is not a thin sharp ring, a blur. */
++function fixed(css: string) {
++  const all: string[] = [];
++  for (const [, name, said] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=[{;\s])(--[\w-]+|[a-z-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
++    const value = said.replace(/\s*!important\s*$/, '').trim(), says = `${name}: ${value}`;
++    if (value === 'none' || BASE.includes(says)) continue;
++    if (name.startsWith('--')) { if (TIMED.test(value)) all.push(says); }
++    else if (/^(?:transition|animation)/.test(name)) { if (!/^var\(--[a-z-]+(,.*)?\)$/s.test(value) || TIMED.test(value)) all.push(says); }
++    else if (name === 'box-shadow') { if (!/^(?:inset )?0 0 0 [1-4]px \S+$/.test(value)) all.push(says); } // a ring of some px with no blur is a mark, and no shadow
++    else if (/^(?:text-shadow|filter|backdrop-filter|scroll-behavior)$/.test(name)) all.push(says);
++  }
++  if (/@keyframes|@starting-style/.test(css)) all.push('@keyframes or @starting-style');
++  return all;
++}
++const PLANTS = ['transition: opacity 200ms ease', 'transition: var(--own, opacity 200ms)', 'transition: var(--own, opacity var(--a-fast) ease-in)', 'transition: var(--own, opacity var(--a-fast) linear(0, 1.2, 1))', 'transition-duration: .2s', 'transition-timing-function: ease-in-out', 'animation: come 1s', 'animation-iteration-count: 3',
++  '--own: opacity 200ms', '--own: opacity var(--a-fast) step-end', '--slide: 400ms ease', 'box-shadow: 0 4px 12px #000', 'box-shadow: 0 0 0 40px #000', 'filter: blur(2px)', 'scroll-behavior: smooth'];
++test('no movement, shadow, fade or bounce is fixed in the two sheets of each part; a planted one is found', () => {
++  for (const part of ['doors', 'compare', 'file-preview']) {
++    const css = read(`lib/${part}.css`) + drawingOf(part); expect(fixed(css), part).toEqual([]);
++    for (const plant of PLANTS) expect(fixed(`${css} [data-part="${part}"] { ${plant} }`), `${part}: ${plant}`).toEqual([plant]);
++  }
++});
