@@ -5,14 +5,14 @@ from common import *
 import state
 def snap():
     fetch(); ts = {t['id'] for t in tasks()}; rec = records(); cl = {i: c for i, c in claims().items() if i in ts and i not in rec}; news = []; stand = []
-    busy = [i for i, c in cl.items() if not c[2].startswith('WAIT ')]; rs = runs()
-    for p in pulls():
+    busy = [i for i, c in cl.items() if not c[2].startswith('WAIT ')]; rs = runs(); ps = pulls(); up = {i for i in given_up(ps, rs) if i in ts}; busy = [i for i in busy if i not in up]
+    for p in ps:
         if p['state'] != 'open': continue
         c, w = state.head_checks(rs, p['head']['sha']); i = p['head']['ref'][4:]
         if w and w != 'GREEN': news.append(f"RED {i} pull request {p['number']} {p['head']['sha'][:8]} attempt {used(rs, 'run/'+i)}")
         elif mins(T(p['updated_at'])) >= CFG['stand_min']: stand.append(f"STANDS {i} pull request {p['number']}, {c}")
     stand += [f'STANDS {i}: claimed, no work pushed' for i, c in cl.items() if c[3] and i in busy and c[1] >= CFG['stuck_min']]
-    return set(rec), set(news), set(stand), len(ts & set(rec)) == len(ts), len(busy)
+    return set(rec) | up, set(news), set(stand), len(ts & (set(rec) | up)) == len(ts), len(busy)
 def main():
     t0 = time.time(); first = None; bad = 0; step = float(os.environ.get('WORK_STEP', 60))
     while time.time()-t0 < 6600:
