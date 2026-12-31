@@ -10,6 +10,7 @@ import { LOOKS } from './looks';
 import { pageRuns } from '../touched.mjs';
 import { drawn, drawnAfter } from './drawn';
 import { docsSite } from './docs-site';
+import { saysWhatStandsStill } from './stands-still';
 
 const DOCS = fileURLToPath(new URL('../docs/', import.meta.url));
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.md': 'text/markdown', '.txt': 'text/plain' };
@@ -35,6 +36,9 @@ test.beforeEach(({ page }) => {
   page.on('request', r => { if (!r.url().startsWith(SITE) && !/^(data|blob|about):/.test(r.url())) hosts.push(r.url()); });
 });
 test.afterEach(() => { expect({ noise, hosts }).toEqual({ noise: [], hosts: [] }); });
+
+// a page of this file stood still on GitHub too (TK-61)
+saysWhatStandsStill();
 
 /** What stands on the page of a part: for each thing that is live, does it have its part, dressed by the look? A strip is a low part, and its tile is low. */
 const live = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#grid:not([hidden]), #played')].flatMap(host => {
