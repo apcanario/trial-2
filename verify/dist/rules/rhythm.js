@@ -44,27 +44,46 @@ for (const box of boxes) {
     if (ruled(cs, 'Top')) rules.push({ t: r.top, b: r.top + parseFloat(cs.borderTopWidth), l: r.left, r: r.right });
     if (ruled(cs, 'Bottom')) rules.push({ t: r.bottom - parseFloat(cs.borderBottomWidth), b: r.bottom, l: r.left, r: r.right });
   }
-  const list = [...blocks.entries()], seen = new Set();
-  for (const [A, ra] of list) for (const [B, rb] of list) {
-    if (A === B || A.contains(B) || B.contains(A)) continue;
-    let worst = null;
-    for (const a of ra) for (const b of rb) {
-      const l = Math.max(a.left, b.left), r = Math.min(a.right, b.right);
-      if (r - l <= 1 || b.top < a.top - 0.5) continue;
-      if (b.top < a.top + 0.5 && A.compareDocumentPosition(B) & Node.DOCUMENT_POSITION_PRECEDING) continue;
-      const gap = b.top - a.bottom;
-      if (gap >= min - 0.5) continue;
-      const between = rules.filter(x => x.r - Math.max(x.l, l) > 1 && Math.min(x.r, r) - x.l > 1 && x.t >= a.bottom - 0.5 && x.b <= b.top + 0.5).sort((p, q) => p.t - q.t);
-      let at = a.bottom, least = Infinity;
-      for (const x of between) { least = Math.min(least, x.t - at); at = Math.max(at, x.b); }
-      least = Math.min(least, b.top - at);
-      if (between.length && least >= min - 0.5) continue;
-      const v = between.length ? least : gap;
-      if (!worst || v < worst.v) worst = { v, why: between.length ? 'a rule ' + Math.max(0, least).toFixed(1) + ' px from a line of text' : gap.toFixed(1) + ' px apart' };
+  // sorted by their top, only the lines from the top of a line to min px under its foot are looked at, not all of them;
+  // the pairs are then judged in the order of the page
+  rules.sort((p, q) => p.t - q.t);
+  const list = [...blocks.entries()], seen = new Set(), tops = [];
+  list.forEach(([, rb], j) => rb.forEach((b, k) => tops.push({ b, j, k })));
+  tops.sort((p, q) => p.b.top - q.b.top);
+  const from = (xs, low) => { let i = 0, e = xs.length; while (i < e) { const m = (i + e) >> 1; if (low(xs[m])) i = m + 1; else e = m; } return i; };
+  list.forEach(([A, ra], i) => {
+    const near = new Map();
+    ra.forEach((a, h) => { for (let x = from(tops, y => y.b.top < a.top - 0.5); x < tops.length; x++) {
+      const { b, j, k } = tops[x], l = Math.max(a.left, b.left), r = Math.min(a.right, b.right);
+      if (b.top - a.bottom >= min - 0.5) break;
+      if (j === i || r - l <= 1) continue;
+      if (!near.has(j)) near.set(j, []);
+      near.get(j).push({ a, b, h, k, l, r });
+    } });
+    for (const j of [...near.keys()].sort((p, q) => p - q)) {
+      const B = list[j][0];
+      if (A.contains(B) || B.contains(A)) continue;
+      const before = A.compareDocumentPosition(B) & Node.DOCUMENT_POSITION_PRECEDING;
+      let worst = null;
+      for (const { a, b, l, r } of near.get(j).sort((p, q) => p.h - q.h || p.k - q.k)) {
+        if (b.top < a.top + 0.5 && before) continue;
+        const gap = b.top - a.bottom, between = [];
+        for (let x = from(rules, y => y.t < a.bottom - 0.5); x < rules.length && rules[x].t <= b.top + 0.5; x++) {
+          const y = rules[x];
+          if (y.r - Math.max(y.l, l) > 1 && Math.min(y.r, r) - y.l > 1 && y.b <= b.top + 0.5) between.push(y);
+        }
+        let at = a.bottom, least = Infinity;
+        for (const x of between) { least = Math.min(least, x.t - at); at = Math.max(at, x.b); }
+        least = Math.min(least, b.top - at);
+        if (between.length && least >= min - 0.5) continue;
+        const v = between.length ? least : gap;
+        if (!worst || v < worst.v) worst = { v, why: between.length ? 'a rule ' + Math.max(0, least).toFixed(1) + ' px from a line of text' : gap.toFixed(1) + ' px apart' };
+      }
+      if (!worst) continue;
+      const key = sel(A) + ' / ' + sel(B);
+      if (!seen.has(key)) { seen.add(key);
+        out.push(sel(A) + ' "' + cut(A.textContent, 24) + '" and ' + sel(B) + ' "' + cut(B.textContent, 24) + '": ' + worst.why + ', under ' + min + ' px'); }
     }
-    const key = sel(A) + ' / ' + sel(B);
-    if (worst && !seen.has(key)) { seen.add(key);
-      out.push(sel(A) + ' "' + cut(A.textContent, 24) + '" and ' + sel(B) + ' "' + cut(B.textContent, 24) + '": ' + worst.why + ', under ' + min + ' px'); }
-  }
+  });
 }
 return { findings: out, examined: n };`, { boxes: o.rhythm, min: o.t.rhythm });
