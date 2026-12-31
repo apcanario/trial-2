@@ -1,0 +1,32 @@
+name: merge
+# One small job for each head of a pull request. It looks and merges; no chat does. At most 2 runs for a task (land.py holds that).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Look and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          OPENED: ${{ github.event.pull_request.created_at }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          export BEFORE=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" --jq "[.workflow_runs[]|select(.head_branch==\"$BRANCH\")]|length" || echo 1)
+          python3 work/bin/land.py

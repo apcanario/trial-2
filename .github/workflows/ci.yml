@@ -1,0 +1,272 @@
+name: CI
+
+on:
+  workflow_call:
+    # Switched off in this repo: nothing starts this file.
+    # What it says about the jobs is still true for the project.
+
+# A new version of a pull request stops the test of the old one. On main each version is tested to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The jobs run at the same time, each about 5 minutes or less. `check` is the one name to ask for: it is green when all of them are.
+jobs:
+  units:
+    strategy:
+      fail-fast: false
+      matrix:
+        folders: [gate narrative media tokens lean workflows board guard engines, ui drift release, design, template]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 2
+      - uses: actions/checkout@v4 # the fetch hangs now and then: one second try
+        if: steps.code.outcome != 'success'
+        timeout-minutes: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate packaging
+        run: |
+          npm pack --dry-run
+          pip install --no-deps .
+
+      - name: Install the packages and Chromium
+        run: |
+          npm ci
+          python3 guard/fetch_browser.py chromium # a slow download of the packages is tried again
+          npx playwright install --with-deps chromium
+
+      - name: Install media kit dependencies (same Playwright version, same Chromium; ffmpeg for the clips)
+        run: |
+          pip install playwright==1.66.1
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+
+      - name: Install the pinned tools of guard/ (gitleaks, actionlint, zizmor)
+        run: |
+          sh guard/files/scripts/guard/tools.sh "$RUNNER_TEMP/guard-bin" all
+          echo "$RUNNER_TEMP/guard-bin" >> "$GITHUB_PATH"
+
+      - name: Run folder unit tests
+        env:
+          FOLDERS: ${{ matrix.folders }}
+          GH_TOKEN: ${{ github.token }} # zizmor reads the tags of the actions
+        run: |
+          set -euo pipefail
+          pip install copier==9.19.1
+          for dir in $FOLDERS; do
+            ran=0
+            if find "$dir" -maxdepth 4 -type f -name '*_test.py' | grep -q .; then
+              python3 -m unittest discover -s "$dir" -p '*_test.py'
+              ran=1
+            fi
+            if find "$dir" -maxdepth 4 -type f -name 'test_*.py' | grep -q .; then
+              python3 -m unittest discover -s "$dir" -p 'test_*.py'
+              ran=1
+            fi
+            if [ -f "$dir/package.json" ] && node -e "const p=require('./$dir/package.json'); process.exit(p.scripts && p.scripts.test ? 0 : 1)" 2>/dev/null; then
+              npm --prefix "$dir" test
+              ran=1
+            elif find "$dir" -maxdepth 4 -not -path 'template/files/*' -type f \( -name '*.test.js' -o -name '*.test.mjs' \) | grep -q .; then
+              find "$dir" -maxdepth 4 -not -path 'template/files/*' -type f \( -name '*.test.js' -o -name '*.test.mjs' \) -print0 | xargs -0 node --test
+              ran=1
+            fi
+            if [ "$ran" -eq 0 ]; then
+              echo "[$dir] no tests yet — ok"
+            fi
+          done
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 2
+      - uses: actions/checkout@v4 # the fetch hangs now and then: one second try
+        if: steps.code.outcome != 'success'
+        timeout-minutes: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages and Chromium
+        run: |
+          npm ci
+          python3 guard/fetch_browser.py chromium # a slow download of the packages is tried again
+          npx playwright install --with-deps chromium
+
+      # a note and never red, until there is a version 0: then a change that is not in the changelog fails
+      - name: What an app must change (the contracts beside those of main)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --depth=1 origin "$BASE"
+          node ui/breaking.mjs --since "$BASE" --github
+
+      - name: Component kit (names and literals, gallery current, behaviour, rule pack on the gallery)
+        run: |
+          set -euo pipefail
+          node ui/check.mjs
+          python3 ui/gallery/build.py --check
+          cd ui && npx playwright test kit.spec && npx playwright test -c gallery.config.ts
+
+      - name: The front check finds one planted fault per rule
+        run: cd ui && npx playwright test front-check --workers 4
+
+      # the time of a swap is measured with no other test beside it. WebKit: webkit-nightly.yml
+      - name: A change of look in Chromium at CPU 6x
+        run: |
+          set -euo pipefail
+          python3 ui/gallery/board_build.py --one-file --files
+          cd ui && npx playwright test swap.spec --project chromium --grep "CPU 6x" --workers 1
+
+  front:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 2
+      - uses: actions/checkout@v4 # the fetch hangs now and then: one second try
+        if: steps.code.outcome != 'success'
+        timeout-minutes: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages and Chromium
+        run: |
+          npm ci
+          python3 guard/fetch_browser.py chromium # a slow download of the packages is tried again
+          npx playwright install --with-deps chromium
+
+      - name: Front check (each look of ui/fronts and ui/concepts, all compared with each other)
+        run: node ui/front-check.mjs ui/fronts/* ui/concepts/* --known ui/front-known.json
+
+  # the library and the switchboard in Chromium, one part of the tests in each job. More parts in the library: more
+  # shards here. WebKit runs the same tests each night: webkit-nightly.yml.
+  board:
+    name: board (${{ matrix.browser }} ${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, shard: 1/4 }
+          - { browser: chromium, shard: 2/4 }
+          - { browser: chromium, shard: 3/4 }
+          - { browser: chromium, shard: 4/4 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BROWSER: ${{ matrix.browser }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 2
+      - uses: actions/checkout@v4 # the fetch hangs now and then: one second try
+        if: steps.code.outcome != 'success'
+        timeout-minutes: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages and the browser
+        run: |
+          npm ci
+          python3 guard/fetch_browser.py "$BROWSER" # a slow download of the packages is tried again
+          npx playwright install --with-deps "$BROWSER"
+
+      - name: Library and switchboard (the parts, the board at each width, each look)
+        run: |
+          set -euo pipefail
+          python3 ui/gallery/board_build.py --one-file --files
+          cd ui
+          npx playwright test swap board lib --project "$BROWSER" --grep-invert "CPU 6x" --max-failures 6 --shard "$SHARD"
+
+  design:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        id: code
+        continue-on-error: true
+        timeout-minutes: 2
+      - uses: actions/checkout@v4 # the fetch hangs now and then: one second try
+        if: steps.code.outcome != 'success'
+        timeout-minutes: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the packages and Chromium
+        run: |
+          npm ci
+          python3 guard/fetch_browser.py chromium # a slow download of the packages is tried again
+          npx playwright install --with-deps chromium
+
+      - name: Verify rule pack (dist up to date, then the planted-fault tests)
+        run: |
+          set -euo pipefail
+          node verify/build.mjs
+          git diff --exit-code -- verify/dist || { echo "::error::verify/dist is stale: run node verify/build.mjs and commit"; exit 1; }
+          cd verify && npx playwright test
+
+      - name: Design directions (three hand-drawn looks of an invented product, every check, the pictures, the live page)
+        run: python3 design/directions.py design/fixtures/tern --out "$RUNNER_TEMP/tern"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: design-tern
+          path: ${{ runner.temp }}/tern
+
+      - name: Values from a short file (four, each to a token file and its roles)
+        run: |
+          set -euo pipefail
+          for f in design/fixtures/directions/*.toml; do
+            python3 design/new-system.py "$f" --into "$RUNNER_TEMP/systems/$(basename "$f" .toml)"
+          done
+
+  check:
+    needs: [units, ui, front, board, design]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTS" = "success success success success success"
