@@ -44,11 +44,15 @@ mount(document); ${worn.map(([form, kind], i) => `one('${form}', (p, place) => {
 await document.fonts.ready; window.ready = true;</script></html>`;
 }
 
+/** The day on the page: in the month of the examples. On a day of another month no day of `month` is today, and its point would not be asked. */
+const DAY = new Date(2026, 11, 30, 12);
+
 /** The page of a theme, with all forms or with `only` some: `live` as an app has it, and `still` the same picture with no script, so a state that is written stays. */
 export async function open(browser, dir, only, sheet = 'look.css') {
   const pages = { '/live': pageOf(dir, only).replace('/look/look.css', `/look/${sheet}`) }, server = createServer((q, r) => { const path = new URL(q.url, 'http://x').pathname; if (pages[path]) return r.setHeader('content-type', 'text/html').end(pages[path]);
     const file = /^\/board_\w+\.js$/.test(path) ? join(UI, 'gallery', path) : join(dir, path); if (!existsSync(file)) return r.writeHead(404).end(); r.setHeader('content-type', KIND[extname(file)] ?? 'text/plain').end(readFileSync(file)); });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); const at = `http://127.0.0.1:${server.address().port}`, page = await (await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' })).newPage(), wrong = [];
+  await page.clock.setFixedTime(DAY);
   page.on('pageerror', e => wrong.push(String(e))); page.on('response', r => r.status() > 399 && !r.url().endsWith('favicon.ico') && wrong.push(`${r.status()} ${r.url()}`));
   await page.goto(`${at}/live`); await page.waitForFunction('window.ready', null, { timeout: 30_000 }); await page.waitForTimeout(400); if (wrong.length) throw new Error(wrong.join('\n'));
   pages['/still'] = await page.evaluate(() => {
